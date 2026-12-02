@@ -104,14 +104,15 @@ class CardsPage extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: <Widget>[
                             Container(
-                              padding: const EdgeInsets.all(18),
+                              padding: const EdgeInsets.all(20),
                               decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(14),
+                                borderRadius: BorderRadius.circular(16),
                                 gradient: const LinearGradient(
-                                  colors: <Color>[OsaldoColors.green900, OsaldoColors.green700],
+                                  colors: <Color>[OsaldoColors.beige100, OsaldoColors.beige200],
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
                                 ),
+                                border: Border.all(color: OsaldoColors.beige300),
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -119,36 +120,35 @@ class CardsPage extends StatelessWidget {
                                   Row(
                                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                     children: <Widget>[
+                                      const OsaldoBadge(
+                                        label: 'Cartão Local',
+                                        backgroundColor: OsaldoColors.white,
+                                        borderColor: OsaldoColors.beige300,
+                                        textColor: OsaldoColors.green900,
+                                      ),
                                       Text(
-                                        card.brand.label,
+                                        '${card.brand.label}${card.lastFourDigits != null ? ' · •••• ${card.lastFourDigits}' : ''}',
                                         style: const TextStyle(
-                                          color: Colors.white70,
+                                          color: OsaldoColors.green900,
                                           fontWeight: FontWeight.w600,
+                                          fontSize: 14.5,
+                                          fontFeatures: tabularNumbers,
                                         ),
                                       ),
-                                      if (card.lastFourDigits != null)
-                                        Text(
-                                          '•••• ${card.lastFourDigits}',
-                                          style: const TextStyle(
-                                            color: OsaldoColors.white,
-                                            fontWeight: FontWeight.w600,
-                                            fontFeatures: tabularNumbers,
-                                          ),
-                                        ),
                                     ],
                                   ),
-                                  const SizedBox(height: 10),
+                                  const SizedBox(height: 14),
                                   Text(
                                     card.name,
                                     style: const TextStyle(
-                                      color: OsaldoColors.white,
-                                      fontSize: 20,
+                                      color: OsaldoColors.green900,
+                                      fontSize: 21,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                   Text(
                                     card.institutionName,
-                                    style: const TextStyle(color: Colors.white70, fontSize: 14),
+                                    style: const TextStyle(color: OsaldoColors.muted, fontSize: 15),
                                   ),
                                   const SizedBox(height: 16),
                                   Row(
@@ -159,13 +159,16 @@ class CardsPage extends StatelessWidget {
                                         children: <Widget>[
                                           const Text(
                                             'Fatura atual',
-                                            style: TextStyle(color: Colors.white70, fontSize: 13.5),
+                                            style: TextStyle(
+                                              color: OsaldoColors.muted,
+                                              fontSize: 14,
+                                            ),
                                           ),
                                           Text(
                                             formatCents(card.currentBalanceCents),
                                             style: const TextStyle(
-                                              color: OsaldoColors.white,
-                                              fontSize: 23,
+                                              color: OsaldoColors.green900,
+                                              fontSize: 25,
                                               fontWeight: FontWeight.w700,
                                               fontFeatures: tabularNumbers,
                                             ),
@@ -176,15 +179,18 @@ class CardsPage extends StatelessWidget {
                                         crossAxisAlignment: CrossAxisAlignment.end,
                                         children: <Widget>[
                                           const Text(
-                                            'Disponível',
-                                            style: TextStyle(color: Colors.white70, fontSize: 13.5),
+                                            'Limite disponível',
+                                            style: TextStyle(
+                                              color: OsaldoColors.muted,
+                                              fontSize: 14,
+                                            ),
                                           ),
                                           Text(
                                             formatCents(card.availableLimitCents),
                                             style: const TextStyle(
-                                              color: OsaldoColors.white,
-                                              fontSize: 17,
-                                              fontWeight: FontWeight.w600,
+                                              color: OsaldoColors.green800,
+                                              fontSize: 18,
+                                              fontWeight: FontWeight.w700,
                                               fontFeatures: tabularNumbers,
                                             ),
                                           ),

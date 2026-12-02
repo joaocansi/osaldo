@@ -166,11 +166,11 @@ class AccountsPage extends StatelessWidget {
                             const SizedBox(height: 14),
                             Container(
                               width: double.infinity,
-                              padding: const EdgeInsets.all(14),
+                              padding: const EdgeInsets.all(16),
                               decoration: BoxDecoration(
-                                color: OsaldoColors.green50,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: OsaldoColors.green200),
+                                color: OsaldoColors.beige50,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: OsaldoColors.beige200),
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,

@@ -312,22 +312,21 @@ Future<void> showCreateTransactionDialog(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  SegmentedButton<TransactionTargetType>(
-                    segments: <ButtonSegment<TransactionTargetType>>[
-                      ButtonSegment(
+                  OsaldoSegmented<TransactionTargetType>(
+                    value: targetType,
+                    options: <({TransactionTargetType value, String label, bool enabled})>[
+                      (
                         value: TransactionTargetType.account,
-                        label: const Text('Conta'),
+                        label: 'Conta',
                         enabled: accounts.isNotEmpty,
                       ),
-                      ButtonSegment(
+                      (
                         value: TransactionTargetType.card,
-                        label: const Text('Cartão'),
+                        label: 'Cartão',
                         enabled: cards.isNotEmpty,
                       ),
                     ],
-                    selected: <TransactionTargetType>{targetType},
-                    onSelectionChanged: (sel) {
-                      final next = sel.first;
+                    onChanged: (next) {
                       setState(() {
                         targetType = next;
                         targetId = next == TransactionTargetType.account
@@ -340,19 +339,21 @@ Future<void> showCreateTransactionDialog(
                     },
                   ),
                   const SizedBox(height: 12),
-                  SegmentedButton<TransactionDirection>(
-                    segments: const <ButtonSegment<TransactionDirection>>[
-                      ButtonSegment(
+                  OsaldoSegmented<TransactionDirection>(
+                    value: direction,
+                    options: const <({TransactionDirection value, String label, bool enabled})>[
+                      (
                         value: TransactionDirection.expense,
-                        label: Text('Saída / Gasto'),
+                        label: 'Saída / Gasto',
+                        enabled: true,
                       ),
-                      ButtonSegment(
+                      (
                         value: TransactionDirection.income,
-                        label: Text('Entrada / Estorno'),
+                        label: 'Entrada / Estorno',
+                        enabled: true,
                       ),
                     ],
-                    selected: <TransactionDirection>{direction},
-                    onSelectionChanged: (sel) => setState(() => direction = sel.first),
+                    onChanged: (next) => setState(() => direction = next),
                   ),
                   const SizedBox(height: 14),
                   if (targetType == TransactionTargetType.account)

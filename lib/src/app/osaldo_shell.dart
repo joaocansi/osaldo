@@ -103,7 +103,6 @@ class _OsaldoShellState extends State<OsaldoShell> {
                   aiReady: widget.controller.aiConfig.isReady,
                   driveConnected: widget.controller.driveConfig.isConnected,
                   onSelect: (idx) => setState(() => _selectedIndex = idx),
-                  onOpenVoiceAssistant: _openVoiceAssistant,
                 ),
               Expanded(
                 child: Column(
@@ -164,7 +163,13 @@ class _OsaldoShellState extends State<OsaldoShell> {
                     Expanded(
                       child: widget.controller.isLoading
                           ? const Center(child: CircularProgressIndicator())
-                          : _buildActivePage(),
+                          : Align(
+                              alignment: Alignment.topLeft,
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 1320),
+                                child: _buildActivePage(),
+                              ),
+                            ),
                     ),
                   ],
                 ),
@@ -211,7 +216,6 @@ class _DesktopSidebar extends StatelessWidget {
     required this.aiReady,
     required this.driveConnected,
     required this.onSelect,
-    required this.onOpenVoiceAssistant,
   });
 
   final int selectedIndex;
@@ -221,7 +225,6 @@ class _DesktopSidebar extends StatelessWidget {
   final bool aiReady;
   final bool driveConnected;
   final ValueChanged<int> onSelect;
-  final VoidCallback onOpenVoiceAssistant;
 
   @override
   Widget build(BuildContext context) {
@@ -268,13 +271,7 @@ class _DesktopSidebar extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 22),
-          FilledButton.icon(
-            onPressed: onOpenVoiceAssistant,
-            icon: const Icon(Icons.mic_rounded),
-            label: const Text('Falar com IA'),
-          ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 28),
           ...List<Widget>.generate(items.length, (i) {
             final item = items[i];
             final active = i == selectedIndex;
@@ -285,48 +282,52 @@ class _DesktopSidebar extends StatelessWidget {
                     : null;
 
             return Padding(
-              padding: const EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsets.only(bottom: 8),
               child: InkWell(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(10),
+                hoverColor: OsaldoColors.white,
                 onTap: () => onSelect(i),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                  constraints: const BoxConstraints(minHeight: 50),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   decoration: BoxDecoration(
                     color: active ? OsaldoColors.green800 : Colors.transparent,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(10),
+                    boxShadow: active ? osaldoCardShadow : null,
                   ),
                   child: Row(
                     children: <Widget>[
                       Icon(
                         item.icon,
-                        size: 21,
-                        color: active ? OsaldoColors.white : OsaldoColors.green900,
+                        size: 20,
+                        color: active ? OsaldoColors.white : OsaldoColors.gray800,
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 14),
                       Expanded(
                         child: Text(
                           item.label,
                           style: TextStyle(
                             fontSize: 15.5,
                             fontWeight: FontWeight.w600,
-                            color: active ? OsaldoColors.white : OsaldoColors.ink,
+                            color: active ? OsaldoColors.white : OsaldoColors.gray800,
                           ),
                         ),
                       ),
                       if (badge != null && badge > 0)
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
                           decoration: BoxDecoration(
                             color: active
                                 ? Colors.white.withValues(alpha: 0.2)
                                 : OsaldoColors.beige200,
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
                             '$badge',
                             style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              fontFeatures: tabularNumbers,
                               color: active ? OsaldoColors.white : OsaldoColors.green900,
                             ),
                           ),
@@ -338,26 +339,24 @@ class _DesktopSidebar extends StatelessWidget {
             );
           }),
           const Spacer(),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  const Text(
-                    'Status das integrações',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: OsaldoColors.green900,
-                      fontSize: 14.5,
-                    ),
+          OsaldoCard(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                const Text(
+                  'Local-first & Privado',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: OsaldoColors.green900,
+                    fontSize: 15,
                   ),
-                  const SizedBox(height: 8),
-                  _StatusRow(label: 'IA (OpenRouter)', active: aiReady),
-                  const SizedBox(height: 4),
-                  _StatusRow(label: 'Google Drive', active: driveConnected),
-                ],
-              ),
+                ),
+                const SizedBox(height: 8),
+                _StatusRow(label: 'IA por Voz', active: aiReady),
+                const SizedBox(height: 4),
+                _StatusRow(label: 'Google Drive', active: driveConnected),
+              ],
             ),
           ),
         ],

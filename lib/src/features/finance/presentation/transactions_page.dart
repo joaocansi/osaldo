@@ -85,43 +85,31 @@ class _TransactionsPageState extends State<TransactionsPage> {
                     onChanged: (v) => setState(() => _search = v),
                   ),
                 ),
-                SegmentedButton<String>(
-                  segments: const <ButtonSegment<String>>[
-                    ButtonSegment(value: 'ALL', label: Text('Tudo')),
-                    ButtonSegment(value: 'ACCOUNT', label: Text('Contas')),
-                    ButtonSegment(value: 'CARD', label: Text('Cartões')),
+                OsaldoSegmented<String>(
+                  value: _targetTypeFilter == null ? 'ALL' : _targetTypeFilter!.code,
+                  options: const <({String value, String label, bool enabled})>[
+                    (value: 'ALL', label: 'Tudo', enabled: true),
+                    (value: 'ACCOUNT', label: 'Contas', enabled: true),
+                    (value: 'CARD', label: 'Cartões', enabled: true),
                   ],
-                  selected: <String>{
-                    _targetTypeFilter == null ? 'ALL' : _targetTypeFilter!.code,
-                  },
-                  onSelectionChanged: (sel) {
-                    final v = sel.first;
+                  onChanged: (v) {
                     setState(() {
-                      if (v == 'ALL') {
-                        _targetTypeFilter = null;
-                      } else {
-                        _targetTypeFilter = TransactionTargetType.fromCode(v);
-                      }
+                      _targetTypeFilter =
+                          v == 'ALL' ? null : TransactionTargetType.fromCode(v);
                     });
                   },
                 ),
-                SegmentedButton<String>(
-                  segments: const <ButtonSegment<String>>[
-                    ButtonSegment(value: 'ALL', label: Text('Todos')),
-                    ButtonSegment(value: 'INCOME', label: Text('Entradas')),
-                    ButtonSegment(value: 'EXPENSE', label: Text('Saídas')),
+                OsaldoSegmented<String>(
+                  value: _directionFilter == null ? 'ALL' : _directionFilter!.code,
+                  options: const <({String value, String label, bool enabled})>[
+                    (value: 'ALL', label: 'Todos', enabled: true),
+                    (value: 'INCOME', label: 'Entradas', enabled: true),
+                    (value: 'EXPENSE', label: 'Saídas', enabled: true),
                   ],
-                  selected: <String>{
-                    _directionFilter == null ? 'ALL' : _directionFilter!.code,
-                  },
-                  onSelectionChanged: (sel) {
-                    final v = sel.first;
+                  onChanged: (v) {
                     setState(() {
-                      if (v == 'ALL') {
-                        _directionFilter = null;
-                      } else {
-                        _directionFilter = TransactionDirection.fromCode(v);
-                      }
+                      _directionFilter =
+                          v == 'ALL' ? null : TransactionDirection.fromCode(v);
                     });
                   },
                 ),
