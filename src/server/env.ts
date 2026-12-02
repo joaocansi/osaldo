@@ -17,9 +17,24 @@ function parsePublicHttpsUrl(raw?: string): string | undefined {
 }
 
 export function getServerEnv() {
+  const databaseUrl = (
+    process.env.DATABASE_TURSO_DATABASE_URL ||
+    process.env.TURSO_DATABASE_URL ||
+    process.env.DATABASE_URL ||
+    'file:./data/verda.sqlite'
+  ).trim();
+
+  const databaseAuthToken =
+    (
+      process.env.DATABASE_TURSO_AUTH_TOKEN ||
+      process.env.TURSO_AUTH_TOKEN ||
+      process.env.DATABASE_AUTH_TOKEN ||
+      ''
+    ).trim() || undefined;
+
   return {
-    databaseUrl: (process.env.DATABASE_URL ?? 'file:./data/verda.sqlite').trim(),
-    databaseAuthToken: (process.env.DATABASE_AUTH_TOKEN ?? '').trim() || undefined,
+    databaseUrl,
+    databaseAuthToken,
     pluggy: {
       apiBaseUrl: (process.env.PLUGGY_API_BASE_URL ?? 'https://api.pluggy.ai').replace(/\/$/, ''),
       connectUrl: (process.env.PLUGGY_CONNECT_URL ?? 'https://connect.pluggy.ai').replace(/\/$/, ''),
