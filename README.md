@@ -1,68 +1,232 @@
 # O Saldo
 
-Gerenciador financeiro pessoal **local-first**, gratuito e configurável para **Desktop (Linux e Windows)** e **Mobile (Android)** — seguindo a filosofia do `saldo.sh`: seus dados ficam primeiro no seu dispositivo, sem assinatura obrigatória e com total liberdade para você configurar sua própria IA e sincronização no Google Drive.
+Gerenciador financeiro pessoal **local-first**, gratuito e configurável para
+Linux, Windows e Android — baseado na arquitetura do `saldo.sh` com a
+identidade visual editorial em verde, bege e branco do **O Saldo**.
 
-> **Branch `open-finance`:** a versão web anterior (Next.js + Serverless Functions + Pluggy Open Finance) foi preservada integralmente na branch `open-finance` caso você decida retomá-la no futuro.
+> A versão web anterior com integração Open Finance (Pluggy + Next.js + Turso)
+> continua preservada na branch `open-finance`.
 
----
+> **Projeto criado integralmente com inteligência artificial.** A ideia nasceu
+> de uma necessidade pessoal: ter uma forma simples e gratuita de controlar
+> meus gastos sem depender de um serviço fechado. Código, interface,
+> documentação e testes foram produzidos por IA, sob minha direção, testes e
+> feedback contínuo.
+
+O saldo.sh é um projeto pessoal e experimental. Ele prioriza controle dos
+dados, funcionamento offline e liberdade para configurar as integrações que
+você realmente quer usar.
+
+## Por que este projeto existe
+
+Eu queria acompanhar contas, cartões, faturas e gastos futuros sem assinatura,
+sem backend obrigatório e sem entregar toda a minha vida financeira para outra
+plataforma.
+
+O objetivo é manter o aplicativo:
+
+- **simples**, para registrar e entender o dinheiro sem excesso de telas;
+- **gratuito**, sem recursos essenciais presos atrás de assinatura;
+- **local-first**, com os dados financeiros salvos primeiro no dispositivo;
+- **configurável**, permitindo escolher IA e sincronização opcional;
+- **transparente**, inclusive sobre o uso de IA em todo o desenvolvimento.
 
 ## Principais recursos
 
-- **100% Local-First (SQLite):** contas, cartões de crédito e transações armazenados localmente em centavos inteiros — funciona offline sem internet ou backend.
-- **Assistente de Voz com IA (OpenRouter / OpenAI / Custom):**
-  - Capta áudio do microfone em **WAV 16kHz** (Linux, Windows e Android) e envia diretamente para o modelo multimodal escolhido por você no **OpenRouter** (ex.: `google/gemini-2.5-flash`), OpenAI ou qualquer endpoint OpenAI-compatible.
-  - Transcreve, entende múltiplas ações no mesmo áudio (*"Gastei 48,50 no almoço no cartão Nubank e recebi 1200 de PIX na conta"*) e executa automaticamente com opção de **Desfazer** em 1 clique (ou modo **Revisar antes de salvar**).
-  - Também aceita comandos digitados em texto.
-- **Organização por mês + Transações de Cartões de Crédito:**
-  - Navegação mensal na Visão Geral e no Extrato, agrupamento por mês com totais e visualização dedicada das compras de cada cartão.
-- **Sincronização opcional e criptografada pelo Google Drive:**
-  - Salva na pasta privada `appDataFolder` do seu próprio Google Drive.
-  - Criptografia ponta-a-ponta **AES-256-GCM + PBKDF2-HMAC-SHA256** antes do upload — apenas quem possui a sua senha de sincronização consegue ler os dados.
-  - Merge automático multi-dispositivo (Linux ↔ Windows ↔ Android).
-- **Interface acessível (18 a 60 anos):** paleta em tons de verde, bege, branco e cinza claro, fontes legíveis e números tabulares.
+- Contas bancárias, carteiras e cartões de crédito.
+- Transações com nome, categoria, data, conta e status.
+- Parcelamentos e recorrências com projeções futuras.
+- Faturas com pagamentos completos ou parciais e conta de origem.
+- Orçamentos mensais por categoria.
+- Relatórios, gráficos e evolução prevista do caixa.
+- Assistente financeiro com histórico, ferramentas locais e gráficos.
+- Provedor de IA OpenAI-compatible com API key do próprio usuário.
+- Sincronização opcional e criptografada pelo Google Drive.
+- Funcionamento completo do financeiro sem IA, Drive ou internet.
 
----
+## Plataformas
 
-## Como executar localmente
+- Android
+- Windows
 
-Requisitos: Flutter SDK (`>= 3.35`) e dependências nativas da plataforma alvo (Linux GTK, Visual Studio C++ no Windows ou Android SDK).
+O mesmo conjunto de dados pode ser usado nos dois ambientes por meio da
+sincronização opcional com o Google Drive.
 
-```bash
-flutter pub get
-flutter run -d linux     # ou: windows / android
+## Privacidade e armazenamento
+
+Os dados financeiros ficam em um banco SQLite local gerenciado com Drift.
+Valores monetários são armazenados em centavos inteiros.
+
+API keys, tokens OAuth e chaves de sincronização ficam no armazenamento seguro
+do sistema e não são gravados no banco financeiro ou no arquivo do Drive.
+
+Quando habilitada, a sincronização usa a pasta privada `appDataFolder` do
+Google Drive. O snapshot é protegido com Argon2id e AES-256-GCM antes do
+upload.
+
+## Estrutura do projeto
+
+```text
+lib/
+├── main.dart              # ponto de entrada público do Flutter
+└── src/                   # implementação interna da aplicação
+    ├── app/              # composição da aplicação, tema e dependências
+    ├── core/
+    │   ├── database/     # Drift, SQLite e identidade do dispositivo
+    │   ├── security/     # armazenamento seguro de segredos
+    │   └── sync/         # infraestrutura compartilhada de sincronização
+    └── features/
+        ├── finance/      # domínio financeiro, casos de uso e interface
+        ├── ai/           # assistente, providers, tools e conversas
+        ├── settings/     # preferências e configurações
+        └── sync/         # OAuth, Drive, criptografia, merge e conflitos
+
+site/
+└── dist/                 # site estático em HTML, CSS e JavaScript
+
+assets/                    # ícones e outros recursos empacotados pelo Flutter
+docs/brand/                # referências e prompts da identidade visual
+test/                      # testes, espelhando a organização de lib/src
+├── app/
+├── core/
+└── features/
+    ├── ai/
+    ├── finance/
+    ├── onboarding/
+    ├── settings/
+    └── sync/
+android/ windows/           # plataformas ativas, mantidas na raiz pelo Flutter
 ```
 
----
+## Executar localmente
 
-## Como configurar a IA por Voz (OpenRouter)
+Requisitos:
 
-Abra **Configurações → Inteligência Artificial** no próprio aplicativo:
+- Flutter compatível com o projeto.
+- Android Studio para executar no Android.
+- Visual Studio com o workload de C++ para executar no Windows.
 
-1. Escolha **OpenRouter** (ou OpenAI / Personalizado).
-2. Escolha o modelo com suporte a áudio (padrão recomendado: `google/gemini-2.5-flash`).
-3. Cole sua própria **API Key** (obtida em [openrouter.ai/keys](https://openrouter.ai/keys)) — ela é salva no armazenamento seguro do sistema e nunca entra no banco financeiro.
-4. Clique em **Testar conexão** e **Salvar**.
+```powershell
+flutter pub get
+flutter run
+```
 
----
+Para listar os dispositivos disponíveis:
 
-## Como configurar a Sincronização com Google Drive
+```powershell
+flutter devices
+```
 
-Abra **Configurações → Google Drive** no aplicativo:
+## Automação
 
-1. Ative a **Google Drive API** no [Google Cloud Console](https://console.cloud.google.com).
-2. Crie uma credencial OAuth 2.0 do tipo **Aplicativo para computador (Desktop)**.
-3. Informe o **Client ID** (e o **Client Secret**, se exigido pela credencial Desktop) — você também pode passar via `--dart-define=GOOGLE_OAUTH_CLIENT_ID=...` no build.
-4. Defina uma **senha de criptografia** (mín. 8 caracteres) e clique em **Conectar Google Drive**.
-5. Em outros dispositivos, conecte a mesma conta Google e digite a mesma senha de criptografia para sincronizar.
+O [Makefile](Makefile) reúne os comandos mais frequentes. Com GNU Make
+instalado, execute `make help` para ver os alvos disponíveis. Os mais usados
+são `make quality`, `make run-windows`, `make build-apk` e `make release`.
 
----
+Os alvos que executam ou compilam o app usam
+`dart_defines.local.json` por padrão. Para usar outro arquivo, informe
+`DART_DEFINES_FILE`, por exemplo:
 
-## Qualidade e builds
+```powershell
+make build-apk DART_DEFINES_FILE=path/to/defines.json
+```
 
-```bash
+`make release` gera os artefatos Android e Windows após validar o projeto. A
+publicação na Play Store requer configurar uma chave de assinatura de produção
+no Android; atualmente o projeto usa a chave de depuração para builds release.
+O APK gerado é `saldo-sh-android-release.apk`.
+
+## CI/CD
+
+O workflow [CI/CD](.github/workflows/ci-cd.yml) executa formatação, análise e
+testes em cada push para `main` e pull request. Quando esses passos passam, ele
+gera um APK Android e um pacote `.zip` para Windows, que contém o executável e
+as dependências necessárias.
+
+Para publicar uma GitHub Release com os dois arquivos, crie e envie uma tag
+iniciada por `v`, por exemplo:
+
+```powershell
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+O APK continua sendo assinado com a chave de depuração até que uma assinatura
+de produção Android seja configurada. Isso é suficiente para distribuição de
+teste, mas não para publicação na Play Store.
+
+## Site público
+
+O site estático em `site/dist` é publicado pelo workflow de GitHub Pages em
+`https://joaocansi.github.io/saldo-sh/` sempre que houver uma alteração em
+`site/` na branch `main`. Para ativá-lo uma única vez, acesse **Settings →
+Pages** no GitHub e escolha **GitHub Actions** como fonte de publicação.
+
+## Configurar a inteligência artificial
+
+Abra **Configurações → Inteligência Artificial** e informe:
+
+1. OpenAI, OpenRouter ou um endpoint OpenAI-compatible.
+2. O modelo que deseja utilizar.
+3. Sua própria API key.
+4. Use **Testar conexão** antes de abrir o Assistente.
+
+A IA consulta os dados somente por ferramentas controladas. Criações são
+apresentadas como rascunhos e precisam ser revisadas antes de serem salvas.
+
+## Configurar o Google Drive
+
+A sincronização é opcional. Para habilitá-la:
+
+1. Ative a Google Drive API em um projeto do Google Cloud.
+2. Configure a tela de consentimento OAuth.
+3. Crie uma credencial Android com o package e os SHA-1 corretos.
+4. Crie um Client ID Web no mesmo projeto para o Android.
+5. Crie separadamente uma credencial do tipo Aplicativo para computador para
+   o Windows.
+
+Execute passando somente os identificadores correspondentes ao ambiente:
+
+```powershell
+# Android
+flutter run -d android `
+  --dart-define=GOOGLE_ANDROID_SERVER_CLIENT_ID=SEU_CLIENT_ID_WEB
+
+# Windows
+flutter run -d windows `
+  --dart-define=GOOGLE_DESKTOP_CLIENT_ID=SEU_CLIENT_ID_DESKTOP
+```
+
+Se a credencial desktop exigir um client secret, mantenha-o somente em um
+arquivo local ignorado pelo Git. Nunca use o arquivo de configuração do Windows
+para compilar o APK Android.
+
+Ao conectar o primeiro dispositivo, escolha uma senha de sincronização com no
+mínimo 12 caracteres. Outro dispositivo precisará da mesma senha para restaurar
+os dados.
+
+## Gerar builds
+
+```powershell
+# Android
+flutter build apk --release `
+  --dart-define=GOOGLE_ANDROID_SERVER_CLIENT_ID=SEU_CLIENT_ID_WEB
+
+# Windows
+flutter build windows --release `
+  --dart-define=GOOGLE_DESKTOP_CLIENT_ID=SEU_CLIENT_ID_DESKTOP
+```
+
+Um build novo não inclui os dados do emulador ou do computador. Para testar uma
+instalação realmente limpa, desinstale o app ou limpe seus dados antes de
+instalar novamente.
+
+## Qualidade
+
+```powershell
 flutter analyze
 flutter test
-flutter build linux --release
-flutter build windows --release
-flutter build apk --release
 ```
+
+Como o projeto foi desenvolvido por IA e continua evoluindo rapidamente,
+revisões humanas, testes e contribuições são especialmente bem-vindos.

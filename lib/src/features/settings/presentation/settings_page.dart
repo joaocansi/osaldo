@@ -1,490 +1,954 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
-import '../../../app/app_controller.dart';
 import '../../../app/app_theme.dart';
-import '../../../core/format/formatters.dart';
-import '../../ai/domain/ai_models.dart';
+import '../../../core/database/app_database.dart';
+import '../../../core/presentation/widgets/app_select_field.dart';
+import '../../../core/presentation/widgets/design_system.dart';
+import '../../finance/presentation/widgets/finance_widgets.dart';
+import '../../sync/application/drive_sync_controller.dart';
+import '../../sync/domain/sync_models.dart';
+import '../application/settings_controller.dart';
+import '../domain/app_settings.dart';
 
 class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key, required this.controller});
+  const SettingsPage({
+    super.key,
+    required this.controller,
+    required this.sync,
+    required this.dark,
+    required this.onTheme,
+    required this.onFactoryReset,
+  });
 
-  final AppController controller;
+  final SettingsController controller;
+  final DriveSyncController sync;
+  final bool dark;
+  final VoidCallback onTheme;
+  final Future<void> Function() onFactoryReset;
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  // IA
-  late AiProviderPreset _preset;
-  late TextEditingController _baseUrlCtrl;
-  late TextEditingController _modelCtrl;
-  final TextEditingController _apiKeyCtrl = TextEditingController();
-  late bool _autoExecute;
-  bool _savingAi = false;
-  bool _testingAi = false;
-
-  // Drive
-  late TextEditingController _driveClientIdCtrl;
-  final TextEditingController _driveClientSecretCtrl = TextEditingController();
-  final TextEditingController _drivePassphraseCtrl = TextEditingController();
-  bool _savingDrive = false;
+  late final TextEditingController _endpoint;
+  late final TextEditingController _model;
+  final _apiKey = TextEditingController();
+  late String _provider;
   bool _connectingDrive = false;
-  bool _syncingDrive = false;
+  bool _resettingApp = false;
 
   @override
   void initState() {
     super.initState();
-    final ai = widget.controller.aiConfig;
-    _preset = ai.preset;
-    _baseUrlCtrl = TextEditingController(text: ai.baseUrl);
-    _modelCtrl = TextEditingController(text: ai.model);
-    _autoExecute = ai.autoExecute;
-
-    final drive = widget.controller.driveConfig;
-    _driveClientIdCtrl = TextEditingController(text: drive.clientId);
+    _provider = widget.controller.ai.provider;
+    _endpoint = TextEditingController(text: widget.controller.ai.endpoint);
+    _model = TextEditingController(text: widget.controller.ai.model);
   }
 
   @override
   void dispose() {
-    _baseUrlCtrl.dispose();
-    _modelCtrl.dispose();
-    _apiKeyCtrl.dispose();
-    _driveClientIdCtrl.dispose();
-    _driveClientSecretCtrl.dispose();
-    _drivePassphraseCtrl.dispose();
+    _endpoint.dispose();
+    _model.dispose();
+    _apiKey.dispose();
     super.dispose();
   }
 
-  void _showSnack(String message, {bool isError = false}) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: isError ? OsaldoColors.expense : OsaldoColors.green900,
-        content: Text(message),
-      ),
-    );
-  }
-
-  Future<void> _saveAi() async {
-    setState(() => _savingAi = true);
+  Future<void> _saveAI({bool test = false}) async {
     try {
-      await widget.controller.saveAiSettings(
-        preset: _preset,
-        baseUrl: _baseUrlCtrl.text,
-        model: _modelCtrl.text,
-        autoExecute: _autoExecute,
-        apiKey: _apiKeyCtrl.text.trim().isEmpty ? null : _apiKeyCtrl.text,
+      await widget.controller.saveAI(
+        AISettings(
+          provider: _provider,
+          endpoint: _endpoint.text.trim(),
+          model: _model.text.trim(),
+        ),
+        apiKey: _apiKey.text,
       );
-      _apiKeyCtrl.clear();
-      _showSnack('Configurações de Inteligência Artificial salvas com segurança.');
-    } catch (e) {
-      _showSnack(e.toString(), isError: true);
-    } finally {
-      if (mounted) setState(() => _savingAi = false);
-    }
-  }
-
-  Future<void> _testAi() async {
-    setState(() => _testingAi = true);
-    try {
-      final msg = await widget.controller.testAiConnection(
-        baseUrl: _baseUrlCtrl.text,
-        model: _modelCtrl.text,
-        apiKeyOverride: _apiKeyCtrl.text,
-      );
-      _showSnack(msg);
-    } catch (e) {
-      _showSnack(e.toString(), isError: true);
-    } finally {
-      if (mounted) setState(() => _testingAi = false);
-    }
-  }
-
-  Future<void> _saveDrive() async {
-    setState(() => _savingDrive = true);
-    try {
-      await widget.controller.saveDriveSettings(
-        clientId: _driveClientIdCtrl.text,
-        clientSecret: _driveClientSecretCtrl.text,
-        passphrase: _drivePassphraseCtrl.text,
-      );
-      _driveClientSecretCtrl.clear();
-      _drivePassphraseCtrl.clear();
-      _showSnack('Configurações do Google Drive salvas com segurança.');
-    } catch (e) {
-      _showSnack(e.toString(), isError: true);
-    } finally {
-      if (mounted) setState(() => _savingDrive = false);
+      _apiKey.clear();
+      if (test) await widget.controller.testAIConnection();
+      if (mounted) setState(() {});
+    } on FormatException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message)));
     }
   }
 
   Future<void> _connectDrive() async {
+    if (_connectingDrive) return;
+    final password = await _askSyncPassword();
+    if (password == null || !mounted) return;
     setState(() => _connectingDrive = true);
     try {
-      if (_driveClientIdCtrl.text.trim().isNotEmpty) {
-        await widget.controller.saveDriveSettings(
-          clientId: _driveClientIdCtrl.text,
-          clientSecret: _driveClientSecretCtrl.text,
-          passphrase: _drivePassphraseCtrl.text,
-        );
-        _driveClientSecretCtrl.clear();
-        _drivePassphraseCtrl.clear();
+      try {
+        await widget.sync.connect(password);
+      } on AccountChangeConfirmationRequired catch (change) {
+        if (!mounted) return;
+        final confirmed = await _confirmAccountChange(change);
+        if (confirmed && mounted) {
+          await widget.sync.connect(password, allowAccountChange: true);
+        }
       }
-      await widget.controller.connectGoogleDrive();
-      _showSnack('Conta do Google Drive conectada com sucesso!');
-    } catch (e) {
-      _showSnack(e.toString(), isError: true);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            widget.sync.errorMessage ?? 'Não foi possível conectar ao Drive.',
+          ),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _connectingDrive = false);
     }
   }
 
-  Future<void> _syncDrive() async {
-    setState(() => _syncingDrive = true);
+  Future<void> _reconnectDrive() async {
+    if (_connectingDrive) return;
+    setState(() => _connectingDrive = true);
     try {
-      final report = await widget.controller.syncGoogleDriveNow();
-      _showSnack(
-        report.downloadedRemote
-            ? 'Sincronizado! Mesclados: ${report.accountsMerged} conta(s), ${report.cardsMerged} cartão(ões), ${report.transactionsMerged} transação(ões).'
-            : 'Primeiro backup criptografado enviado para o Google Drive!',
+      await widget.sync.reconnect();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            widget.sync.errorMessage ??
+                'Não foi possível reconectar ao Google Drive.',
+          ),
+        ),
       );
-    } catch (e) {
-      _showSnack(e.toString(), isError: true);
     } finally {
-      if (mounted) setState(() => _syncingDrive = false);
+      if (mounted) setState(() => _connectingDrive = false);
+    }
+  }
+
+  Future<String?> _askSyncPassword() async {
+    final route = DialogRoute<String>(
+      context: context,
+      builder: (_) => const _SyncPasswordDialog(),
+    );
+    final value = await Navigator.of(
+      context,
+      rootNavigator: true,
+    ).push<String>(route);
+    await route.completed;
+    return value;
+  }
+
+  Future<bool> _confirmAccountChange(
+    AccountChangeConfirmationRequired change,
+  ) async {
+    final route = DialogRoute<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Trocar conta Google?'),
+        content: Text(
+          'A conta ${change.previous} será trocada por ${change.next}. '
+          'Confirme antes de mesclar dados de outro Drive.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Trocar e mesclar'),
+          ),
+        ],
+      ),
+    );
+    final confirmed = await Navigator.of(
+      context,
+      rootNavigator: true,
+    ).push<bool>(route);
+    await route.completed;
+    return confirmed ?? false;
+  }
+
+  Future<void> _resetApp() async {
+    if (_resettingApp) return;
+    final route = DialogRoute<bool>(
+      context: context,
+      builder: (_) => const _FactoryResetDialog(),
+    );
+    final confirmed = await Navigator.of(
+      context,
+      rootNavigator: true,
+    ).push<bool>(route);
+    await route.completed;
+    if (confirmed != true || !mounted) return;
+    setState(() => _resettingApp = true);
+    try {
+      await widget.onFactoryReset();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _resettingApp = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            widget.sync.errorMessage ?? 'Não foi possível concluir o reset. Seus dados foram preservados.',
+          ),
+        ),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final ai = widget.controller.aiConfig;
-    final drive = widget.controller.driveConfig;
+    final colors = Theme.of(context).colorScheme;
+    final financeColors = Theme.of(context).extension<FinanceColors>();
+    final incomeColor = financeColors?.income ?? const Color(0xff4D755F);
+    final warningColor = financeColors?.warning ?? const Color(0xff9B6518);
+    final syncStatusColor = switch (widget.sync.status) {
+      SyncStatus.synced => incomeColor,
+      SyncStatus.error || SyncStatus.conflict => colors.error,
+      SyncStatus.pending || SyncStatus.syncing => warningColor,
+      _ => colors.onSurfaceVariant,
+    };
 
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: <Widget>[
-        // ==================== SEÇÃO 1: INTELIGÊNCIA ARTIFICIAL ====================
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: OsaldoColors.green800,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(Icons.mic_rounded, color: OsaldoColors.white),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            'Inteligência Artificial (Voz e Comandos)',
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
-                          const Text(
-                            'Use OpenRouter, OpenAI ou qualquer endpoint OpenAI-compatible com sua própria API Key.',
-                            style: TextStyle(color: OsaldoColors.muted, fontSize: 14),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Chip(
-                      backgroundColor:
-                          ai.isReady ? OsaldoColors.incomeBg : OsaldoColors.warningBg,
-                      label: Text(
-                        ai.isReady ? 'Pronta' : 'Sem API Key',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          color: ai.isReady ? OsaldoColors.income : OsaldoColors.warning,
-                        ),
-                      ),
+    return AbsorbPointer(
+      absorbing: _resettingApp || widget.sync.status == SyncStatus.resetting,
+      child: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          ResponsivePageBody(
+            maxWidth: 960,
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final wide = box.maxWidth >= 680;
+                final providerField = AppSelectField<String>(
+                  value: _provider,
+                  label: 'Provedor',
+                  options: const [
+                    AppSelectOption(value: 'openai', label: 'OpenAI'),
+                    AppSelectOption(value: 'openrouter', label: 'OpenRouter'),
+                    AppSelectOption(
+                      value: 'custom',
+                      label: 'Compatível personalizado',
                     ),
                   ],
-                ),
-                const SizedBox(height: 18),
-                DropdownButtonFormField<AiProviderPreset>(
-                  initialValue: _preset,
-                  decoration: const InputDecoration(labelText: 'Provedor de IA'),
-                  items: AiProviderPreset.values
-                      .map((p) => DropdownMenuItem(value: p, child: Text(p.label)))
-                      .toList(),
-                  onChanged: (next) {
-                    if (next == null) return;
+                  onChanged: (value) {
                     setState(() {
-                      _preset = next;
-                      _baseUrlCtrl.text = next.defaultBaseUrl;
-                      _modelCtrl.text = next.defaultModel;
+                      _provider = value;
+                      if (value == 'openai') {
+                        _endpoint.text = 'https://api.openai.com/v1';
+                      } else if (value == 'openrouter') {
+                        _endpoint.text = 'https://openrouter.ai/api/v1';
+                      }
                     });
                   },
-                ),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: _baseUrlCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Base URL da API',
-                    hintText: 'https://openrouter.ai/api/v1',
-                  ),
-                ),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: _modelCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Modelo (recomendado modelo multimodal com suporte a áudio)',
-                    hintText: 'google/gemini-2.5-flash',
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: _preset.suggestedModels
-                      .map(
-                        (m) => ActionChip(
-                          backgroundColor: OsaldoColors.beige100,
-                          label: Text(m, style: const TextStyle(fontSize: 13.5)),
-                          onPressed: () => setState(() => _modelCtrl.text = m),
-                        ),
-                      )
-                      .toList(),
-                ),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: _apiKeyCtrl,
-                  obscureText: true,
-                  decoration: InputDecoration(
-                    labelText: ai.hasApiKey
-                        ? 'API Key (já salva com segurança — digite apenas para trocar)'
-                        : 'Sua API Key (salva no armazenamento seguro do sistema)',
-                    hintText: 'sk-or-v1-...',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: _autoExecute,
-                  activeThumbColor: OsaldoColors.green800,
-                  title: const Text(
-                    'Executar comandos de voz automaticamente',
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5),
-                  ),
-                  subtitle: const Text(
-                    'Ligado: a IA ouve, registra imediatamente e mostra botão "Desfazer". Desligado: mostra prévia para você confirmar.',
-                  ),
-                  onChanged: (v) => setState(() => _autoExecute = v),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 10,
-                  children: <Widget>[
-                    FilledButton.icon(
-                      onPressed: _savingAi ? null : _saveAi,
-                      icon: const Icon(Icons.save_outlined),
-                      label: Text(_savingAi ? 'Salvando...' : 'Salvar configurações de IA'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: _testingAi ? null : _testAi,
-                      icon: const Icon(Icons.bolt),
-                      label: Text(_testingAi ? 'Testando...' : 'Testar conexão'),
-                    ),
-                    if (ai.hasApiKey)
-                      TextButton.icon(
-                        onPressed: () async {
-                          await widget.controller.saveAiSettings(
-                            preset: _preset,
-                            baseUrl: _baseUrlCtrl.text,
-                            model: _modelCtrl.text,
-                            autoExecute: _autoExecute,
-                            clearApiKey: true,
-                          );
-                          _showSnack('API Key removida.');
-                        },
-                        icon: const Icon(Icons.delete_outline, color: OsaldoColors.expense),
-                        label: const Text(
-                          'Remover chave',
-                          style: TextStyle(color: OsaldoColors.expense),
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 22),
+                );
+                final modelField = TextField(
+                  controller: _model,
+                  decoration: const InputDecoration(labelText: 'Modelo'),
+                );
 
-        // ==================== SEÇÃO 2: GOOGLE DRIVE SYNC ====================
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: OsaldoColors.beige100,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: OsaldoColors.beige300),
-                      ),
-                      child: const Icon(Icons.cloud_sync_outlined, color: OsaldoColors.green800),
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const PageHeading(
+                      'Configurações',
+                      'Aparência, provedor de IA, sincronização criptografada e segurança local.',
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            'Sincronização Criptografada (Google Drive)',
-                            style: Theme.of(context).textTheme.titleLarge,
+                    const SizedBox(height: 16),
+                    _Section(
+                      title: 'Geral',
+                      subtitle: 'Preferências visuais do aplicativo',
+                      icon: Icons.tune_rounded,
+                      children: [
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          value: widget.dark,
+                          onChanged: (_) => widget.onTheme(),
+                          title: const Text(
+                            'Tema escuro',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                          const Text(
-                            'Opcional · Salva na pasta privada appDataFolder com criptografia AES-256-GCM.',
-                            style: TextStyle(color: OsaldoColors.muted, fontSize: 14),
+                          subtitle: const Text(
+                            'Esta preferência também pode ser sincronizada.',
+                            style: TextStyle(fontSize: 12),
                           ),
-                        ],
-                      ),
-                    ),
-                    Chip(
-                      backgroundColor:
-                          drive.isConnected ? OsaldoColors.incomeBg : OsaldoColors.gray100,
-                      label: Text(
-                        drive.isConnected ? 'Conectado' : 'Desconectado',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          color: drive.isConnected ? OsaldoColors.income : OsaldoColors.muted,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                if (drive.isConnected)
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    margin: const EdgeInsets.only(bottom: 14),
-                    decoration: BoxDecoration(
-                      color: OsaldoColors.green50,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: OsaldoColors.green200),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          'Conta conectada: ${drive.accountEmail ?? 'Google Drive autorizado'}',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: OsaldoColors.green900,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Última sincronização: ${formatDateTimeShort(drive.lastSyncedAt)}',
-                          style: const TextStyle(color: OsaldoColors.muted, fontSize: 14),
                         ),
                       ],
                     ),
-                  ),
-                TextField(
-                  controller: _driveClientIdCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Google OAuth Client ID (tipo Aplicativo para computador)',
-                    hintText: '1234567890-xxxx.apps.googleusercontent.com',
-                  ),
-                ),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: _driveClientSecretCtrl,
-                  obscureText: true,
-                  decoration: InputDecoration(
-                    labelText: drive.hasClientSecret
-                        ? 'Google OAuth Client Secret (já salvo — digite para substituir)'
-                        : 'Google OAuth Client Secret (se exigido pela credencial Desktop)',
-                  ),
-                ),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: _drivePassphraseCtrl,
-                  obscureText: true,
-                  decoration: InputDecoration(
-                    labelText: drive.hasPassphrase
-                        ? 'Senha de criptografia (já configurada — digite para alterar)'
-                        : 'Senha de criptografia (mín. 8 caracteres — use a mesma em outros dispositivos)',
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 10,
-                  children: <Widget>[
-                    OutlinedButton.icon(
-                      onPressed: _savingDrive ? null : _saveDrive,
-                      icon: const Icon(Icons.save_outlined),
-                      label: Text(_savingDrive ? 'Salvando...' : 'Salvar configurações'),
+                    _Section(
+                      title: 'Inteligência Artificial',
+                      subtitle:
+                          'Provedor OpenAI-compatible com sua própria API key',
+                      icon: Icons.auto_awesome_rounded,
+                      trailing: StatusPill(
+                        widget.controller.hasAIKey ? 'Configurada' : 'Opcional',
+                        widget.controller.hasAIKey
+                            ? incomeColor
+                            : colors.onSurfaceVariant,
+                      ),
+                      children: [
+                        if (wide)
+                          Row(
+                            children: [
+                              Expanded(child: providerField),
+                              const SizedBox(width: 10),
+                              Expanded(child: modelField),
+                            ],
+                          )
+                        else ...[
+                          providerField,
+                          const SizedBox(height: 10),
+                          modelField,
+                        ],
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: _endpoint,
+                          decoration: const InputDecoration(
+                            labelText: 'Endpoint HTTPS',
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: _apiKey,
+                          obscureText: true,
+                          enableSuggestions: false,
+                          autocorrect: false,
+                          decoration: InputDecoration(
+                            labelText: widget.controller.hasAIKey
+                                ? 'API key (já configurada)'
+                                : 'API key',
+                            hintText: widget.controller.hasAIKey
+                                ? '••••••••••••'
+                                : null,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            FilledButton(
+                              onPressed: _saveAI,
+                              child: const Text('Salvar'),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: () => _saveAI(test: true),
+                              icon: const Icon(
+                                Icons.wifi_tethering_rounded,
+                                size: 17,
+                              ),
+                              label: const Text('Testar conexão'),
+                            ),
+                            if (widget.controller.hasAIKey)
+                              TextButton(
+                                onPressed: widget.controller.removeAIKey,
+                                child: const Text('Remover chave'),
+                              ),
+                          ],
+                        ),
+                        if (widget.controller.aiStatus case final status?) ...[
+                          const SizedBox(height: 10),
+                          SurfacePanel(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            radius: 10,
+                            child: Text(
+                              status,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-                    if (!drive.isConnected)
-                      FilledButton.icon(
-                        onPressed: _connectingDrive ? null : _connectDrive,
-                        icon: const Icon(Icons.login),
-                        label: Text(
-                          _connectingDrive ? 'Aguardando navegador...' : 'Conectar Google Drive',
-                        ),
-                      )
-                    else ...<Widget>[
-                      FilledButton.icon(
-                        onPressed: _syncingDrive ? null : _syncDrive,
-                        icon: const Icon(Icons.sync),
-                        label: Text(_syncingDrive ? 'Sincronizando...' : 'Sincronizar agora'),
+                    _Section(
+                      title: 'Sincronização',
+                      subtitle: 'Backup criptografado na pasta privada do Google Drive',
+                      icon: Icons.cloud_sync_rounded,
+                      trailing: StatusPill(
+                        _syncStatus(widget.sync.status),
+                        syncStatusColor,
                       ),
-                      TextButton.icon(
-                        onPressed: () async {
-                          await widget.controller.disconnectGoogleDrive();
-                          _showSnack('Google Drive desconectado.');
-                        },
-                        icon: const Icon(Icons.link_off, color: OsaldoColors.expense),
-                        label: const Text(
-                          'Desconectar',
-                          style: TextStyle(color: OsaldoColors.expense),
+                      children: [
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            _syncStatus(widget.sync.status),
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          subtitle: Text(
+                            (widget.sync.status == SyncStatus.error
+                                    ? widget.sync.errorMessage
+                                    : null) ??
+                                widget.sync.settings.accountEmail ??
+                                widget.sync.errorMessage ??
+                                'Google Drive · pasta privada do aplicativo',
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                          trailing: _SyncStatusIcon(status: widget.sync.status),
                         ),
-                      ),
-                    ],
+                        if (widget.sync.settings.enabled)
+                          SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            value: widget.sync.settings.autoSync,
+                            onChanged: widget.sync.setAutoSync,
+                            title: const Text(
+                              'Sincronizar automaticamente',
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            if (!widget.sync.settings.enabled)
+                              FilledButton.icon(
+                                onPressed: _connectingDrive
+                                    ? null
+                                    : _connectDrive,
+                                icon: _connectingDrive
+                                    ? const SizedBox.square(
+                                        dimension: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : const Icon(
+                                        Icons.add_to_drive_rounded,
+                                        size: 18,
+                                      ),
+                                label: Text(
+                                  _connectingDrive
+                                      ? 'Conectando…'
+                                      : 'Conectar Google Drive',
+                                ),
+                              )
+                            else ...[
+                              FilledButton.icon(
+                                onPressed:
+                                    widget.sync.status == SyncStatus.syncing ||
+                                        widget.sync.status ==
+                                            SyncStatus.resetting ||
+                                        _connectingDrive
+                                    ? null
+                                    : widget.sync.needsGoogleReconnect
+                                    ? _reconnectDrive
+                                    : widget.sync.syncNow,
+                                icon: _connectingDrive
+                                    ? const SizedBox.square(
+                                        dimension: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : Icon(
+                                        widget.sync.needsGoogleReconnect
+                                            ? Icons.login_rounded
+                                            : Icons.sync_rounded,
+                                        size: 18,
+                                      ),
+                                label: Text(
+                                  widget.sync.needsGoogleReconnect
+                                      ? _connectingDrive
+                                            ? 'Reconectando…'
+                                            : 'Reconectar Google'
+                                      : 'Sincronizar agora',
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: widget.sync.disconnect,
+                                child: const Text('Desconectar'),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ],
+                    ),
+                    _ConflictsSection(sync: widget.sync),
+                    _Section(
+                      title: 'Segurança',
+                      subtitle: 'Arquitetura local-first transparente',
+                      icon: Icons.security_rounded,
+                      children: [
+                        if (wide)
+                          const Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: _SecurityInfoTile(
+                                  icon: Icons.lock_outline_rounded,
+                                  title: 'Segredos protegidos pelo sistema',
+                                  subtitle: 'API key, tokens OAuth e chave de sincronização não entram no SQLite, logs, exportações ou Google Drive.',
+                                ),
+                              ),
+                              SizedBox(width: 10),
+                              Expanded(
+                                child: _SecurityInfoTile(
+                                  icon: Icons.cloud_done_outlined,
+                                  title: 'Drive criptografado',
+                                  subtitle: 'Argon2id + AES-256-GCM, com nonce novo a cada envio.',
+                                ),
+                              ),
+                            ],
+                          )
+                        else ...const [
+                          _SecurityInfoTile(
+                            icon: Icons.lock_outline_rounded,
+                            title: 'Segredos protegidos pelo sistema',
+                            subtitle: 'API key, tokens OAuth e chave de sincronização não entram no SQLite, logs, exportações ou Google Drive.',
+                          ),
+                          SizedBox(height: 10),
+                          _SecurityInfoTile(
+                            icon: Icons.cloud_done_outlined,
+                            title: 'Drive criptografado',
+                            subtitle: 'Argon2id + AES-256-GCM, com nonce novo a cada envio.',
+                          ),
+                        ],
+                        const SizedBox(height: 14),
+                        SurfacePanel(
+                          borderColor: colors.error.withValues(alpha: .42),
+                          color: colors.error.withValues(alpha: .05),
+                          child: ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(
+                              Icons.delete_forever_outlined,
+                              color: colors.error,
+                            ),
+                            title: Text(
+                              'Resetar aplicativo',
+                              style: TextStyle(
+                                color: colors.error,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            subtitle: const Text(
+                              'Apaga todos os dados, configurações e conexões. Se o Drive '
+                              'estiver ligado, o arquivo remoto será resetado primeiro.',
+                              style: TextStyle(fontSize: 12),
+                            ),
+                            trailing: _resettingApp
+                                ? const SizedBox.square(
+                                    dimension: 22,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : OutlinedButton(
+                                    onPressed: _resetApp,
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: colors.error,
+                                      side: BorderSide(
+                                        color: colors.error.withValues(
+                                          alpha: .55,
+                                        ),
+                                      ),
+                                    ),
+                                    child: const Text('Resetar'),
+                                  ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
-                ),
-                const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: OsaldoColors.beige100,
-                    borderRadius: BorderRadius.circular(12),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _syncStatus(SyncStatus status) => switch (status) {
+    SyncStatus.disconnected => 'Desconectado',
+    SyncStatus.syncing => 'Sincronizando…',
+    SyncStatus.synced => 'Sincronizado',
+    SyncStatus.pending => 'Alterações pendentes',
+    SyncStatus.conflict => 'Conflito precisa de revisão',
+    SyncStatus.error => 'Erro de sincronização',
+    SyncStatus.resetting => 'Resetando Drive…',
+  };
+}
+
+class _FactoryResetDialog extends StatefulWidget {
+  const _FactoryResetDialog();
+
+  @override
+  State<_FactoryResetDialog> createState() => _FactoryResetDialogState();
+}
+
+class _FactoryResetDialogState extends State<_FactoryResetDialog> {
+  final _controller = TextEditingController();
+  bool get _confirmed => _controller.text.trim() == 'RESETAR';
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    icon: Icon(
+      Icons.warning_amber_rounded,
+      color: Theme.of(context).colorScheme.error,
+    ),
+    title: const Text('Resetar todo o aplicativo?'),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Essa ação apaga finanças, nome, tema, IA e conexão Google. '
+          'Ela não pode ser desfeita.',
+        ),
+        const SizedBox(height: 14),
+        const Text('Digite RESETAR para confirmar.'),
+        const SizedBox(height: 8),
+        TextField(
+          key: const ValueKey('factory-reset-confirmation'),
+          controller: _controller,
+          autofocus: true,
+          autocorrect: false,
+          enableSuggestions: false,
+          onChanged: (_) => setState(() {}),
+          decoration: const InputDecoration(labelText: 'Confirmação'),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context, false),
+        child: const Text('Cancelar'),
+      ),
+      FilledButton(
+        onPressed: _confirmed ? () => Navigator.pop(context, true) : null,
+        style: FilledButton.styleFrom(
+          backgroundColor: Theme.of(context).colorScheme.error,
+          foregroundColor: Theme.of(context).colorScheme.onError,
+        ),
+        child: const Text('Apagar tudo'),
+      ),
+    ],
+  );
+}
+
+class _SyncPasswordDialog extends StatefulWidget {
+  const _SyncPasswordDialog();
+
+  @override
+  State<_SyncPasswordDialog> createState() => _SyncPasswordDialogState();
+}
+
+class _SyncPasswordDialogState extends State<_SyncPasswordDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Senha de sincronização'),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Text(
+          'Use a mesma senha nos dispositivos. Ela deve ter ao menos 12 '
+          'caracteres e não pode ser recuperada pelo Google.',
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _controller,
+          autofocus: true,
+          obscureText: true,
+          enableSuggestions: false,
+          autocorrect: false,
+          onSubmitted: (value) => Navigator.pop(context, value),
+          decoration: const InputDecoration(labelText: 'Senha'),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancelar'),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(context, _controller.text),
+        child: const Text('Continuar'),
+      ),
+    ],
+  );
+}
+
+class _Section extends StatelessWidget {
+  const _Section({
+    required this.title,
+    required this.icon,
+    required this.children,
+    this.subtitle,
+    this.trailing,
+  });
+
+  final String title;
+  final String? subtitle;
+  final IconData icon;
+  final Widget? trailing;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: colors.primaryContainer.withValues(alpha: .7),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      icon,
+                      size: 17,
+                      color: colors.onPrimaryContainer,
+                    ),
                   ),
-                  child: const Text(
-                    'Como configurar seu próprio Google Drive:\n'
-                    '1. Ative a "Google Drive API" em console.cloud.google.com.\n'
-                    '2. Crie uma credencial OAuth 2.0 do tipo "Aplicativo para computador" (Desktop).\n'
-                    '3. Cole o Client ID (e Client Secret, se houver) acima, defina sua senha de criptografia e clique em "Conectar Google Drive".\n'
-                    '4. Nos seus outros dispositivos (Linux, Windows ou Android), use a mesma conta Google e a mesma senha de criptografia para sincronizar.',
-                    style: TextStyle(color: OsaldoColors.muted, fontSize: 14, height: 1.5),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: const TextStyle(
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        if (subtitle != null)
+                          Text(
+                            subtitle!,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  ?trailing,
+                ],
+              ),
+              const SizedBox(height: 14),
+              ...children,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SecurityInfoTile extends StatelessWidget {
+  const _SecurityInfoTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return SurfacePanel(
+      padding: const EdgeInsets.all(13),
+      radius: 12,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: colors.primary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: colors.onSurfaceVariant,
                   ),
                 ),
               ],
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
+  }
+}
+
+class _ConflictsSection extends StatefulWidget {
+  const _ConflictsSection({required this.sync});
+  final DriveSyncController sync;
+
+  @override
+  State<_ConflictsSection> createState() => _ConflictsSectionState();
+}
+
+class _ConflictsSectionState extends State<_ConflictsSection> {
+  @override
+  Widget build(BuildContext context) => _Section(
+    title: 'Conflitos',
+    icon: Icons.compare_arrows_rounded,
+    children: [
+      FutureBuilder<List<SyncConflictRecord>>(
+        future: widget.sync.readConflicts(),
+        builder: (context, snapshot) {
+          final conflicts = snapshot.data ?? const [];
+          if (conflicts.isEmpty) {
+            return const Text('Nenhum conflito pendente.');
+          }
+          return Column(
+            children: [
+              for (final conflict in conflicts)
+                _ConflictCard(
+                  conflict: conflict,
+                  onResolved: () => setState(() {}),
+                  sync: widget.sync,
+                ),
+            ],
+          );
+        },
+      ),
+    ],
+  );
+}
+
+class _ConflictCard extends StatelessWidget {
+  const _ConflictCard({
+    required this.conflict,
+    required this.sync,
+    required this.onResolved,
+  });
+  final SyncConflictRecord conflict;
+  final DriveSyncController sync;
+  final VoidCallback onResolved;
+
+  @override
+  Widget build(BuildContext context) {
+    final local = Map<String, dynamic>.from(
+      jsonDecode(conflict.localJson) as Map,
+    );
+    final remote = Map<String, dynamic>.from(
+      jsonDecode(conflict.remoteJson) as Map,
+    );
+    final differences = local.keys
+        .where(
+          (key) =>
+              !{'updatedAt', 'originDeviceId', 'vectorClock'}.contains(key) &&
+              local[key] != remote[key],
+        )
+        .take(6)
+        .map((key) => '$key: ${local[key]} → ${remote[key]}')
+        .join('\n');
+    return Card.outlined(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${conflict.entityType} · ${conflict.entityId}',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 6),
+            Text(differences),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: [
+                OutlinedButton(
+                  onPressed: () async {
+                    await sync.resolveConflict(conflict, useRemote: false);
+                    onResolved();
+                  },
+                  child: const Text('Manter deste dispositivo'),
+                ),
+                FilledButton.tonal(
+                  onPressed: () async {
+                    await sync.resolveConflict(conflict, useRemote: true);
+                    onResolved();
+                  },
+                  child: const Text('Usar versão do Drive'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SyncStatusIcon extends StatelessWidget {
+  const _SyncStatusIcon({required this.status});
+  final SyncStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    if (status == SyncStatus.syncing) {
+      return const SizedBox.square(
+        dimension: 22,
+        child: CircularProgressIndicator(strokeWidth: 2),
+      );
+    }
+    return Icon(switch (status) {
+      SyncStatus.synced => Icons.cloud_done_rounded,
+      SyncStatus.pending => Icons.cloud_upload_outlined,
+      SyncStatus.conflict => Icons.warning_amber_rounded,
+      SyncStatus.error => Icons.cloud_off_rounded,
+      SyncStatus.resetting => Icons.delete_sweep_outlined,
+      SyncStatus.disconnected => Icons.cloud_off_outlined,
+      SyncStatus.syncing => Icons.sync_rounded,
+    });
   }
 }

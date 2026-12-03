@@ -1,111 +1,196 @@
 import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
 
-class SyncCipherException implements Exception {
-  SyncCipherException(this.message);
-  final String message;
+class SyncKeyMaterial {
+  const SyncKeyMaterial({
+    required this.key,
+    required this.salt,
+    required this.memory,
+    required this.iterations,
+    required this.parallelism,
+  });
 
-  @override
-  String toString() => message;
+  final List<int> key;
+  final List<int> salt;
+  final int memory;
+  final int iterations;
+  final int parallelism;
+
+  Map<String, dynamic> toJson() => {
+    'key': base64Encode(key),
+    'salt': base64Encode(salt),
+    'memory': memory,
+    'iterations': iterations,
+    'parallelism': parallelism,
+  };
+
+  factory SyncKeyMaterial.fromJson(Map<String, dynamic> json) =>
+      SyncKeyMaterial(
+        key: base64Decode(json['key'] as String),
+        salt: base64Decode(json['salt'] as String),
+        memory: json['memory'] as int,
+        iterations: json['iterations'] as int,
+        parallelism: json['parallelism'] as int,
+      );
 }
 
-/// Criptografia ponta-a-ponta (Zero-Knowledge) usando PBKDF2-HMAC-SHA256 + AES-256-GCM.
 class SyncCipher {
-  static const int _iterations = 120000;
-  static const int _saltLength = 16;
-  static const int _nonceLength = 12;
+  SyncCipher({this.memory = 19456, this.iterations = 2, this.parallelism = 1});
 
-  final AesGcm _aesGcm = AesGcm.with256bits();
-  final Random _random = Random.secure();
+  final int memory;
+  final int iterations;
+  final int parallelism;
+  final AesGcm _cipher = AesGcm.with256bits();
 
-  Future<String> encryptJson(
-    Map<String, Object?> payload, {
-    required String passphrase,
-  }) async {
-    if (passphrase.length < 8) {
-      throw SyncCipherException(
-        'A senha de sincronização precisa ter pelo menos 8 caracteres.',
-      );
-    }
+  Future<SyncKeyMaterial> deriveNew(String password) async {
+    _validatePassword(password);
+    final salt = _randomBytes(16);
+    return SyncKeyMaterial(
+      key: await _derive(password, salt, memory, iterations, parallelism),
+      salt: salt,
+      memory: memory,
+      iterations: iterations,
+      parallelism: parallelism,
+    );
+  }
 
-    final salt = _randomBytes(_saltLength);
-    final nonce = _randomBytes(_nonceLength);
-    final key = await _deriveKey(passphrase: passphrase, salt: salt, iterations: _iterations);
+  Future<SyncKeyMaterial> deriveFromEnvelope(
+    String password,
+    Uint8List encrypted,
+  ) async {
+    _validatePassword(password);
+    final envelope = _decodeEnvelope(encrypted);
+    final kdf = Map<String, dynamic>.from(envelope['kdf'] as Map);
+    final salt = base64Decode(kdf['salt'] as String);
+    final selectedMemory = kdf['memory'] as int;
+    final selectedIterations = kdf['iterations'] as int;
+    final selectedParallelism = kdf['parallelism'] as int;
+    _validateParameters(
+      selectedMemory,
+      selectedIterations,
+      selectedParallelism,
+    );
+    return SyncKeyMaterial(
+      key: await _derive(
+        password,
+        salt,
+        selectedMemory,
+        selectedIterations,
+        selectedParallelism,
+      ),
+      salt: salt,
+      memory: selectedMemory,
+      iterations: selectedIterations,
+      parallelism: selectedParallelism,
+    );
+  }
 
-    final clearBytes = utf8.encode(jsonEncode(payload));
-    final secretBox = await _aesGcm.encrypt(
-      clearBytes,
-      secretKey: key,
+  Future<Uint8List> encrypt(
+    Uint8List clearText,
+    SyncKeyMaterial material,
+  ) async {
+    final nonce = _randomBytes(12);
+    final box = await _cipher.encrypt(
+      clearText,
+      secretKey: SecretKey(material.key),
       nonce: nonce,
     );
-
-    final envelope = <String, Object?>{
-      'version': 1,
-      'alg': 'AES-256-GCM',
-      'kdf': 'PBKDF2-HMAC-SHA256',
-      'iterations': _iterations,
-      'salt': base64Encode(salt),
-      'nonce': base64Encode(secretBox.nonce),
-      'cipherText': base64Encode(secretBox.cipherText),
-      'mac': base64Encode(secretBox.mac.bytes),
-    };
-
-    return jsonEncode(envelope);
+    return Uint8List.fromList(
+      utf8.encode(
+        jsonEncode({
+          'version': 1,
+          'kdf': {
+            'name': 'argon2id',
+            'salt': base64Encode(material.salt),
+            'memory': material.memory,
+            'iterations': material.iterations,
+            'parallelism': material.parallelism,
+          },
+          'cipher': {'name': 'aes-256-gcm', 'nonce': base64Encode(nonce)},
+          'ciphertext': base64Encode(box.cipherText),
+          'mac': base64Encode(box.mac.bytes),
+        }),
+      ),
+    );
   }
 
-  Future<Map<String, dynamic>> decryptJson(
-    String encryptedEnvelope, {
-    required String passphrase,
-  }) async {
-    try {
-      final map = jsonDecode(encryptedEnvelope) as Map<String, dynamic>;
-      final iterations = (map['iterations'] as num?)?.toInt() ?? _iterations;
-      final salt = base64Decode(map['salt'] as String);
-      final nonce = base64Decode(map['nonce'] as String);
-      final cipherText = base64Decode(map['cipherText'] as String);
-      final macBytes = base64Decode(map['mac'] as String);
+  Future<Uint8List> decrypt(
+    Uint8List encrypted,
+    SyncKeyMaterial material,
+  ) async {
+    final envelope = _decodeEnvelope(encrypted);
+    final kdf = Map<String, dynamic>.from(envelope['kdf'] as Map);
+    if (base64Encode(material.salt) != kdf['salt']) {
+      throw SecretBoxAuthenticationError();
+    }
+    final cipher = Map<String, dynamic>.from(envelope['cipher'] as Map);
+    final box = SecretBox(
+      base64Decode(envelope['ciphertext'] as String),
+      nonce: base64Decode(cipher['nonce'] as String),
+      mac: Mac(base64Decode(envelope['mac'] as String)),
+    );
+    return Uint8List.fromList(
+      await _cipher.decrypt(box, secretKey: SecretKey(material.key)),
+    );
+  }
 
-      final key = await _deriveKey(
-        passphrase: passphrase,
-        salt: salt,
-        iterations: iterations,
-      );
+  Map<String, dynamic> _decodeEnvelope(Uint8List encrypted) {
+    if (encrypted.length > 50 * 1024 * 1024) {
+      throw const FormatException('Snapshot acima do limite.');
+    }
+    final decoded = jsonDecode(utf8.decode(encrypted));
+    if (decoded is! Map || decoded['version'] != 1) {
+      throw const FormatException('Arquivo de sincronização inválido.');
+    }
+    return Map<String, dynamic>.from(decoded);
+  }
 
-      final clearBytes = await _aesGcm.decrypt(
-        SecretBox(cipherText, nonce: nonce, mac: Mac(macBytes)),
-        secretKey: key,
-      );
+  Future<List<int>> _derive(
+    String password,
+    List<int> salt,
+    int memory,
+    int iterations,
+    int parallelism,
+  ) async {
+    final algorithm = Argon2id(
+      memory: memory,
+      iterations: iterations,
+      parallelism: parallelism,
+      hashLength: 32,
+    );
+    final key = await algorithm.deriveKeyFromPassword(
+      password: password,
+      nonce: salt,
+    );
+    return key.extractBytes();
+  }
 
-      return jsonDecode(utf8.decode(clearBytes)) as Map<String, dynamic>;
-    } on SecretBoxAuthenticationError {
-      throw SyncCipherException(
-        'Senha de sincronização incorreta ou arquivo corrompido.',
+  void _validatePassword(String value) {
+    if (value.length < 12 || value.length > 256) {
+      throw const FormatException(
+        'A senha deve ter entre 12 e 256 caracteres.',
       );
-    } catch (e) {
-      if (e is SyncCipherException) rethrow;
-      throw SyncCipherException('Não foi possível descriptografar o snapshot do Drive.');
     }
   }
 
-  Future<SecretKey> _deriveKey({
-    required String passphrase,
-    required List<int> salt,
-    required int iterations,
-  }) async {
-    final pbkdf2 = Pbkdf2(
-      macAlgorithm: Hmac.sha256(),
-      iterations: iterations,
-      bits: 256,
-    );
-    return pbkdf2.deriveKey(
-      secretKey: SecretKey(utf8.encode(passphrase)),
-      nonce: salt,
-    );
+  void _validateParameters(int memory, int iterations, int parallelism) {
+    if (memory < 8192 ||
+        memory > 131072 ||
+        iterations < 1 ||
+        iterations > 10 ||
+        parallelism < 1 ||
+        parallelism > 4) {
+      throw const FormatException('Parâmetros criptográficos inválidos.');
+    }
   }
 
-  List<int> _randomBytes(int length) {
-    return List<int>.generate(length, (_) => _random.nextInt(256));
+  Uint8List _randomBytes(int length) {
+    final random = Random.secure();
+    return Uint8List.fromList(
+      List<int>.generate(length, (_) => random.nextInt(256)),
+    );
   }
 }

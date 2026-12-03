@@ -1,369 +1,508 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 
-/// Paleta fiel à versão web (theme.css):
-/// Tons de verde, bege quente, branco puro e cinza claro com alto contraste (18 a 60 anos).
-class OsaldoColors {
-  OsaldoColors._();
+import '../core/presentation/widgets/saldo_mark.dart';
 
-  static const Color green900 = Color(0xFF16382B);
-  static const Color green800 = Color(0xFF1E4D3A);
-  static const Color green700 = Color(0xFF2A664D);
-  static const Color green600 = Color(0xFF357C5E);
-  static const Color green200 = Color(0xFFC8DFD4);
-  static const Color green100 = Color(0xFFE6F1EB);
-  static const Color green50 = Color(0xFFF2F8F5);
-
-  static const Color beige300 = Color(0xFFD5CBB8);
-  static const Color beige200 = Color(0xFFE6DFD1);
-  static const Color beige100 = Color(0xFFF2EDE2);
-  static const Color beige50 = Color(0xFFF7F4EC);
-
-  static const Color white = Color(0xFFFFFFFF);
-  static const Color offWhite = Color(0xFFFCFBF8);
-
-  static const Color gray100 = Color(0xFFF2F3F1);
-  static const Color gray200 = Color(0xFFE3E5E2);
-  static const Color gray300 = Color(0xFFCBD0CB);
-  static const Color muted = Color(0xFF4C5A53);
-  static const Color gray800 = Color(0xFF24302A);
-  static const Color ink = Color(0xFF17221C);
-
-  static const Color income = Color(0xFF1D6B47);
-  static const Color incomeBg = Color(0xFFE7F4ED);
-  static const Color expense = Color(0xFF9D382C);
-  static const Color expenseBg = Color(0xFFF9EAE8);
-  static const Color warning = Color(0xFF8A5610);
-  static const Color warningBg = Color(0xFFFBF2E1);
-}
-
-const List<FontFeature> tabularNumbers = <FontFeature>[
-  FontFeature.tabularFigures(),
-];
-
-const List<BoxShadow> osaldoCardShadow = <BoxShadow>[
-  BoxShadow(
-    color: Color(0x0D16382B), // rgba(22, 56, 43, 0.05)
-    blurRadius: 8,
-    offset: Offset(0, 2),
-  ),
-];
-
-const List<BoxShadow> osaldoElevatedShadow = <BoxShadow>[
-  BoxShadow(
-    color: Color(0x1416382B), // rgba(22, 56, 43, 0.08)
-    blurRadius: 24,
-    offset: Offset(0, 8),
-  ),
-];
-
-/// Container padrão igual ao `.card` da versão web (branco puro + borda bege + sombra leve).
-class OsaldoCard extends StatelessWidget {
-  const OsaldoCard({
-    super.key,
-    required this.child,
-    this.padding = const EdgeInsets.all(24),
-    this.color = OsaldoColors.white,
-    this.borderColor = OsaldoColors.beige200,
-    this.radius = 16,
-  });
-
-  final Widget child;
-  final EdgeInsetsGeometry padding;
-  final Color color;
-  final Color borderColor;
-  final double radius;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: borderColor),
-        boxShadow: color == OsaldoColors.white ? osaldoCardShadow : null,
-      ),
-      padding: padding,
-      child: child,
+abstract final class AppTheme {
+  static ThemeData build(Brightness brightness, {TargetPlatform? platform}) {
+    final target = platform ?? defaultTargetPlatform;
+    final windows = target == TargetPlatform.windows;
+    final light = brightness == Brightness.light;
+    final scheme = _brandScheme(brightness);
+    final background = light
+        ? SaldoBrandColors.beige50
+        : SaldoBrandColors.darkCanvas;
+    final surface = light
+        ? SaldoBrandColors.white
+        : SaldoBrandColors.darkSurface;
+    final inputFill = light
+        ? SaldoBrandColors.offWhite
+        : SaldoBrandColors.darkSurfaceHigh;
+    final cardBorderColor = light
+        ? SaldoBrandColors.beige200
+        : SaldoBrandColors.darkBorder;
+    final inputBorderColor = light
+        ? SaldoBrandColors.beige300
+        : SaldoBrandColors.darkBorder;
+    final inputBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: inputBorderColor),
     );
-  }
-}
-
-/// Controle segmentado fiel ao `.segmented` da versão web:
-/// trilho bege claro (#F2EDE2) + item ativo branco puro (#FFFFFF) sem tint azulado do Material 3.
-class OsaldoSegmented<T> extends StatelessWidget {
-  const OsaldoSegmented({
-    super.key,
-    required this.value,
-    required this.options,
-    required this.onChanged,
-  });
-
-  final T value;
-  final List<({T value, String label, bool enabled})> options;
-  final ValueChanged<T> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: OsaldoColors.beige100,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: OsaldoColors.beige200),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: options.map((opt) {
-          final active = opt.value == value;
-          return InkWell(
-            onTap: opt.enabled ? () => onChanged(opt.value) : null,
-            borderRadius: BorderRadius.circular(8),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 40),
-              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
-              decoration: BoxDecoration(
-                color: active ? OsaldoColors.white : Colors.transparent,
-                borderRadius: BorderRadius.circular(8),
-                boxShadow: active ? osaldoCardShadow : null,
-              ),
-              child: Center(
-                child: Text(
-                  opt.label,
-                  style: TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w600,
-                    color: !opt.enabled
-                        ? OsaldoColors.gray300
-                        : active
-                            ? OsaldoColors.green900
-                            : OsaldoColors.muted,
-                  ),
-                ),
-              ),
-            ),
-          );
-        }).toList(),
-      ),
+    final buttonShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
     );
-  }
-}
+    final buttonOverlay = _interactiveOverlay(scheme.onPrimary, windows);
+    final surfaceOverlay = _interactiveOverlay(scheme.primary, windows);
 
-/// Badge pílula limpa igual ao `.badge` da versão web.
-class OsaldoBadge extends StatelessWidget {
-  const OsaldoBadge({
-    super.key,
-    required this.label,
-    this.backgroundColor = OsaldoColors.beige100,
-    this.borderColor = OsaldoColors.beige300,
-    this.textColor = OsaldoColors.green900,
-    this.icon,
-  });
+    final baseTextTheme = light
+        ? Typography.material2021().black
+        : Typography.material2021().white;
+    final headingColor = light
+        ? SaldoBrandColors.forestDeep
+        : SaldoBrandColors.beige50;
+    final textTheme = baseTextTheme
+        .copyWith(
+          displaySmall: TextStyle(
+            fontFamily: 'Georgia',
+            fontSize: 30,
+            fontWeight: FontWeight.w700,
+            color: headingColor,
+            letterSpacing: -0.5,
+          ),
+          headlineMedium: TextStyle(
+            fontFamily: 'Georgia',
+            fontSize: 26,
+            fontWeight: FontWeight.w700,
+            color: headingColor,
+            letterSpacing: -0.4,
+          ),
+          headlineSmall: TextStyle(
+            fontFamily: 'Georgia',
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+            color: headingColor,
+            letterSpacing: -0.3,
+          ),
+          titleLarge: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            color: scheme.onSurface,
+            letterSpacing: -0.25,
+          ),
+          titleMedium: TextStyle(
+            fontSize: 16.5,
+            fontWeight: FontWeight.w600,
+            color: scheme.onSurface,
+          ),
+          titleSmall: TextStyle(
+            fontSize: 14.5,
+            fontWeight: FontWeight.w600,
+            color: scheme.onSurface,
+          ),
+          bodyLarge: TextStyle(
+            fontSize: 15.5,
+            height: 1.45,
+            color: scheme.onSurface,
+          ),
+          bodyMedium: TextStyle(
+            fontSize: 14.5,
+            height: 1.45,
+            color: scheme.onSurface,
+          ),
+          bodySmall: TextStyle(
+            fontSize: 13,
+            height: 1.4,
+            color: scheme.onSurfaceVariant,
+          ),
+          labelLarge: TextStyle(
+            fontSize: 14.5,
+            fontWeight: FontWeight.w600,
+            color: scheme.onSurface,
+          ),
+          labelMedium: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: scheme.onSurfaceVariant,
+          ),
+          labelSmall: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: scheme.onSurfaceVariant,
+          ),
+        )
+        .apply(
+          bodyColor: scheme.onSurface,
+          displayColor: headingColor,
+        );
 
-  final String label;
-  final Color backgroundColor;
-  final Color? borderColor;
-  final Color textColor;
-  final IconData? icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(999),
-        border: borderColor != null ? Border.all(color: borderColor!) : null,
+    return ThemeData(
+      useMaterial3: true,
+      brightness: brightness,
+      colorScheme: scheme,
+      textTheme: textTheme,
+      scaffoldBackgroundColor: background,
+      canvasColor: surface,
+      focusColor: scheme.primary.withValues(alpha: windows ? .12 : .10),
+      hoverColor: scheme.primary.withValues(alpha: windows ? .08 : .06),
+      splashColor: scheme.primary.withValues(alpha: .10),
+      extensions: [FinanceColors.forPlatform(target, brightness)],
+      appBarTheme: AppBarTheme(
+        backgroundColor: light ? SaldoBrandColors.offWhite : background,
+        foregroundColor: scheme.onSurface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          if (icon != null) ...<Widget>[
-            Icon(icon, size: 15, color: textColor),
-            const SizedBox(width: 6),
-          ],
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w600,
-              color: textColor,
+      cardTheme: CardThemeData(
+        elevation: 0,
+        color: surface,
+        surfaceTintColor: Colors.transparent,
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          side: BorderSide(color: cardBorderColor),
+          borderRadius: BorderRadius.circular(16),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 8,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: cardBorderColor),
+        ),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: windows ? 5 : 8,
+        shape: RoundedRectangleBorder(
+          side: BorderSide(color: cardBorderColor),
+          borderRadius: BorderRadius.circular(14),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: inputFill,
+        isDense: false,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 14,
+        ),
+        labelStyle: TextStyle(fontSize: 14.5, color: scheme.onSurfaceVariant),
+        hintStyle: TextStyle(
+          fontSize: 14.5,
+          color: scheme.onSurfaceVariant.withValues(alpha: .78),
+        ),
+        focusColor: scheme.primary.withValues(alpha: .06),
+        hoverColor: scheme.primary.withValues(alpha: windows ? .05 : .04),
+        border: inputBorder,
+        enabledBorder: inputBorder,
+        focusedBorder: inputBorder.copyWith(
+          borderSide: BorderSide(
+            color: light ? SaldoBrandColors.moss : SaldoBrandColors.sageDark,
+            width: 1.6,
+          ),
+        ),
+        errorBorder: inputBorder.copyWith(
+          borderSide: BorderSide(color: scheme.error, width: 1.3),
+        ),
+        focusedErrorBorder: inputBorder.copyWith(
+          borderSide: BorderSide(color: scheme.error, width: 1.7),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: light
+            ? SaldoBrandColors.white
+            : SaldoBrandColors.darkSurface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        side: BorderSide(color: cardBorderColor),
+        selectedColor: scheme.primaryContainer,
+        labelStyle: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: scheme.onSurface,
+        ),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          side: WidgetStatePropertyAll(BorderSide(color: cardBorderColor)),
+          backgroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) {
+              return light
+                  ? SaldoBrandColors.white
+                  : SaldoBrandColors.sageDarkContainer;
+            }
+            return light
+                ? SaldoBrandColors.beige100
+                : SaldoBrandColors.darkSurfaceHigh;
+          }),
+          foregroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) {
+              return light
+                  ? SaldoBrandColors.forestDeep
+                  : SaldoBrandColors.beige50;
+            }
+            return scheme.onSurfaceVariant;
+          }),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStatePropertyAll(scheme.primary),
+          foregroundColor: WidgetStatePropertyAll(scheme.onPrimary),
+          minimumSize: const WidgetStatePropertyAll(Size(0, 44)),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+          ),
+          textStyle: const WidgetStatePropertyAll(
+            TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+          ),
+          shape: WidgetStatePropertyAll(buttonShape),
+          overlayColor: buttonOverlay,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: ButtonStyle(
+          foregroundColor: WidgetStatePropertyAll(scheme.primary),
+          side: WidgetStatePropertyAll(
+            BorderSide(
+              color: light
+                  ? SaldoBrandColors.sageBorder
+                  : SaldoBrandColors.darkBorder,
             ),
           ),
-        ],
+          minimumSize: const WidgetStatePropertyAll(Size(0, 44)),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+          ),
+          textStyle: const WidgetStatePropertyAll(
+            TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+          ),
+          shape: WidgetStatePropertyAll(buttonShape),
+          overlayColor: surfaceOverlay,
+        ),
       ),
+      textButtonTheme: TextButtonThemeData(
+        style: ButtonStyle(
+          foregroundColor: WidgetStatePropertyAll(scheme.primary),
+          textStyle: const WidgetStatePropertyAll(
+            TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          ),
+          shape: WidgetStatePropertyAll(buttonShape),
+          overlayColor: surfaceOverlay,
+        ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: ButtonStyle(
+          shape: const WidgetStatePropertyAll(CircleBorder()),
+          overlayColor: surfaceOverlay,
+        ),
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: scheme.primary,
+        foregroundColor: scheme.onPrimary,
+        elevation: 2,
+        focusElevation: 3,
+        hoverElevation: 4,
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: light
+            ? SaldoBrandColors.forestDeep
+            : SaldoBrandColors.darkSurfaceHigh,
+        contentTextStyle: const TextStyle(
+          color: SaldoBrandColors.beige50,
+          fontSize: 14,
+        ),
+        actionTextColor: SaldoBrandColors.sageDark,
+        behavior: SnackBarBehavior.floating,
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
+      ),
+      listTileTheme: ListTileThemeData(
+        selectedColor: scheme.onPrimaryContainer,
+        iconColor: scheme.onSurfaceVariant,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      dividerTheme: DividerThemeData(color: cardBorderColor),
+      navigationBarTheme: NavigationBarThemeData(
+        height: 68,
+        backgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: scheme.primaryContainer,
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return IconThemeData(color: scheme.primary, size: 22);
+          }
+          return IconThemeData(color: scheme.onSurfaceVariant, size: 22);
+        }),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return TextStyle(
+            fontSize: 12,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: selected ? scheme.primary : scheme.onSurfaceVariant,
+          );
+        }),
+      ),
+    );
+  }
+
+  static WidgetStateProperty<Color?> _interactiveOverlay(
+    Color color,
+    bool windows,
+  ) => WidgetStateProperty.resolveWith((states) {
+    if (states.contains(WidgetState.disabled)) return null;
+    if (states.contains(WidgetState.pressed)) {
+      return color.withValues(alpha: .14);
+    }
+    if (states.contains(WidgetState.focused)) {
+      return color.withValues(alpha: windows ? .12 : .10);
+    }
+    if (states.contains(WidgetState.hovered)) {
+      return color.withValues(alpha: windows ? .08 : .07);
+    }
+    return null;
+  });
+
+  /// Explicit color scheme (no `fromSeed`) to keep cards crisp pure white
+  /// without Material 3 surface-tint washout.
+  static ColorScheme _brandScheme(Brightness brightness) {
+    if (brightness == Brightness.light) {
+      return const ColorScheme(
+        brightness: Brightness.light,
+        primary: SaldoBrandColors.forest,
+        onPrimary: SaldoBrandColors.white,
+        primaryContainer: SaldoBrandColors.sageSoft,
+        onPrimaryContainer: SaldoBrandColors.forestDeep,
+        secondary: SaldoBrandColors.moss,
+        onSecondary: SaldoBrandColors.white,
+        secondaryContainer: SaldoBrandColors.beige100,
+        onSecondaryContainer: SaldoBrandColors.ink,
+        tertiary: Color(0xff8A5610),
+        onTertiary: SaldoBrandColors.white,
+        tertiaryContainer: Color(0xffFBF2E1),
+        onTertiaryContainer: Color(0xff5C3705),
+        error: Color(0xff9D382C),
+        onError: SaldoBrandColors.white,
+        errorContainer: Color(0xffF9EAE8),
+        onErrorContainer: Color(0xff6B2118),
+        surface: SaldoBrandColors.white,
+        onSurface: SaldoBrandColors.ink,
+        surfaceDim: SaldoBrandColors.beige200,
+        surfaceBright: SaldoBrandColors.white,
+        surfaceContainerLowest: SaldoBrandColors.white,
+        surfaceContainerLow: SaldoBrandColors.beige50,
+        surfaceContainer: SaldoBrandColors.beige100,
+        surfaceContainerHigh: SaldoBrandColors.gray100,
+        surfaceContainerHighest: SaldoBrandColors.beige200,
+        onSurfaceVariant: SaldoBrandColors.muted,
+        outline: SaldoBrandColors.beige300,
+        outlineVariant: SaldoBrandColors.beige200,
+        shadow: Color(0xff16382B),
+        scrim: Color(0xff000000),
+        inverseSurface: SaldoBrandColors.forestDeep,
+        onInverseSurface: SaldoBrandColors.beige50,
+        inversePrimary: SaldoBrandColors.sageDark,
+        surfaceTint: Colors.transparent,
+      );
+    }
+
+    return const ColorScheme(
+      brightness: Brightness.dark,
+      primary: SaldoBrandColors.sageDark,
+      onPrimary: SaldoBrandColors.darkCanvas,
+      primaryContainer: SaldoBrandColors.sageDarkContainer,
+      onPrimaryContainer: SaldoBrandColors.sageSoft,
+      secondary: Color(0xff8AB9A8),
+      onSecondary: SaldoBrandColors.darkCanvas,
+      secondaryContainer: Color(0xff1D3028),
+      onSecondaryContainer: SaldoBrandColors.beige50,
+      tertiary: Color(0xffE2B86B),
+      onTertiary: SaldoBrandColors.darkCanvas,
+      tertiaryContainer: Color(0xff3E2F15),
+      onTertiaryContainer: Color(0xffFBE8C2),
+      error: Color(0xffE58B84),
+      onError: Color(0xff2B100D),
+      errorContainer: Color(0xff4A201C),
+      onErrorContainer: Color(0xffFADBD8),
+      surface: SaldoBrandColors.darkSurface,
+      onSurface: SaldoBrandColors.beige50,
+      surfaceDim: SaldoBrandColors.darkSidebar,
+      surfaceBright: Color(0xff2B3F36),
+      surfaceContainerLowest: SaldoBrandColors.darkSidebar,
+      surfaceContainerLow: Color(0xff15221C),
+      surfaceContainer: SaldoBrandColors.darkSurfaceHigh,
+      surfaceContainerHigh: Color(0xff24362E),
+      surfaceContainerHighest: SaldoBrandColors.darkBorder,
+      onSurfaceVariant: SaldoBrandColors.darkMuted,
+      outline: Color(0xff3B5347),
+      outlineVariant: SaldoBrandColors.darkBorder,
+      shadow: Color(0xff000000),
+      scrim: Color(0xff000000),
+      inverseSurface: SaldoBrandColors.beige50,
+      onInverseSurface: SaldoBrandColors.ink,
+      inversePrimary: SaldoBrandColors.forest,
+      surfaceTint: Colors.transparent,
     );
   }
 }
 
-ThemeData buildOsaldoTheme() {
-  // ColorScheme explícito (sem fromSeed!) para manter exatamente o branco, bege e verde da versão web.
-  const colorScheme = ColorScheme(
-    brightness: Brightness.light,
-    primary: OsaldoColors.green800,
-    onPrimary: OsaldoColors.white,
-    primaryContainer: OsaldoColors.green100,
-    onPrimaryContainer: OsaldoColors.green900,
-    secondary: OsaldoColors.green700,
-    onSecondary: OsaldoColors.white,
-    secondaryContainer: OsaldoColors.beige100,
-    onSecondaryContainer: OsaldoColors.green900,
-    tertiary: OsaldoColors.green600,
-    onTertiary: OsaldoColors.white,
-    error: OsaldoColors.expense,
-    onError: OsaldoColors.white,
-    errorContainer: OsaldoColors.expenseBg,
-    onErrorContainer: OsaldoColors.expense,
-    surface: OsaldoColors.white,
-    onSurface: OsaldoColors.ink,
-    surfaceContainerHighest: OsaldoColors.beige100,
-    onSurfaceVariant: OsaldoColors.muted,
-    outline: OsaldoColors.beige300,
-    outlineVariant: OsaldoColors.beige200,
+@immutable
+class FinanceColors extends ThemeExtension<FinanceColors> {
+  const FinanceColors({
+    required this.income,
+    required this.expense,
+    required this.transfer,
+    required this.warning,
+    required this.installment,
+    required this.food,
+    required this.leisure,
+  });
+
+  final Color income;
+  final Color expense;
+  final Color transfer;
+  final Color warning;
+  final Color installment;
+  final Color food;
+  final Color leisure;
+
+  static FinanceColors of(BuildContext context) =>
+      Theme.of(context).extension<FinanceColors>()!;
+
+  factory FinanceColors.forPlatform(
+    TargetPlatform platform,
+    Brightness brightness,
+  ) {
+    final dark = brightness == Brightness.dark;
+    return FinanceColors(
+      income: dark ? const Color(0xff7FC4A0) : const Color(0xff1D6B47),
+      expense: dark ? const Color(0xffE58B84) : const Color(0xff9D382C),
+      transfer: dark ? const Color(0xff8AB9A8) : const Color(0xff2A664D),
+      warning: dark ? const Color(0xffE2B86B) : const Color(0xff8A5610),
+      installment: dark ? const Color(0xffA6B8AE) : const Color(0xff52675D),
+      food: dark ? const Color(0xffE2B86B) : const Color(0xff8A5610),
+      leisure: dark ? const Color(0xffDF948E) : const Color(0xff9D382C),
+    );
+  }
+
+  @override
+  FinanceColors copyWith({
+    Color? income,
+    Color? expense,
+    Color? transfer,
+    Color? warning,
+    Color? installment,
+    Color? food,
+    Color? leisure,
+  }) => FinanceColors(
+    income: income ?? this.income,
+    expense: expense ?? this.expense,
+    transfer: transfer ?? this.transfer,
+    warning: warning ?? this.warning,
+    installment: installment ?? this.installment,
+    food: food ?? this.food,
+    leisure: leisure ?? this.leisure,
   );
 
-  return ThemeData(
-    useMaterial3: true,
-    colorScheme: colorScheme,
-    scaffoldBackgroundColor: OsaldoColors.beige50,
-    canvasColor: OsaldoColors.white,
-    textTheme: const TextTheme(
-      headlineMedium: TextStyle(
-        fontFamily: 'Georgia',
-        fontSize: 28,
-        fontWeight: FontWeight.w700,
-        color: OsaldoColors.green900,
-        height: 1.2,
-      ),
-      titleLarge: TextStyle(
-        fontSize: 19,
-        fontWeight: FontWeight.w700,
-        color: OsaldoColors.green900,
-      ),
-      titleMedium: TextStyle(
-        fontSize: 16.5,
-        fontWeight: FontWeight.w600,
-        color: OsaldoColors.ink,
-      ),
-      bodyLarge: TextStyle(
-        fontSize: 16,
-        color: OsaldoColors.ink,
-        height: 1.5,
-      ),
-      bodyMedium: TextStyle(
-        fontSize: 15.5,
-        color: OsaldoColors.ink,
-        height: 1.5,
-      ),
-      bodySmall: TextStyle(
-        fontSize: 14.5,
-        color: OsaldoColors.muted,
-        height: 1.45,
-      ),
-      labelLarge: TextStyle(
-        fontSize: 15,
-        fontWeight: FontWeight.w600,
-      ),
-    ),
-    cardTheme: CardThemeData(
-      color: OsaldoColors.white,
-      surfaceTintColor: Colors.transparent,
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: OsaldoColors.beige200),
-      ),
-    ),
-    dialogTheme: DialogThemeData(
-      backgroundColor: OsaldoColors.white,
-      surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-        side: const BorderSide(color: OsaldoColors.beige200),
-      ),
-    ),
-    filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(
-        backgroundColor: OsaldoColors.green800,
-        foregroundColor: OsaldoColors.white,
-        disabledBackgroundColor: OsaldoColors.green800.withValues(alpha: 0.45),
-        disabledForegroundColor: OsaldoColors.white,
-        elevation: 0,
-        minimumSize: const Size(0, 46),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600),
-      ),
-    ),
-    outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(
-        foregroundColor: OsaldoColors.green900,
-        backgroundColor: OsaldoColors.white,
-        side: const BorderSide(color: OsaldoColors.beige300, width: 1.1),
-        minimumSize: const Size(0, 46),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600),
-      ),
-    ),
-    textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(
-        foregroundColor: OsaldoColors.green900,
-        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-      ),
-    ),
-    chipTheme: ChipThemeData(
-      backgroundColor: OsaldoColors.beige100,
-      surfaceTintColor: Colors.transparent,
-      side: const BorderSide(color: OsaldoColors.beige300),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-      labelStyle: const TextStyle(
-        fontSize: 13.5,
-        fontWeight: FontWeight.w600,
-        color: OsaldoColors.green900,
-      ),
-    ),
-    inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      fillColor: OsaldoColors.offWhite,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-      labelStyle: const TextStyle(
-        fontSize: 15,
-        fontWeight: FontWeight.w600,
-        color: OsaldoColors.green900,
-      ),
-      hintStyle: const TextStyle(fontSize: 15, color: OsaldoColors.muted),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: OsaldoColors.beige300, width: 1.4),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: OsaldoColors.beige300, width: 1.4),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: OsaldoColors.green700, width: 1.8),
-      ),
-    ),
-    navigationBarTheme: const NavigationBarThemeData(
-      backgroundColor: OsaldoColors.white,
-      surfaceTintColor: Colors.transparent,
-      indicatorColor: OsaldoColors.green100,
-    ),
-    dividerTheme: const DividerThemeData(
-      color: OsaldoColors.gray200,
-      thickness: 1,
-    ),
-    snackBarTheme: SnackBarThemeData(
-      behavior: SnackBarBehavior.floating,
-      backgroundColor: OsaldoColors.green900,
-      contentTextStyle: const TextStyle(
-        color: OsaldoColors.white,
-        fontSize: 15,
-        fontWeight: FontWeight.w500,
-      ),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-    ),
-  );
+  @override
+  FinanceColors lerp(covariant FinanceColors? other, double t) {
+    if (other == null) return this;
+    return FinanceColors(
+      income: Color.lerp(income, other.income, t)!,
+      expense: Color.lerp(expense, other.expense, t)!,
+      transfer: Color.lerp(transfer, other.transfer, t)!,
+      warning: Color.lerp(warning, other.warning, t)!,
+      installment: Color.lerp(installment, other.installment, t)!,
+      food: Color.lerp(food, other.food, t)!,
+      leisure: Color.lerp(leisure, other.leisure, t)!,
+    );
+  }
 }

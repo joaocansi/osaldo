@@ -1,63 +1,34 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-abstract class SecretStore {
+abstract interface class SecretStore {
   Future<String?> read(String key);
   Future<void> write(String key, String value);
   Future<void> delete(String key);
 }
 
-class SecureSecretStore implements SecretStore {
-  SecureSecretStore({FlutterSecureStorage? storage})
-      : _storage = storage ?? const FlutterSecureStorage();
+class PlatformSecretStore implements SecretStore {
+  PlatformSecretStore({FlutterSecureStorage? storage})
+    : _storage = storage ?? const FlutterSecureStorage();
 
   final FlutterSecureStorage _storage;
-  final Map<String, String> _memoryFallback = <String, String>{};
 
   @override
-  Future<String?> read(String key) async {
-    try {
-      final value = await _storage.read(key: key);
-      if (value != null) return value;
-    } catch (_) {
-      // Fallback para ambientes desktop sem keyring configurado
-    }
-    return _memoryFallback[key];
-  }
+  Future<String?> read(String key) => _storage.read(key: key);
 
   @override
-  Future<void> write(String key, String value) async {
-    _memoryFallback[key] = value;
-    try {
-      await _storage.write(key: key, value: value);
-    } catch (_) {
-      // Mantém em memória se o keyring do sistema não responder
-    }
-  }
+  Future<void> write(String key, String value) =>
+      _storage.write(key: key, value: value);
 
   @override
-  Future<void> delete(String key) async {
-    _memoryFallback.remove(key);
-    try {
-      await _storage.delete(key: key);
-    } catch (_) {
-      // Ignora erro de keyring
-    }
-  }
+  Future<void> delete(String key) => _storage.delete(key: key);
 }
 
-class InMemorySecretStore implements SecretStore {
-  final Map<String, String> _data = <String, String>{};
+class SecretKeys {
+  const SecretKeys._();
 
-  @override
-  Future<String?> read(String key) async => _data[key];
-
-  @override
-  Future<void> write(String key, String value) async {
-    _data[key] = value;
-  }
-
-  @override
-  Future<void> delete(String key) async {
-    _data.remove(key);
-  }
+  static const aiApiKey = 'verde.ai.api_key';
+  static const driveCredentials = 'verde.drive.oauth_credentials';
+  static const driveAndroidAuthorization = 'verde.drive.android_authorization';
+  static const driveAndroidAccountEmail = 'verde.drive.android_account_email';
+  static const syncEncryptionKey = 'verde.sync.encryption_key';
 }
