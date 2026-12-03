@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../app/app_theme.dart';
 import '../../../core/presentation/widgets/design_system.dart';
+import '../../../core/presentation/widgets/saldo_inputs.dart';
 import '../../../core/presentation/widgets/saldo_mark.dart';
 import '../../finance/application/transaction_builder.dart';
 import '../../finance/application/account_draft.dart';
@@ -783,50 +784,11 @@ class _AssistantPageState extends State<AssistantPage> {
               constraints: const BoxConstraints(maxWidth: 780),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: CallbackShortcuts(
-                        bindings: {
-                          const SingleActivator(LogicalKeyboardKey.enter):
-                              _send,
-                          const SingleActivator(LogicalKeyboardKey.numpadEnter):
-                              _send,
-                        },
-                        child: TextField(
-                          controller: _input,
-                          enabled: !_loadingHistory,
-                          minLines: 1,
-                          maxLines: 4,
-                          maxLength: 4000,
-                          textInputAction:
-                              defaultTargetPlatform == TargetPlatform.android
-                              ? TextInputAction.send
-                              : TextInputAction.newline,
-                          onSubmitted: (_) => _send(),
-                          decoration: const InputDecoration(
-                            hintText:
-                                'Converse sobre gastos, metas ou cadastros…',
-                            counterText: '',
-                            prefixIcon: Icon(
-                              Icons.auto_awesome_rounded,
-                              size: 19,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    IconButton.filled(
-                      onPressed: _sending || _loadingHistory ? null : _send,
-                      icon: _sending
-                          ? const SizedBox.square(
-                              dimension: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.send_rounded, size: 19),
-                    ),
-                  ],
+                child: _AssistantComposer(
+                  controller: _input,
+                  enabled: !_loadingHistory,
+                  sending: _sending,
+                  onSend: _send,
                 ),
               ),
             ),
@@ -1569,6 +1531,143 @@ class _AssistantEmptyState extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AssistantComposer extends StatefulWidget {
+  const _AssistantComposer({
+    required this.controller,
+    required this.enabled,
+    required this.sending,
+    required this.onSend,
+  });
+
+  final TextEditingController controller;
+  final bool enabled;
+  final bool sending;
+  final VoidCallback onSend;
+
+  @override
+  State<_AssistantComposer> createState() => _AssistantComposerState();
+}
+
+class _AssistantComposerState extends State<_AssistantComposer> {
+  final _focusNode = FocusNode();
+  bool _focused = false;
+  bool _hovered = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _focusNode.addListener(_onFocusChange);
+  }
+
+  @override
+  void dispose() {
+    _focusNode
+      ..removeListener(_onFocusChange)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _onFocusChange() {
+    if (!mounted) return;
+    final next = _focusNode.hasFocus;
+    if (_focused != next) setState(() => _focused = next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: SaldoInputSurface(
+        focused: _focused,
+        hovered: _hovered,
+        enabled: widget.enabled,
+        radius: 15,
+        minHeight: 52,
+        padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 9, right: 8),
+              child: Icon(
+                Icons.auto_awesome_rounded,
+                size: 18,
+                color: _focused ? colors.primary : colors.onSurfaceVariant,
+              ),
+            ),
+            Expanded(
+              child: CallbackShortcuts(
+                bindings: {
+                  const SingleActivator(LogicalKeyboardKey.enter):
+                      widget.onSend,
+                  const SingleActivator(LogicalKeyboardKey.numpadEnter):
+                      widget.onSend,
+                },
+                child: TextField(
+                  controller: widget.controller,
+                  focusNode: _focusNode,
+                  enabled: widget.enabled,
+                  minLines: 1,
+                  maxLines: 4,
+                  maxLength: 4000,
+                  textInputAction:
+                      defaultTargetPlatform == TargetPlatform.android
+                      ? TextInputAction.send
+                      : TextInputAction.newline,
+                  onSubmitted: (_) => widget.onSend(),
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    color: colors.onSurface,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'Converse sobre gastos, metas ou cadastros…',
+                    hintStyle: TextStyle(
+                      fontSize: 14.5,
+                      color: colors.onSurfaceVariant.withValues(alpha: .72),
+                    ),
+                    counterText: '',
+                    filled: false,
+                    isDense: true,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    errorBorder: InputBorder.none,
+                    focusedErrorBorder: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 9),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 1),
+              child: IconButton.filled(
+                onPressed: widget.sending || !widget.enabled
+                    ? null
+                    : widget.onSend,
+                style: IconButton.styleFrom(
+                  minimumSize: const Size(38, 38),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                ),
+                icon: widget.sending
+                    ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.send_rounded, size: 18),
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'saldo_inputs.dart';
+
 class AppSelectOption<T> {
   const AppSelectOption({
     required this.value,
@@ -12,12 +14,10 @@ class AppSelectOption<T> {
   final bool enabled;
 }
 
-/// Campo de seleção controlado cujo menu é ancorado abaixo do input.
+/// Controlled select field whose menu opens directly below the trigger.
 ///
-/// O [DropdownButtonFormField] posiciona o item selecionado sobre o campo por
-/// padrão. Além de esconder o input, esse comportamento fica especialmente
-/// confuso em telas pequenas. Este componente mantém a aparência de formulário
-/// e usa o posicionamento "under" do menu em todos os pontos do aplicativo.
+/// Uses a static top label (Mercury / Untitled UI style) by default, or renders
+/// as a clean inline trigger inside a [SaldoGroupedRow] when [inline] is true.
 class AppSelectField<T> extends StatefulWidget {
   const AppSelectField({
     super.key,
@@ -28,6 +28,8 @@ class AppSelectField<T> extends StatefulWidget {
     this.hint,
     this.errorText,
     this.menuMaxHeight = 320,
+    this.showLabel = true,
+    this.inline = false,
   });
 
   final T? value;
@@ -37,6 +39,8 @@ class AppSelectField<T> extends StatefulWidget {
   final List<AppSelectOption<T>> options;
   final ValueChanged<T>? onChanged;
   final double menuMaxHeight;
+  final bool showLabel;
+  final bool inline;
 
   @override
   State<AppSelectField<T>> createState() => _AppSelectFieldState<T>();
@@ -44,6 +48,7 @@ class AppSelectField<T> extends StatefulWidget {
 
 class _AppSelectFieldState<T> extends State<AppSelectField<T>> {
   bool _menuOpen = false;
+  bool _hovered = false;
 
   AppSelectOption<T>? get _selectedOption {
     for (final option in widget.options) {
@@ -59,29 +64,32 @@ class _AppSelectFieldState<T> extends State<AppSelectField<T>> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final enabled = widget.onChanged != null && widget.options.isNotEmpty;
     final selected = _selectedOption;
+    final hasError = widget.errorText != null && widget.errorText!.isNotEmpty;
+    final triggerRadius = BorderRadius.circular(widget.inline ? 9 : 11);
 
-    return PopupMenuButton<T>(
+    final popup = PopupMenuButton<T>(
       enabled: enabled,
       initialValue: widget.value,
       position: PopupMenuPosition.under,
       offset: const Offset(0, 6),
       padding: EdgeInsets.zero,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: triggerRadius,
       clipBehavior: Clip.antiAlias,
       style: ButtonStyle(
         shape: WidgetStatePropertyAll(
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          RoundedRectangleBorder(borderRadius: triggerRadius),
         ),
         overlayColor: WidgetStateProperty.resolveWith((states) {
-          final scheme = Theme.of(context).colorScheme;
           if (states.contains(WidgetState.pressed)) {
-            return scheme.primary.withValues(alpha: .12);
+            return colors.primary.withValues(alpha: .10);
           }
           if (states.contains(WidgetState.focused) ||
               states.contains(WidgetState.hovered)) {
-            return scheme.primary.withValues(alpha: .08);
+            return colors.primary.withValues(alpha: .06);
           }
           return null;
         }),
@@ -105,12 +113,12 @@ class _AppSelectFieldState<T> extends State<AppSelectField<T>> {
             child: Row(
               children: [
                 SizedBox(
-                  width: 28,
+                  width: 26,
                   child: option.value == widget.value
                       ? Icon(
                           Icons.check_rounded,
-                          size: 19,
-                          color: Theme.of(context).colorScheme.primary,
+                          size: 18,
+                          color: colors.primary,
                         )
                       : null,
                 ),
@@ -119,6 +127,12 @@ class _AppSelectFieldState<T> extends State<AppSelectField<T>> {
                     option.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: option.value == widget.value
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                    ),
                   ),
                 ),
               ],
@@ -130,38 +144,113 @@ class _AppSelectFieldState<T> extends State<AppSelectField<T>> {
         expanded: _menuOpen,
         label: widget.label,
         value: selected?.label,
-        child: InputDecorator(
-          isEmpty: selected == null,
-          isFocused: _menuOpen,
-          decoration: InputDecoration(
-            labelText: widget.label,
-            enabled: enabled,
-            errorText: widget.errorText,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  selected?.label ?? widget.hint ?? 'Selecione',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: selected == null
-                      ? TextStyle(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        )
-                      : null,
+        child: widget.inline
+            ? Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        selected?.label ?? widget.hint ?? 'Selecione',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: selected == null
+                              ? FontWeight.w500
+                              : FontWeight.w600,
+                          color: selected == null
+                              ? colors.onSurfaceVariant.withValues(alpha: .78)
+                              : colors.onSurface,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    AnimatedRotation(
+                      turns: _menuOpen ? .5 : 0,
+                      duration: const Duration(milliseconds: 160),
+                      child: Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        size: 20,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            : MouseRegion(
+                onEnter: (_) => setState(() => _hovered = true),
+                onExit: (_) => setState(() => _hovered = false),
+                child: SaldoInputSurface(
+                  focused: _menuOpen,
+                  hovered: _hovered,
+                  hasError: hasError,
+                  enabled: enabled,
+                  radius: 11,
+                  minHeight: 44,
+                  padding: const EdgeInsets.symmetric(horizontal: 13),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          selected?.label ?? widget.hint ?? 'Selecione',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w500,
+                            color: selected == null
+                                ? colors.onSurfaceVariant.withValues(alpha: .78)
+                                : colors.onSurface,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      AnimatedRotation(
+                        turns: _menuOpen ? .5 : 0,
+                        duration: const Duration(milliseconds: 160),
+                        child: Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          size: 20,
+                          color: _menuOpen
+                              ? colors.primary
+                              : colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(width: 8),
-              AnimatedRotation(
-                turns: _menuOpen ? .5 : 0,
-                duration: const Duration(milliseconds: 160),
-                child: const Icon(Icons.arrow_drop_down_rounded),
-              ),
-            ],
-          ),
-        ),
       ),
+    );
+
+    if (widget.inline) return popup;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (widget.showLabel && widget.label.isNotEmpty) ...[
+          SaldoFieldLabel(widget.label),
+          const SizedBox(height: 6),
+        ],
+        popup,
+        if (hasError) ...[
+          const SizedBox(height: 5),
+          Padding(
+            padding: const EdgeInsets.only(left: 2),
+            child: Text(
+              widget.errorText!,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w500,
+                color: colors.error,
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

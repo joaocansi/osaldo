@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/presentation/widgets/app_select_field.dart';
+import '../../../../core/presentation/widgets/design_system.dart';
+import '../../../../core/presentation/widgets/saldo_inputs.dart';
+import '../../../../core/presentation/widgets/saldo_mark.dart';
 import '../../domain/models.dart';
 import 'form_fields.dart';
 
@@ -53,7 +56,7 @@ class _InvoicePaymentSheetState extends State<InvoicePaymentSheet> {
         ? widget.summary.remainingCents
         : (editing.amount * 100).round();
     _amountController = TextEditingController(
-      text: (initialCents / 100).toStringAsFixed(2).replaceAll('.', ','),
+      text: formatBrInputAmount(initialCents / 100),
     );
     _notesController = TextEditingController(text: editing?.notes ?? '');
     _sourceAccountId = editing?.accountId ?? _availableAccounts.firstOrNull?.id;
@@ -147,180 +150,204 @@ class _InvoicePaymentSheetState extends State<InvoicePaymentSheet> {
     BuildContext context, {
     required ScrollController? scrollController,
     required bool isWide,
-  }) => Material(
-    color: Theme.of(context).scaffoldBackgroundColor,
-    borderRadius: isWide
-        ? BorderRadius.zero
-        : const BorderRadius.vertical(top: Radius.circular(24)),
-    child: Form(
-      key: _formKey,
-      autovalidateMode: _submitted
-          ? AutovalidateMode.onUserInteraction
-          : AutovalidateMode.disabled,
-      child: ListView(
-        controller: scrollController,
-        padding: EdgeInsets.fromLTRB(
-          20,
-          isWide ? 18 : 14,
-          20,
-          MediaQuery.viewInsetsOf(context).bottom + 32,
-        ),
-        children: [
-          if (!isWide) ...[
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.outlineVariant,
-                  borderRadius: BorderRadius.circular(8),
+  }) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    final showBalancePreview =
+        _sourceAccountId != null && _validation?.sourceError == null;
+
+    return Material(
+      color: theme.scaffoldBackgroundColor,
+      borderRadius: isWide
+          ? BorderRadius.zero
+          : const BorderRadius.vertical(top: Radius.circular(24)),
+      child: Form(
+        key: _formKey,
+        autovalidateMode: _submitted
+            ? AutovalidateMode.onUserInteraction
+            : AutovalidateMode.disabled,
+        child: ListView(
+          controller: scrollController,
+          padding: EdgeInsets.fromLTRB(
+            18,
+            isWide ? 16 : 10,
+            18,
+            MediaQuery.viewInsetsOf(context).bottom + 24,
+          ),
+          children: [
+            if (!isWide) ...[
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: colors.outlineVariant,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
-          ],
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.editing == null
-                          ? 'Pagar fatura'
-                          : 'Editar pagamento',
-                      style: const TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -.3,
+              const SizedBox(height: 10),
+            ],
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.editing == null
+                            ? 'Pagar fatura'
+                            : 'Editar pagamento',
+                        style: TextStyle(
+                          fontFamily: 'Georgia',
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -.3,
+                          color: dark
+                              ? SaldoBrandColors.beige50
+                              : SaldoBrandColors.forestDeep,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${widget.summary.card.name} · ${monthLabel(widget.summary.period)}',
+                      const SizedBox(height: 2),
+                      Text(
+                        '${widget.summary.card.name} · ${monthLabel(widget.summary.period)}',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Fechar',
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.close_rounded, size: 20),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            _InvoiceValues(summary: widget.summary),
+            const SizedBox(height: 10),
+            SaldoAmountHeroField(
+              controller: _amountController,
+              kicker: 'Valor do pagamento *',
+              compact: true,
+              onChanged: (_) => setState(_refreshValidation),
+              validator: (_) => _validation?.amountError,
+              footer: showBalancePreview
+                  ? Text(
+                      'Saldo atual: '
+                      '${money((_validation?.sourceBalanceCents ?? 0) / 100)} · '
+                      'Depois: '
+                      '${money((_validation?.resultingBalanceCents ?? 0) / 100)}',
                       style: TextStyle(
                         fontSize: 12,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                        color: (_validation?.resultingBalanceCents ?? 0) < 0
+                            ? colors.error
+                            : colors.onSurfaceVariant,
+                        fontFeatures: SaldoTextStyles.tabularFeatures,
                       ),
+                    )
+                  : null,
+            ),
+            const SizedBox(height: 10),
+            if (_availableAccounts.isEmpty)
+              Card(
+                color: colors.errorContainer,
+                child: const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Text(
+                    'Crie uma conta ou carteira antes de pagar a fatura.',
+                  ),
+                ),
+              )
+            else
+              SaldoGroupedSection(
+                hasError:
+                    _submitted &&
+                    (_validation?.sourceError != null ||
+                        _validation?.dateError != null),
+                children: [
+                  SaldoGroupedRow(
+                    label: 'Conta de origem *',
+                    errorText: _submitted ? _validation?.sourceError : null,
+                    trailing: AppSelectField<String>(
+                      inline: true,
+                      value: _sourceAccountId,
+                      label: 'Conta de origem *',
+                      options: _availableAccounts
+                          .map(
+                            (account) => AppSelectOption(
+                              value: account.id,
+                              label: account.name,
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) => setState(() {
+                        _sourceAccountId = value;
+                        _refreshValidation();
+                      }),
                     ),
-                  ],
-                ),
+                  ),
+                  SaldoGroupedRow(
+                    label: 'Data do pagamento',
+                    errorText: _submitted ? _validation?.dateError : null,
+                    trailing: DateButton(
+                      inline: true,
+                      label: 'Data do pagamento',
+                      value: _paymentDate,
+                      onChanged: (value) => setState(() {
+                        _paymentDate = value;
+                        _refreshValidation();
+                      }),
+                    ),
+                  ),
+                ],
               ),
-              IconButton(
-                tooltip: 'Fechar',
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.close_rounded, size: 20),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          _InvoiceValues(summary: widget.summary),
-          const SizedBox(height: 16),
-          if (_availableAccounts.isEmpty)
-            Card(
-              color: Theme.of(context).colorScheme.errorContainer,
-              child: const Padding(
-                padding: EdgeInsets.all(14),
+            if (_submitted && _validation?.generalError != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
                 child: Text(
-                  'Crie uma conta ou carteira antes de pagar a fatura.',
+                  _validation!.generalError!,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: colors.error,
+                  ),
                 ),
               ),
-            )
-          else
-            AppSelectField<String>(
-              value: _sourceAccountId,
-              label: 'Conta de origem *',
-              errorText: _submitted ? _validation?.sourceError : null,
-              options: _availableAccounts
-                  .map(
-                    (account) =>
-                        AppSelectOption(value: account.id, label: account.name),
-                  )
-                  .toList(),
-              onChanged: (value) => setState(() {
-                _sourceAccountId = value;
-                _refreshValidation();
-              }),
+            const SizedBox(height: 10),
+            SaldoTextField(
+              label: 'Observação',
+              controller: _notesController,
+              hintText: 'Anotação opcional…',
+              minLines: 1,
+              maxLines: 2,
             ),
-          const SizedBox(height: 10),
-          TextFormField(
-            controller: _amountController,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            onChanged: (_) => setState(_refreshValidation),
-            validator: (_) => _validation?.amountError,
-            decoration: const InputDecoration(
-              labelText: 'Valor do pagamento *',
-              prefixText: 'R\$ ',
-            ),
-          ),
-          const SizedBox(height: 10),
-          DateButton(
-            label: 'Data do pagamento',
-            value: _paymentDate,
-            errorText: _submitted ? _validation?.dateError : null,
-            onChanged: (value) => setState(() {
-              _paymentDate = value;
-              _refreshValidation();
-            }),
-          ),
-          if (_sourceAccountId != null && _validation?.sourceError == null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 9, 4, 0),
-              child: Text(
-                'Saldo atual: '
-                '${money((_validation?.sourceBalanceCents ?? 0) / 100)} \u00b7 '
-                'Depois: '
-                '${money((_validation?.resultingBalanceCents ?? 0) / 100)}',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: (_validation?.resultingBalanceCents ?? 0) < 0
-                      ? Theme.of(context).colorScheme.error
-                      : Theme.of(context).colorScheme.onSurfaceVariant,
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              onPressed: _availableAccounts.isEmpty ? null : _submit,
+              icon: const Icon(Icons.check_rounded),
+              label: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 11),
+                child: Text(
+                  widget.editing == null
+                      ? 'Confirmar pagamento'
+                      : 'Salvar alterações',
                 ),
               ),
             ),
-          if (_submitted && _validation?.generalError != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 9),
-              child: Text(
-                _validation!.generalError!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ),
-          const SizedBox(height: 10),
-          TextField(
-            controller: _notesController,
-            minLines: 1,
-            maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'Observa\u00e7\u00e3o',
-              prefixIcon: Icon(Icons.notes_rounded),
-            ),
-          ),
-          const SizedBox(height: 20),
-          FilledButton.icon(
-            onPressed: _availableAccounts.isEmpty ? null : _submit,
-            icon: const Icon(Icons.check_rounded),
-            label: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Text(
-                widget.editing == null
-                    ? 'Confirmar pagamento'
-                    : 'Salvar altera\u00e7\u00f5es',
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   int _parseCents(String value) {
-    var normalized = value.trim().replaceAll(' ', '');
-    if (normalized.contains(',')) {
-      normalized = normalized.replaceAll('.', '').replaceAll(',', '.');
-    }
-    final amount = double.tryParse(normalized);
+    final amount = parseBrAmount(value);
     return amount == null ? 0 : (amount * 100).round();
   }
 }
@@ -364,7 +391,7 @@ class _Value extends StatelessWidget {
       Text(
         label,
         style: TextStyle(
-          fontSize: 11,
+          fontSize: 12,
           color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),
@@ -373,7 +400,11 @@ class _Value extends StatelessWidget {
         money(cents / 100),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+        style: SaldoTextStyles.money(
+          context,
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     ],
   );

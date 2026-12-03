@@ -44,14 +44,14 @@ void main() {
     final popupButton = tester.widget<PopupMenuButton<String>>(
       find.byType(PopupMenuButton<String>),
     );
-    expect(popupButton.borderRadius, BorderRadius.circular(14));
+    expect(popupButton.borderRadius, BorderRadius.circular(11));
     expect(popupButton.clipBehavior, Clip.antiAlias);
     final focusedShape = popupButton.style?.shape?.resolve({
       WidgetState.focused,
     });
     expect(
       (focusedShape as RoundedRectangleBorder).borderRadius,
-      BorderRadius.circular(14),
+      BorderRadius.circular(11),
     );
 
     final fieldRect = tester.getRect(find.byType(AppSelectField<String>));

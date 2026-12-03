@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/presentation/widgets/saldo_inputs.dart';
 import '../../../core/presentation/widgets/saldo_mark.dart';
 
 class OnboardingPage extends StatefulWidget {
@@ -149,17 +150,15 @@ class _OnboardingPageState extends State<OnboardingPage>
                 ),
               ),
               const SizedBox(height: 20),
-              TextFormField(
-                key: const ValueKey('onboarding-name'),
+              SaldoTextFormField(
+                fieldKey: const ValueKey('onboarding-name'),
+                label: 'Seu nome',
                 controller: _nameController,
+                hintText: 'Ex.: João, Maria',
                 textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.done,
                 onFieldSubmitted: (_) => _continue(),
                 validator: _validateName,
-                decoration: const InputDecoration(
-                  labelText: 'Seu nome',
-                  prefixIcon: Icon(Icons.person_outline_rounded, size: 20),
-                ),
               ),
               const SizedBox(height: 16),
               SizedBox(

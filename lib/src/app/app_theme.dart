@@ -16,16 +16,16 @@ abstract final class AppTheme {
         ? SaldoBrandColors.white
         : SaldoBrandColors.darkSurface;
     final inputFill = light
-        ? SaldoBrandColors.offWhite
+        ? SaldoBrandColors.white
         : SaldoBrandColors.darkSurfaceHigh;
     final cardBorderColor = light
         ? SaldoBrandColors.beige200
         : SaldoBrandColors.darkBorder;
     final inputBorderColor = light
-        ? SaldoBrandColors.beige300
+        ? const Color(0xffDDD5C7)
         : SaldoBrandColors.darkBorder;
     final inputBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(11),
       borderSide: BorderSide(color: inputBorderColor),
     );
     final buttonShape = RoundedRectangleBorder(

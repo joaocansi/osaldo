@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/app_theme.dart';
 import '../../../../core/presentation/widgets/app_select_field.dart';
 import '../../../../core/presentation/widgets/design_system.dart';
+import '../../../../core/presentation/widgets/saldo_inputs.dart';
 import '../../../../core/presentation/widgets/saldo_mark.dart';
 import '../../application/transaction_builder.dart';
 import '../../domain/models.dart';
@@ -63,9 +65,9 @@ class _TransactionEditorState extends State<TransactionEditor> {
       text: transaction?.name ?? draft?.name ?? '',
     );
     _amountController = TextEditingController(
-      text:
-          transaction?.amount.toStringAsFixed(2) ??
-          (draft == null ? '' : draft.amount.toStringAsFixed(2)),
+      text: transaction != null
+          ? formatBrInputAmount(transaction.amount)
+          : (draft == null ? '' : formatBrInputAmount(draft.amount)),
     );
     _notesController = TextEditingController(
       text: transaction?.notes ?? draft?.notes ?? '',
@@ -106,8 +108,7 @@ class _TransactionEditorState extends State<TransactionEditor> {
     super.dispose();
   }
 
-  double get _parsedAmount =>
-      double.tryParse(_amountController.text.trim().replaceAll(',', '.')) ?? 0;
+  double get _parsedAmount => parseBrAmount(_amountController.text) ?? 0;
 
   void _submit() {
     final amount = _parsedAmount;
@@ -184,86 +185,118 @@ class _TransactionEditorState extends State<TransactionEditor> {
         autovalidateMode: _submitted
             ? AutovalidateMode.onUserInteraction
             : AutovalidateMode.disabled,
-        child: ListView(
-          controller: scrollController,
-          padding: EdgeInsets.fromLTRB(
-            20,
-            isWide ? 18 : 10,
-            20,
-            MediaQuery.viewInsetsOf(context).bottom + 28,
-          ),
+        child: Column(
           children: [
-            if (!isWide) ...[const _SheetHandle(), const SizedBox(height: 10)],
-            _buildHeader(context),
-            const SizedBox(height: 12),
-            _buildTypeSwitcher(context, dark),
-            const SizedBox(height: 16),
-            _buildHeroAmountField(context),
-            if (_type != 'transfer') ...[
-              const SizedBox(height: 16),
-              _buildCategoryStrip(context, dark),
-            ],
-            const SizedBox(height: 16),
-            _buildAccountSelector(),
-            if (_type == 'transfer') _buildTargetAccount(),
-            const SizedBox(height: 10),
-            TextFormField(
-              controller: _nameController,
-              textCapitalization: TextCapitalization.sentences,
-              validator: (value) {
-                final name = value?.trim() ?? '';
-                if (name.isEmpty) return 'Informe o nome da transação.';
-                if (name.length > 160) {
-                  return 'Use no máximo 160 caracteres.';
-                }
-                return null;
-              },
-              decoration: const InputDecoration(
-                labelText: 'Nome da transação *',
-                prefixIcon: Icon(Icons.edit_note_rounded, size: 20),
-              ),
-            ),
-            const SizedBox(height: 14),
-            _buildDates(),
-            const SizedBox(height: 10),
-            _buildStatus(),
-            if (widget.editing == null && _type != 'transfer') ...[
-              const SizedBox(height: 14),
-              _buildRepetition(),
-            ],
-            const SizedBox(height: 12),
-            TextField(
-              controller: _notesController,
-              minLines: 2,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Observação',
-                prefixIcon: Icon(Icons.notes_rounded, size: 20),
-              ),
-            ),
-            const SizedBox(height: 18),
-            SizedBox(
-              height: 50,
-              child: FilledButton(
-                onPressed: _submit,
-                style: FilledButton.styleFrom(
-                  backgroundColor: colors.primary,
-                  foregroundColor: colors.onPrimary,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(isWide ? 12 : 26),
+            Expanded(
+              child: ListView(
+                controller: scrollController,
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  isWide ? 18 : 10,
+                  20,
+                  16,
+                ),
+                children: [
+                  if (!isWide) ...[
+                    const _SheetHandle(),
+                    const SizedBox(height: 10),
+                  ],
+                  _buildHeader(context),
+                  const SizedBox(height: 14),
+                  _buildTypeSwitcher(context, dark),
+                  const SizedBox(height: 16),
+                  _buildHeroAmountField(context),
+                  const SizedBox(height: 16),
+                  SaldoTextFormField(
+                    fieldKey: const ValueKey('tx-name-field'),
+                    label: 'Nome da transação *',
+                    controller: _nameController,
+                    hintText: _type == 'income'
+                        ? 'Ex.: Salário, Freelance, Reembolso'
+                        : _type == 'transfer'
+                        ? 'Ex.: Reserva mensal'
+                        : 'Ex.: Supermercado, Aluguel, Farmácia',
+                    textCapitalization: TextCapitalization.sentences,
+                    validator: (value) {
+                      final name = value?.trim() ?? '';
+                      if (name.isEmpty) return 'Informe o nome da transação.';
+                      if (name.length > 160) {
+                        return 'Use no máximo 160 caracteres.';
+                      }
+                      return null;
+                    },
                   ),
-                ),
-                child: const Text(
-                  'Salvar localmente',
-                  style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
-                ),
+                  if (_type != 'transfer') ...[
+                    const SizedBox(height: 16),
+                    const SaldoFieldLabel('Categoria'),
+                    const SizedBox(height: 8),
+                    _buildCategoryStrip(context, dark),
+                  ],
+                  const SizedBox(height: 18),
+                  _buildGroupedDetails(context),
+                  if (widget.editing == null && _type != 'transfer') ...[
+                    const SizedBox(height: 16),
+                    _buildRepetition(),
+                  ],
+                  const SizedBox(height: 16),
+                  SaldoTextField(
+                    label: 'Observação',
+                    controller: _notesController,
+                    hintText: 'Anotação opcional…',
+                    minLines: 2,
+                    maxLines: 3,
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 6),
-            Center(
-              child: Text(
-                'Salvo localmente no dispositivo',
-                style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
+            Container(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                12,
+                20,
+                MediaQuery.viewInsetsOf(context).bottom + 16,
+              ),
+              decoration: BoxDecoration(
+                color: theme.scaffoldBackgroundColor,
+                border: Border(
+                  top: BorderSide(color: saldoHairlineBorder(context)),
+                ),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    height: 48,
+                    child: FilledButton(
+                      onPressed: _submit,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: colors.primary,
+                        foregroundColor: colors.onPrimary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(isWide ? 12 : 24),
+                        ),
+                      ),
+                      child: const Text(
+                        'Salvar localmente',
+                        style: TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Center(
+                    child: Text(
+                      'Salvo localmente no dispositivo',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -272,25 +305,32 @@ class _TransactionEditorState extends State<TransactionEditor> {
     );
   }
 
-  Widget _buildHeader(BuildContext context) => Row(
-    children: [
-      Expanded(
-        child: Text(
-          widget.editing == null ? 'Novo lançamento' : 'Editar lançamento',
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -.3,
+  Widget _buildHeader(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            widget.editing == null ? 'Novo lançamento' : 'Editar lançamento',
+            style: TextStyle(
+              fontFamily: 'Georgia',
+              fontSize: 21,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -.3,
+              color: dark
+                  ? SaldoBrandColors.beige50
+                  : SaldoBrandColors.forestDeep,
+            ),
           ),
         ),
-      ),
-      IconButton(
-        tooltip: 'Fechar',
-        onPressed: () => Navigator.pop(context),
-        icon: const Icon(Icons.close_rounded, size: 20),
-      ),
-    ],
-  );
+        IconButton(
+          tooltip: 'Fechar',
+          onPressed: () => Navigator.pop(context),
+          icon: const Icon(Icons.close_rounded, size: 20),
+        ),
+      ],
+    );
+  }
 
   Widget _buildTypeSwitcher(BuildContext context, bool dark) {
     final colors = Theme.of(context).colorScheme;
@@ -310,7 +350,7 @@ class _TransactionEditorState extends State<TransactionEditor> {
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: trackBg,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: saldoHairlineBorder(context)),
       ),
       child: Row(
@@ -327,7 +367,7 @@ class _TransactionEditorState extends State<TransactionEditor> {
                   padding: const EdgeInsets.symmetric(vertical: 9),
                   decoration: BoxDecoration(
                     color: _type == option.$1 ? activeBg : Colors.transparent,
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(9),
                   ),
                   child: Text(
                     option.$2,
@@ -335,7 +375,7 @@ class _TransactionEditorState extends State<TransactionEditor> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 13.5,
                       fontWeight: _type == option.$1
                           ? FontWeight.w700
                           : FontWeight.w500,
@@ -353,60 +393,64 @@ class _TransactionEditorState extends State<TransactionEditor> {
   }
 
   Widget _buildHeroAmountField(BuildContext context) {
+    final financeColors = FinanceColors.of(context);
     final colors = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: saldoHairlineBorder(context)),
-      ),
-      child: TextFormField(
-        controller: _amountController,
-        onChanged: (_) => setState(() {}),
-        textAlign: TextAlign.center,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        style: SaldoTextStyles.money(
-          context,
-          fontSize: 32,
-          fontWeight: FontWeight.w700,
+    final kicker = switch (_type) {
+      'income' => 'Valor da receita *',
+      'transfer' => 'Valor da transferência *',
+      _ =>
+        _repeatMode == 'installment'
+            ? 'Valor por parcela *'
+            : 'Valor da despesa *',
+    };
+    final accent = switch (_type) {
+      'income' => financeColors.income,
+      'expense' => colors.onSurface,
+      _ => colors.primary,
+    };
+
+    Widget? footer;
+    if (_repeatMode == 'installment' && _parsedAmount > 0) {
+      final remaining = (_installmentCount - _initialInstallment + 1).clamp(
+        1,
+        60,
+      );
+      final total = _parsedAmount * remaining;
+      footer = Text(
+        '$remaining× de ${money(_parsedAmount)} · Total ${money(total)}',
+        style: TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+          color: colors.onSurfaceVariant,
+          fontFeatures: SaldoTextStyles.tabularFeatures,
         ),
-        validator: (value) {
-          final text = value?.trim() ?? '';
-          if (text.isEmpty) return 'Informe o valor.';
-          final parsed = double.tryParse(text.replaceAll(',', '.'));
-          if (parsed == null || parsed <= 0) {
-            return 'Informe um valor maior que zero.';
-          }
-          return null;
-        },
-        decoration: InputDecoration(
-          labelText: 'Valor *',
-          hintText: '0,00',
-          prefixText: 'R\$ ',
-          prefixStyle: SaldoTextStyles.money(
-            context,
-            fontSize: 24,
-            fontWeight: FontWeight.w600,
-            color: colors.onSurfaceVariant,
-          ),
-          filled: false,
-          border: InputBorder.none,
-          enabledBorder: InputBorder.none,
-          focusedBorder: InputBorder.none,
-          errorBorder: InputBorder.none,
-          focusedErrorBorder: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(vertical: 6),
-        ),
-      ),
+      );
+    }
+
+    return SaldoAmountHeroField(
+      key: const ValueKey('tx-amount-field'),
+      controller: _amountController,
+      kicker: kicker,
+      accentColor: accent,
+      footer: footer,
+      onChanged: (_) => setState(() {}),
+      validator: (value) {
+        final text = value?.trim() ?? '';
+        if (text.isEmpty) return 'Informe o valor.';
+        final parsed = parseBrAmount(text);
+        if (parsed == null || parsed <= 0) {
+          return 'Informe um valor maior que zero.';
+        }
+        return null;
+      },
     );
   }
 
   Widget _buildCategoryStrip(BuildContext context, bool dark) {
     final colors = Theme.of(context).colorScheme;
     final tileBg = dark
-        ? SaldoBrandColors.darkSurfaceHigh
-        : SaldoBrandColors.beige100;
+        ? SaldoBrandColors.darkSurface
+        : SaldoBrandColors.white;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
@@ -427,20 +471,30 @@ class _TransactionEditorState extends State<TransactionEditor> {
                       children: [
                         AnimatedContainer(
                           duration: const Duration(milliseconds: 150),
-                          width: 52,
-                          height: 52,
+                          width: 50,
+                          height: 50,
                           decoration: BoxDecoration(
                             color: selected ? colors.primary : tileBg,
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(13),
                             border: Border.all(
                               color: selected
                                   ? colors.primary
                                   : saldoHairlineBorder(context),
                             ),
+                            boxShadow: selected || dark
+                                ? null
+                                : [
+                                    BoxShadow(
+                                      color: SaldoBrandColors.forestDeep
+                                          .withValues(alpha: .04),
+                                      blurRadius: 2,
+                                      offset: const Offset(0, 1),
+                                    ),
+                                  ],
                           ),
                           child: Icon(
                             categoryIconFor(category),
-                            size: 22,
+                            size: 21,
                             color: selected
                                 ? colors.onPrimary
                                 : colors.onSurface,
@@ -474,37 +528,118 @@ class _TransactionEditorState extends State<TransactionEditor> {
     );
   }
 
-  Widget _buildAccountSelector() => AppSelectField<String>(
-    value: _accountId.isEmpty ? null : _accountId,
-    label: 'Conta/cartão *',
-    errorText: _accountError,
-    options: widget.accounts
-        .map((item) => AppSelectOption(value: item.id, label: item.name))
-        .toList(),
-    onChanged: (value) => setState(() {
-      _accountId = value;
-      _accountError = null;
-      if (_targetAccountId == value) _targetAccountId = null;
-      _targetAccountError = _validateTargetAccount();
-    }),
-  );
+  bool _isSameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
 
-  Widget _buildTargetAccount() => Padding(
-    padding: const EdgeInsets.only(top: 10),
-    child: AppSelectField<String>(
-      value: _targetAccountId,
-      label: 'Conta de destino *',
-      errorText: _targetAccountError,
-      options: widget.accounts
-          .where((item) => item.id != _accountId && !item.isCard)
-          .map((item) => AppSelectOption(value: item.id, label: item.name))
-          .toList(),
-      onChanged: (value) => setState(() {
-        _targetAccountId = value;
-        _targetAccountError = _validateTargetAccount();
-      }),
-    ),
-  );
+  Widget _buildGroupedDetails(BuildContext context) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = today.subtract(const Duration(days: 1));
+    final hasGroupError = _accountError != null || _targetAccountError != null;
+
+    return SaldoGroupedSection(
+      title: 'Detalhes',
+      hasError: hasGroupError,
+      children: [
+        SaldoGroupedRow(
+          label: 'Conta / cartão *',
+          errorText: _accountError,
+          trailing: AppSelectField<String>(
+            inline: true,
+            value: _accountId.isEmpty ? null : _accountId,
+            label: 'Conta/cartão *',
+            hint: 'Selecionar',
+            options: widget.accounts
+                .map((item) => AppSelectOption(value: item.id, label: item.name))
+                .toList(),
+            onChanged: (value) => setState(() {
+              _accountId = value;
+              _accountError = null;
+              if (_targetAccountId == value) _targetAccountId = null;
+              _targetAccountError = _validateTargetAccount();
+            }),
+          ),
+        ),
+        if (_type == 'transfer')
+          SaldoGroupedRow(
+            label: 'Conta de destino *',
+            errorText: _targetAccountError,
+            trailing: AppSelectField<String>(
+              inline: true,
+              value: _targetAccountId,
+              label: 'Conta de destino *',
+              hint: 'Selecionar',
+              options: widget.accounts
+                  .where((item) => item.id != _accountId && !item.isCard)
+                  .map(
+                    (item) => AppSelectOption(value: item.id, label: item.name),
+                  )
+                  .toList(),
+              onChanged: (value) => setState(() {
+                _targetAccountId = value;
+                _targetAccountError = _validateTargetAccount();
+              }),
+            ),
+          ),
+        SaldoGroupedRow(
+          label: 'Data',
+          trailing: Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.end,
+            children: [
+              _QuickDatePill(
+                label: 'Hoje',
+                selected: _isSameDay(_date, today),
+                onTap: () => setState(() {
+                  _date = today;
+                  _dueDate = today;
+                }),
+              ),
+              _QuickDatePill(
+                label: 'Ontem',
+                selected: _isSameDay(_date, yesterday),
+                onTap: () => setState(() {
+                  _date = yesterday;
+                  _dueDate = yesterday;
+                }),
+              ),
+              DateButton(
+                inline: true,
+                label: 'Data',
+                value: _date,
+                onChanged: (value) => setState(() => _date = value),
+              ),
+            ],
+          ),
+        ),
+        SaldoGroupedRow(
+          label: 'Vencimento',
+          trailing: DateButton(
+            inline: true,
+            label: 'Vencimento',
+            value: _dueDate,
+            onChanged: (value) => setState(() => _dueDate = value),
+          ),
+        ),
+        SaldoGroupedRow(
+          label: 'Situação',
+          trailing: AppSelectField<String>(
+            inline: true,
+            value: _status,
+            label: 'Situação',
+            options: const [
+              AppSelectOption(value: 'paid', label: 'Pago/recebido'),
+              AppSelectOption(value: 'pending', label: 'Pendente'),
+              AppSelectOption(value: 'planned', label: 'Previsto'),
+            ],
+            onChanged: (value) => setState(() => _status = value),
+          ),
+        ),
+      ],
+    );
+  }
 
   String? _validateTargetAccount() {
     if (_type != 'transfer') return null;
@@ -517,44 +652,13 @@ class _TransactionEditorState extends State<TransactionEditor> {
     return null;
   }
 
-  Widget _buildDates() => Row(
-    children: [
-      Expanded(
-        child: DateButton(
-          label: 'Data',
-          value: _date,
-          onChanged: (value) => setState(() => _date = value),
-        ),
-      ),
-      const SizedBox(width: 10),
-      Expanded(
-        child: DateButton(
-          label: 'Vencimento',
-          value: _dueDate,
-          onChanged: (value) => setState(() => _dueDate = value),
-        ),
-      ),
-    ],
-  );
-
-  Widget _buildStatus() => AppSelectField<String>(
-    value: _status,
-    label: 'Situação',
-    options: const [
-      AppSelectOption(value: 'paid', label: 'Pago/recebido'),
-      AppSelectOption(value: 'pending', label: 'Pendente'),
-      AppSelectOption(value: 'planned', label: 'Previsto'),
-    ],
-    onChanged: (value) => setState(() => _status = value),
-  );
-
   Widget _buildRepetition() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const _SectionKicker('REPETIÇÃO'),
+      const SaldoFieldLabel('Repetição'),
       const SizedBox(height: 8),
       Wrap(
-        spacing: 7,
+        spacing: 8,
         runSpacing: 6,
         children: [
           for (final option in const [
@@ -581,7 +685,7 @@ class _TransactionEditorState extends State<TransactionEditor> {
     );
     final seriesTotal = _parsedAmount * remaining;
     return Padding(
-      padding: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.only(top: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -614,9 +718,9 @@ class _TransactionEditorState extends State<TransactionEditor> {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           SurfacePanel(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
             radius: 11,
             child: Text(
               seriesTotal > 0
@@ -627,7 +731,7 @@ class _TransactionEditorState extends State<TransactionEditor> {
                         '$_installmentCount/$_installmentCount. O valor informado é o '
                         'valor de cada parcela.',
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: 12.5,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontFeatures: SaldoTextStyles.tabularFeatures,
               ),
@@ -639,7 +743,7 @@ class _TransactionEditorState extends State<TransactionEditor> {
   }
 
   Widget _buildRecurrence() => Padding(
-    padding: const EdgeInsets.only(top: 10),
+    padding: const EdgeInsets.only(top: 12),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -654,9 +758,9 @@ class _TransactionEditorState extends State<TransactionEditor> {
           ],
           onChanged: (value) => setState(() => _recurrence = value),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         SurfacePanel(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
           radius: 11,
           child: Text(
             'As próximas ocorrências serão exibidas como previsões. '
@@ -669,20 +773,45 @@ class _TransactionEditorState extends State<TransactionEditor> {
   );
 }
 
-class _SectionKicker extends StatelessWidget {
-  const _SectionKicker(this.label);
+class _QuickDatePill extends StatelessWidget {
+  const _QuickDatePill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
 
   final String label;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Text(
-    label,
-    style: SaldoTextStyles.monoMeta(
-      context,
-      fontSize: 10.5,
-      letterSpacing: 0.8,
-    ),
-  );
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Material(
+      color: selected
+          ? colors.primaryContainer
+          : (dark ? SaldoBrandColors.darkSurfaceHigh : SaldoBrandColors.beige100),
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              color: selected
+                  ? colors.onPrimaryContainer
+                  : colors.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _SheetHandle extends StatelessWidget {

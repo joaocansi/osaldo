@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import '../../../../app/app_theme.dart';
 import '../../../../core/presentation/widgets/app_select_field.dart';
 import '../../../../core/presentation/widgets/design_system.dart';
+import '../../../../core/presentation/widgets/saldo_inputs.dart';
 import '../../domain/models.dart';
 import '../widgets/finance_widgets.dart';
 
@@ -468,37 +469,49 @@ Future<void> budgetDialog(
 ]) async {
   var category = editing?.category ?? financeCategories.first;
   final limit = TextEditingController(
-    text: editing?.limit.toStringAsFixed(2) ?? '',
+    text: editing == null ? '' : formatBrInputAmount(editing.limit),
   );
   await showDialog<void>(
     context: context,
     builder: (_) => StatefulBuilder(
       builder: (context, setLocal) => AlertDialog(
         title: Text(editing == null ? 'Novo orçamento' : 'Editar orçamento'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AppSelectField<String>(
-                value: category,
-                label: 'Categoria',
-                options: financeCategories
-                    .map((item) => AppSelectOption(value: item, label: item))
-                    .toList(),
-                onChanged: (item) => setLocal(() => category = item),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: limit,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
+        content: SizedBox(
+          width: 360,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppSelectField<String>(
+                  value: category,
+                  label: 'Categoria',
+                  options: financeCategories
+                      .map((item) => AppSelectOption(value: item, label: item))
+                      .toList(),
+                  onChanged: (item) => setLocal(() => category = item),
                 ),
-                decoration: const InputDecoration(
-                  labelText: 'Limite mensal',
-                  prefixText: 'R\$ ',
+                const SizedBox(height: 14),
+                SaldoTextField(
+                  label: 'Limite mensal',
+                  controller: limit,
+                  hintText: '0,00',
+                  prefixIcon: const Padding(
+                    padding: EdgeInsets.only(right: 2),
+                    child: Text(
+                      'R\$',
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         actions: [
@@ -508,8 +521,7 @@ Future<void> budgetDialog(
           ),
           FilledButton(
             onPressed: () {
-              final value =
-                  double.tryParse(limit.text.replaceAll(',', '.')) ?? 0;
+              final value = parseBrAmount(limit.text) ?? 0;
               if (value <= 0) return;
               onSave(
                 FinanceBudget(

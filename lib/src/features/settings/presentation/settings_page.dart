@@ -6,6 +6,7 @@ import '../../../app/app_theme.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/presentation/widgets/app_select_field.dart';
 import '../../../core/presentation/widgets/design_system.dart';
+import '../../../core/presentation/widgets/saldo_inputs.dart';
 import '../../finance/presentation/widgets/finance_widgets.dart';
 import '../../sync/application/drive_sync_controller.dart';
 import '../../sync/domain/sync_models.dart';
@@ -242,9 +243,10 @@ class _SettingsPageState extends State<SettingsPage> {
                     });
                   },
                 );
-                final modelField = TextField(
+                final modelField = SaldoTextField(
+                  label: 'Modelo',
                   controller: _model,
-                  decoration: const InputDecoration(labelText: 'Modelo'),
+                  hintText: 'Ex.: google/gemini-2.5-flash',
                 );
 
                 return Column(
@@ -303,27 +305,22 @@ class _SettingsPageState extends State<SettingsPage> {
                           const SizedBox(height: 10),
                           modelField,
                         ],
-                        const SizedBox(height: 10),
-                        TextField(
+                        const SizedBox(height: 12),
+                        SaldoTextField(
+                          label: 'Endpoint HTTPS',
                           controller: _endpoint,
-                          decoration: const InputDecoration(
-                            labelText: 'Endpoint HTTPS',
-                          ),
+                          hintText: 'https://openrouter.ai/api/v1',
                         ),
-                        const SizedBox(height: 10),
-                        TextField(
+                        const SizedBox(height: 12),
+                        SaldoTextField(
+                          label: widget.controller.hasAIKey
+                              ? 'API key (já configurada)'
+                              : 'API key',
                           controller: _apiKey,
                           obscureText: true,
-                          enableSuggestions: false,
-                          autocorrect: false,
-                          decoration: InputDecoration(
-                            labelText: widget.controller.hasAIKey
-                                ? 'API key (já configurada)'
-                                : 'API key',
-                            hintText: widget.controller.hasAIKey
-                                ? '••••••••••••'
-                                : null,
-                          ),
+                          hintText: widget.controller.hasAIKey
+                              ? '••••••••••••'
+                              : 'sk-…',
                         ),
                         const SizedBox(height: 12),
                         Wrap(
@@ -620,14 +617,12 @@ class _FactoryResetDialogState extends State<_FactoryResetDialog> {
         const SizedBox(height: 14),
         const Text('Digite RESETAR para confirmar.'),
         const SizedBox(height: 8),
-        TextField(
+        SaldoTextField(
           key: const ValueKey('factory-reset-confirmation'),
+          label: 'Confirmação',
           controller: _controller,
-          autofocus: true,
-          autocorrect: false,
-          enableSuggestions: false,
+          hintText: 'RESETAR',
           onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(labelText: 'Confirmação'),
         ),
       ],
     ),
@@ -675,14 +670,12 @@ class _SyncPasswordDialogState extends State<_SyncPasswordDialog> {
           'caracteres e não pode ser recuperada pelo Google.',
         ),
         const SizedBox(height: 12),
-        TextField(
+        SaldoTextField(
+          label: 'Senha',
           controller: _controller,
-          autofocus: true,
           obscureText: true,
-          enableSuggestions: false,
-          autocorrect: false,
+          hintText: 'Mínimo de 12 caracteres',
           onSubmitted: (value) => Navigator.pop(context, value),
-          decoration: const InputDecoration(labelText: 'Senha'),
         ),
       ],
     ),

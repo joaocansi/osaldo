@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../../core/presentation/widgets/app_select_field.dart';
+import '../../../../core/presentation/widgets/saldo_inputs.dart';
 import '../../application/account_draft.dart';
 import '../../domain/entities/finance_account.dart';
 
@@ -39,10 +41,10 @@ class _AccountEditorState extends State<AccountEditor> {
     _value = TextEditingController(
       text: draft == null
           ? ''
-          : ((_kind == 'card' ? draft.limitCents : draft.openingBalanceCents) /
-                    100)
-                .toStringAsFixed(2)
-                .replaceAll('.', ','),
+          : formatBrInputAmount(
+              (_kind == 'card' ? draft.limitCents : draft.openingBalanceCents) /
+                  100,
+            ),
     );
     _closing = TextEditingController(text: (draft?.closingDay ?? 4).toString());
     _due = TextEditingController(text: (draft?.dueDay ?? 10).toString());
@@ -58,16 +60,9 @@ class _AccountEditorState extends State<AccountEditor> {
   }
 
   double? _amount(String text) {
-    var normalized = text.trim();
-    if (normalized.isEmpty) return _kind == 'card' ? null : 0;
-    if (normalized.contains(',')) {
-      normalized = normalized.replaceAll('.', '').replaceAll(',', '.');
-    }
-    if (!RegExp(r'^-?\d+(\.\d{1,2})?$').hasMatch(normalized)) return null;
-    final value = double.tryParse(normalized);
-    return value == null || !value.isFinite || value.abs() > 1000000000
-        ? null
-        : value;
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return _kind == 'card' ? null : 0;
+    return parseBrAmount(trimmed);
   }
 
   String? _day(String? text) {
@@ -138,7 +133,7 @@ class _AccountEditorState extends State<AccountEditor> {
       ],
     ),
     content: SizedBox(
-      width: 380,
+      width: 400,
       child: SingleChildScrollView(
         child: Form(
           key: _formKey,
@@ -147,18 +142,24 @@ class _AccountEditorState extends State<AccountEditor> {
               : AutovalidateMode.disabled,
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextFormField(
+              SaldoTextFormField(
+                label: 'Nome',
                 controller: _name,
-                decoration: const InputDecoration(labelText: 'Nome'),
-                maxLength: 160,
+                hintText: _kind == 'card'
+                    ? 'Ex.: Nubank Ultravioleta, Inter'
+                    : _kind == 'cash'
+                    ? 'Ex.: Carteira, Dinheiro em casa'
+                    : 'Ex.: Itaú, Nubank, Conta corrente',
+                inputFormatters: [LengthLimitingTextInputFormatter(160)],
                 validator: (value) => value == null || value.trim().isEmpty
                     ? 'Informe o nome.'
                     : RegExp(r'[\x00-\x1f\x7f]').hasMatch(value)
                     ? 'Use um nome válido.'
                     : null,
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 14),
               AppSelectField<String>(
                 value: _kind,
                 label: 'Tipo',
@@ -169,16 +170,15 @@ class _AccountEditorState extends State<AccountEditor> {
                 ],
                 onChanged: (kind) => setState(() => _kind = kind),
               ),
-              const SizedBox(height: 10),
-              TextFormField(
+              const SizedBox(height: 14),
+              SaldoTextFormField(
+                label: _kind == 'card' ? 'Limite total' : 'Saldo inicial',
                 controller: _value,
+                prefixText: 'R\$',
+                hintText: '0,00',
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                   signed: true,
-                ),
-                decoration: InputDecoration(
-                  labelText: _kind == 'card' ? 'Limite total' : 'Saldo inicial',
-                  prefixText: 'R\$ ',
                 ),
                 validator: (text) {
                   final value = _amount(text ?? '');
@@ -190,27 +190,26 @@ class _AccountEditorState extends State<AccountEditor> {
                 },
               ),
               if (_kind == 'card') ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: 14),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: TextFormField(
+                      child: SaldoTextFormField(
+                        label: 'Dia de fechamento',
                         controller: _closing,
+                        hintText: '1 a 31',
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Dia de fechamento',
-                        ),
                         validator: _day,
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 10),
                     Expanded(
-                      child: TextFormField(
+                      child: SaldoTextFormField(
+                        label: 'Dia de vencimento',
                         controller: _due,
+                        hintText: '1 a 31',
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Dia de vencimento',
-                        ),
                         validator: _day,
                       ),
                     ),

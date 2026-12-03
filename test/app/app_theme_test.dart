@@ -14,7 +14,7 @@ void main() {
     expect(theme.scaffoldBackgroundColor, const Color(0xffF7F4EC));
     expect(theme.cardTheme.color, const Color(0xffFFFFFF));
     expect(theme.cardTheme.surfaceTintColor, Colors.transparent);
-    expect(theme.inputDecorationTheme.fillColor, const Color(0xffFCFBF8));
+    expect(theme.inputDecorationTheme.fillColor, const Color(0xffFFFFFF));
     expect(theme.colorScheme.outline, const Color(0xffD5CBB8));
     expect(theme.colorScheme.surfaceContainerLowest, const Color(0xffFFFFFF));
     expect(theme.colorScheme.surfaceContainerLow, const Color(0xffF7F4EC));
@@ -40,7 +40,7 @@ void main() {
     final focusedInput = theme.inputDecorationTheme.focusedBorder;
     expect(
       (focusedInput as OutlineInputBorder).borderRadius,
-      BorderRadius.circular(14),
+      BorderRadius.circular(11),
     );
   });
 

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/app_theme.dart';
 import '../../../../core/presentation/widgets/app_select_field.dart';
 import '../../../../core/presentation/widgets/design_system.dart';
+import '../../../../core/presentation/widgets/saldo_inputs.dart';
 import '../../domain/models.dart';
 import '../widgets/finance_widgets.dart';
 
@@ -106,22 +107,32 @@ class _TransactionsPageState extends State<TransactionsPage> {
           child: LayoutBuilder(
             builder: (context, box) {
               final wide = box.maxWidth >= 720;
-              final searchField = TextField(
+              final searchField = SaldoTextField(
                 controller: search,
+                hintText: 'Buscar por nome, categoria ou nota…',
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffix: search.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Limpar busca',
+                        visualDensity: VisualDensity.compact,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 28,
+                          height: 28,
+                        ),
+                        padding: EdgeInsets.zero,
+                        onPressed: () {
+                          search.clear();
+                          setState(() {});
+                        },
+                        icon: const Icon(Icons.close_rounded, size: 17),
+                      ),
                 onChanged: (_) => setState(() {}),
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search_rounded, size: 19),
-                  hintText: 'Buscar',
-                  isDense: true,
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                ),
               );
               final accountField = AppSelectField<String>(
                 value: accountId,
                 label: 'Conta/cartão',
+                showLabel: false,
                 options: [
                   const AppSelectOption(value: 'all', label: 'Todas as contas'),
                   ...widget.accounts.map(
