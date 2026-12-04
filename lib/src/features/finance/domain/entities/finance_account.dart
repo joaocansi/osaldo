@@ -8,7 +8,11 @@ class FinanceAccount {
     this.closingDay = 1,
     this.dueDay = 10,
     this.archived = false,
-  }) : kind = canonicalAccountKind(kind);
+    String? cardBrand,
+    String? lastFourDigits,
+  }) : kind = canonicalAccountKind(kind),
+       cardBrand = canonicalCardBrand(cardBrand),
+       lastFourDigits = sanitizeLastFourDigits(lastFourDigits);
 
   factory FinanceAccount.fromJson(Map<String, dynamic> json) {
     final rawKind = json['kind'] as String? ?? 'account';
@@ -26,6 +30,8 @@ class FinanceAccount {
       closingDay: json['closingDay'] as int? ?? 1,
       dueDay: json['dueDay'] as int? ?? 10,
       archived: json['archived'] as bool? ?? false,
+      cardBrand: json['cardBrand'] as String?,
+      lastFourDigits: json['lastFourDigits'] as String?,
     );
   }
 
@@ -33,7 +39,39 @@ class FinanceAccount {
   final double openingBalance, limit;
   final int closingDay, dueDay;
   final bool archived;
+  final String? cardBrand;
+  final String? lastFourDigits;
   bool get isCard => kind == 'card';
+
+  String get cardBrandDisplay => cardBrandLabel(cardBrand);
+
+  FinanceAccount copyWith({
+    String? id,
+    String? name,
+    String? kind,
+    double? openingBalance,
+    double? limit,
+    int? closingDay,
+    int? dueDay,
+    bool? archived,
+    String? cardBrand,
+    String? lastFourDigits,
+    bool clearCardBrand = false,
+    bool clearLastFourDigits = false,
+  }) => FinanceAccount(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    kind: kind ?? this.kind,
+    openingBalance: openingBalance ?? this.openingBalance,
+    limit: limit ?? this.limit,
+    closingDay: closingDay ?? this.closingDay,
+    dueDay: dueDay ?? this.dueDay,
+    archived: archived ?? this.archived,
+    cardBrand: clearCardBrand ? null : (cardBrand ?? this.cardBrand),
+    lastFourDigits: clearLastFourDigits
+        ? null
+        : (lastFourDigits ?? this.lastFourDigits),
+  );
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -44,7 +82,43 @@ class FinanceAccount {
     'closingDay': closingDay,
     'dueDay': dueDay,
     'archived': archived,
+    if (cardBrand != null) 'cardBrand': cardBrand,
+    if (lastFourDigits != null) 'lastFourDigits': lastFourDigits,
   };
+}
+
+const cardBrandOptions = <String, String>{
+  'mastercard': 'Mastercard',
+  'visa': 'Visa',
+  'elo': 'Elo',
+  'amex': 'American Express',
+  'hipercard': 'Hipercard',
+  'other': 'Outra',
+};
+
+String? canonicalCardBrand(String? value) {
+  if (value == null) return null;
+  final normalized = value.trim().toLowerCase();
+  if (normalized.isEmpty) return null;
+  if (cardBrandOptions.containsKey(normalized)) return normalized;
+  if (normalized.contains('master')) return 'mastercard';
+  if (normalized.contains('visa')) return 'visa';
+  if (normalized.contains('elo')) return 'elo';
+  if (normalized.contains('amex') || normalized.contains('american')) {
+    return 'amex';
+  }
+  if (normalized.contains('hiper')) return 'hipercard';
+  return 'other';
+}
+
+String cardBrandLabel(String? brand) =>
+    cardBrandOptions[canonicalCardBrand(brand)] ?? '';
+
+String? sanitizeLastFourDigits(String? value) {
+  if (value == null) return null;
+  final digits = value.replaceAll(RegExp(r'\D'), '');
+  if (digits.isEmpty) return null;
+  return digits.length > 4 ? digits.substring(digits.length - 4) : digits;
 }
 
 String canonicalAccountKind(String value) {

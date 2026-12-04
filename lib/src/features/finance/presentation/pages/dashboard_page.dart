@@ -532,18 +532,18 @@ class _AccountsBentoCard extends StatelessWidget {
           children: [
             const Text(
               'Contas e cartões',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 14),
             if (accounts.isEmpty)
               Text(
                 'Nenhuma conta ou cartão de crédito registrado.',
-                style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13),
+                style: TextStyle(color: colors.onSurfaceVariant, fontSize: 14),
               )
             else
               for (var i = 0; i < accounts.length; i++) ...[
                 if (i > 0)
-                  Divider(height: 18, color: saldoHairlineBorder(context)),
+                  Divider(height: 12, color: saldoHairlineBorder(context)),
                 Builder(
                   builder: (context) {
                     final account = accounts[i];
@@ -563,19 +563,28 @@ class _AccountsBentoCard extends StatelessWidget {
                     final badgeColor = account.isCard
                         ? colors.primary
                         : colors.onSurfaceVariant;
+                    final cardMeta = [
+                      if (account.cardBrandDisplay.isNotEmpty)
+                        account.cardBrandDisplay,
+                      if (account.lastFourDigits != null)
+                        '•••• ${account.lastFourDigits!}',
+                    ].join(' · ');
 
                     return InkWell(
                       onTap: () => onAccount(account),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
                         child: Column(
                           children: [
                             Row(
                               children: [
                                 Container(
-                                  width: 32,
-                                  height: 32,
+                                  width: 36,
+                                  height: 36,
                                   decoration: BoxDecoration(
                                     color: account.isCard
                                         ? colors.primaryContainer
@@ -591,19 +600,38 @@ class _AccountsBentoCard extends StatelessWidget {
                                         ? Icons.credit_card_rounded
                                         : Icons.account_balance_wallet_outlined,
                                     color: badgeColor,
-                                    size: 16,
+                                    size: 18,
                                   ),
                                 ),
-                                const SizedBox(width: 11),
+                                const SizedBox(width: 12),
                                 Expanded(
-                                  child: Text(
-                                    account.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 14.5,
-                                      fontWeight: FontWeight.w500,
-                                    ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        account.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      if (account.isCard &&
+                                          cardMeta.isNotEmpty)
+                                        Text(
+                                          cardMeta,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            color: colors.onSurfaceVariant,
+                                            fontFeatures:
+                                                SaldoTextStyles.tabularFeatures,
+                                          ),
+                                        ),
+                                    ],
                                   ),
                                 ),
                                 const SizedBox(width: 10),
@@ -611,8 +639,8 @@ class _AccountsBentoCard extends StatelessWidget {
                                   money(value),
                                   style: SaldoTextStyles.money(
                                     context,
-                                    fontSize: 14.5,
-                                    fontWeight: FontWeight.w600,
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                               ],
@@ -620,12 +648,12 @@ class _AccountsBentoCard extends StatelessWidget {
                             if (account.isCard && account.limit > 0) ...[
                               const SizedBox(height: 8),
                               Padding(
-                                padding: const EdgeInsets.only(left: 43),
+                                padding: const EdgeInsets.only(left: 48),
                                 child: ClipRRect(
                                   borderRadius: BorderRadius.circular(99),
                                   child: LinearProgressIndicator(
                                     value: usedRatio,
-                                    minHeight: 5,
+                                    minHeight: 6,
                                     backgroundColor: dark
                                         ? Colors.white.withValues(alpha: .08)
                                         : SaldoBrandColors.beige200,

@@ -256,6 +256,22 @@ class FinanceController extends ChangeNotifier {
     await _repository.saveAccounts(_accounts);
   }
 
+  Future<void> updateAccount(FinanceAccount account) async {
+    final index = _accounts.indexWhere((item) => item.id == account.id);
+    if (index == -1) {
+      await addAccount(account);
+      return;
+    }
+    _accounts[index] = account;
+    if (account.isCard && !_invoiceTrackingStarts.containsKey(account.id)) {
+      final trackingStart = monthStart(_clock());
+      _invoiceTrackingStarts[account.id] = trackingStart;
+      await _repository.saveCardInvoiceTrackingStart(account.id, trackingStart);
+    }
+    notifyListeners();
+    await _repository.saveAccounts(_accounts);
+  }
+
   List<FinanceTransaction> transactionsLinkedTo(FinanceAccount account) =>
       transactions
           .where(

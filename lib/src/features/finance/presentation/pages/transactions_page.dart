@@ -159,13 +159,19 @@ class _TransactionsPageState extends State<TransactionsPage> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'Transações',
                             style: TextStyle(
-                              fontSize: 24,
+                              fontFamily: 'Georgia',
+                              fontSize: 28,
                               fontWeight: FontWeight.w700,
                               letterSpacing: -.4,
+                              color:
+                                  Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? const Color(0xffF7F4EC)
+                                  : const Color(0xff16382B),
                             ),
                           ),
                         ),
@@ -188,15 +194,21 @@ class _TransactionsPageState extends State<TransactionsPage> {
                   else if (box.maxWidth >= 400)
                     Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'Transações',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 24,
+                              fontFamily: 'Georgia',
+                              fontSize: 26,
                               fontWeight: FontWeight.w700,
                               letterSpacing: -.4,
+                              color:
+                                  Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? const Color(0xffF7F4EC)
+                                  : const Color(0xff16382B),
                             ),
                           ),
                         ),
@@ -209,12 +221,16 @@ class _TransactionsPageState extends State<TransactionsPage> {
                       ],
                     )
                   else ...[
-                    const Text(
+                    Text(
                       'Transações',
                       style: TextStyle(
-                        fontSize: 22,
+                        fontFamily: 'Georgia',
+                        fontSize: 25,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -.4,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? const Color(0xffF7F4EC)
+                            : const Color(0xff16382B),
                       ),
                     ),
                     const SizedBox(height: 10),

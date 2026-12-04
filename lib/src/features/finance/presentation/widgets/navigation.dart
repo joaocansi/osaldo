@@ -77,7 +77,7 @@ class _FinanceSidebarState extends State<FinanceSidebar> {
         : SaldoBrandColors.beige100;
 
     return SizedBox(
-      width: 250,
+      width: 262,
       child: DecoratedBox(
         position: DecorationPosition.foreground,
         decoration: BoxDecoration(
@@ -335,14 +335,14 @@ class _SidebarNavItem extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(12),
           child: SizedBox(
-            height: 44,
+            height: 46,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 13),
               child: Row(
                 children: [
                   Icon(
                     icon,
-                    size: 20,
+                    size: 21,
                     color: selected ? selectedFg : colors.onSurfaceVariant,
                   ),
                   const SizedBox(width: 12),
@@ -352,7 +352,7 @@ class _SidebarNavItem extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 14.5,
+                        fontSize: 15,
                         fontWeight: selected
                             ? FontWeight.w700
                             : FontWeight.w500,
@@ -381,7 +381,7 @@ String _initials(String name) {
 }
 
 class Brand extends StatelessWidget {
-  const Brand({super.key, this.markSize = 34, this.fontSize = 20});
+  const Brand({super.key, this.markSize = 36, this.fontSize = 21});
 
   final double markSize;
   final double fontSize;

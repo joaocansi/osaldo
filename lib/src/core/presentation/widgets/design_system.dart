@@ -23,10 +23,9 @@ abstract final class SaldoTextStyles {
     double fontSize = 12.5,
     FontWeight fontWeight = FontWeight.w700,
     Color? color,
-    double letterSpacing = 0.35,
+    double letterSpacing = 0.4,
   }) => TextStyle(
-    fontFamily: 'monospace',
-    fontSize: fontSize,
+    fontSize: fontSize < 11.5 ? 11.5 : fontSize,
     fontWeight: fontWeight,
     color: color ?? Theme.of(context).colorScheme.onSurfaceVariant,
     letterSpacing: letterSpacing,
@@ -39,7 +38,7 @@ class ResponsivePageBody extends StatelessWidget {
   const ResponsivePageBody({
     super.key,
     required this.child,
-    this.maxWidth = 1280,
+    this.maxWidth = 1320,
     this.padding,
   });
 
@@ -50,9 +49,9 @@ class ResponsivePageBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    final horizontal = width >= 920 ? 28.0 : 16.0;
+    final horizontal = width >= 920 ? 32.0 : 18.0;
     final resolvedPadding =
-        padding ?? EdgeInsets.fromLTRB(horizontal, 12, horizontal, 108);
+        padding ?? EdgeInsets.fromLTRB(horizontal, 16, horizontal, 112);
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(

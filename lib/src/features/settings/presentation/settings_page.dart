@@ -278,19 +278,25 @@ class _SettingsPageState extends State<SettingsPage> {
                       icon: Icons.tune_rounded,
                       children: [
                         SwitchListTile(
-                          contentPadding: EdgeInsets.zero,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 4,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                           value: widget.dark,
                           onChanged: (_) => widget.onTheme(),
                           title: const Text(
                             'Tema escuro',
                             style: TextStyle(
-                              fontSize: 13.5,
+                              fontSize: 15,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                           subtitle: const Text(
                             'Esta preferência também pode ser sincronizada.',
-                            style: TextStyle(fontSize: 12),
+                            style: TextStyle(fontSize: 13.5),
                           ),
                         ),
                       ],
@@ -402,28 +408,41 @@ class _SettingsPageState extends State<SettingsPage> {
                             ),
                           ),
                         ],
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 10),
                         SwitchListTile(
                           key: const ValueKey('quick-entry-voice-switch'),
-                          contentPadding: EdgeInsets.zero,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 4,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                           value: widget.controller.ai.voiceEnabled,
                           onChanged: (value) =>
                               _updateQuickEntry(voiceEnabled: value),
                           title: const Text(
                             'Usar entrada por voz',
                             style: TextStyle(
-                              fontSize: 14,
+                              fontSize: 15,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           subtitle: const Text(
                             'Desative para usar a IA apenas digitando no chat.',
-                            style: TextStyle(fontSize: 12.5),
+                            style: TextStyle(fontSize: 13.5),
                           ),
                         ),
+                        const SizedBox(height: 2),
                         SwitchListTile(
                           key: const ValueKey('quick-entry-longpress-switch'),
-                          contentPadding: EdgeInsets.zero,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 4,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                           value:
                               widget.controller.ai.longPressSwitchesQuickEntry,
                           onChanged: (value) =>
@@ -431,13 +450,13 @@ class _SettingsPageState extends State<SettingsPage> {
                           title: const Text(
                             'Segurar botão alterna o modo',
                             style: TextStyle(
-                              fontSize: 14,
+                              fontSize: 15,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           subtitle: const Text(
                             'No celular, segure o botão central para abrir o modo alternativo direto.',
-                            style: TextStyle(fontSize: 12.5),
+                            style: TextStyle(fontSize: 13.5),
                           ),
                         ),
                       ],
@@ -537,11 +556,17 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                       children: [
                         ListTile(
-                          contentPadding: EdgeInsets.zero,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 4,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                           title: Text(
                             _syncStatus(widget.sync.status),
                             style: const TextStyle(
-                              fontSize: 13.5,
+                              fontSize: 15,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -552,19 +577,25 @@ class _SettingsPageState extends State<SettingsPage> {
                                 widget.sync.settings.accountEmail ??
                                 widget.sync.errorMessage ??
                                 'Google Drive · pasta privada do aplicativo',
-                            style: const TextStyle(fontSize: 12),
+                            style: const TextStyle(fontSize: 13.5),
                           ),
                           trailing: _SyncStatusIcon(status: widget.sync.status),
                         ),
                         if (widget.sync.settings.enabled)
                           SwitchListTile(
-                            contentPadding: EdgeInsets.zero,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 4,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                             value: widget.sync.settings.autoSync,
                             onChanged: widget.sync.setAutoSync,
                             title: const Text(
                               'Sincronizar automaticamente',
                               style: TextStyle(
-                                fontSize: 13.5,
+                                fontSize: 15,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -681,8 +712,18 @@ class _SettingsPageState extends State<SettingsPage> {
                         SurfacePanel(
                           borderColor: colors.error.withValues(alpha: .42),
                           color: colors.error.withValues(alpha: .05),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 6,
+                          ),
                           child: ListTile(
-                            contentPadding: EdgeInsets.zero,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
                             leading: Icon(
                               Icons.delete_forever_outlined,
                               color: colors.error,
@@ -691,14 +732,14 @@ class _SettingsPageState extends State<SettingsPage> {
                               'Resetar aplicativo',
                               style: TextStyle(
                                 color: colors.error,
-                                fontSize: 13.5,
+                                fontSize: 15,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
                             subtitle: const Text(
                               'Apaga todos os dados, configurações e conexões. Se o Drive '
                               'estiver ligado, o arquivo remoto será resetado primeiro.',
-                              style: TextStyle(fontSize: 12),
+                              style: TextStyle(fontSize: 13),
                             ),
                             trailing: _resettingApp
                                 ? const SizedBox.square(
@@ -873,29 +914,29 @@ class _Section extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.only(bottom: 16),
       child: Card(
         child: Padding(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.all(22),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
                   Container(
-                    width: 32,
-                    height: 32,
+                    width: 38,
+                    height: 38,
                     decoration: BoxDecoration(
-                      color: colors.primaryContainer.withValues(alpha: .7),
-                      borderRadius: BorderRadius.circular(10),
+                      color: colors.primaryContainer.withValues(alpha: .75),
+                      borderRadius: BorderRadius.circular(11),
                     ),
                     child: Icon(
                       icon,
-                      size: 17,
+                      size: 19,
                       color: colors.onPrimaryContainer,
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -903,7 +944,7 @@ class _Section extends StatelessWidget {
                         Text(
                           title,
                           style: const TextStyle(
-                            fontSize: 15.5,
+                            fontSize: 17,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -911,7 +952,7 @@ class _Section extends StatelessWidget {
                           Text(
                             subtitle!,
                             style: TextStyle(
-                              fontSize: 11.5,
+                              fontSize: 13,
                               color: colors.onSurfaceVariant,
                             ),
                           ),
@@ -921,7 +962,7 @@ class _Section extends StatelessWidget {
                   ?trailing,
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               ...children,
             ],
           ),

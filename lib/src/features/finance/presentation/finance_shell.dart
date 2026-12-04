@@ -562,6 +562,12 @@ class _FinanceShellState extends State<FinanceShell>
     _sync.markLocalChange();
   }
 
+  Future<void> _updateAccount(FinanceAccount account) async {
+    if (!_allowMutation()) return;
+    await _controller.updateAccount(account);
+    _sync.markLocalChange();
+  }
+
   Future<FinanceAccount?> _openAccountDraft(AccountDraft draft) async {
     if (!_allowMutation()) return null;
     final account = await showAccountEditor(context, initialDraft: draft);
@@ -768,6 +774,7 @@ class _FinanceShellState extends State<FinanceShell>
       invoiceSummaryFor: _controller.invoiceSummary,
       availableFor: _controller.cardAvailableLimit,
       onAdd: _addAccount,
+      onEdit: _updateAccount,
       onDelete: _deleteAccount,
       onOpen: _openAccount,
     ),

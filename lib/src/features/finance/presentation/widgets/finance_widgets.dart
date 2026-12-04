@@ -129,7 +129,7 @@ class SummaryCard extends StatelessWidget {
     final resolvedBadgeColor = badgeColor ?? color;
 
     final content = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -141,7 +141,7 @@ class SummaryCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: 15,
                     fontWeight: FontWeight.w600,
                     color: highlighted
                         ? SaldoBrandColors.beige50.withValues(alpha: .88)
@@ -167,7 +167,7 @@ class SummaryCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 12.5,
                       fontWeight: FontWeight.w600,
                       color: highlighted
                           ? SaldoBrandColors.white
@@ -187,7 +187,7 @@ class SummaryCard extends StatelessWidget {
               value,
               style: SaldoTextStyles.money(
                 context,
-                fontSize: highlighted ? 30 : 26,
+                fontSize: highlighted ? 32 : 28,
                 fontWeight: highlighted ? FontWeight.w700 : FontWeight.w600,
                 color: highlighted
                     ? SaldoBrandColors.white
@@ -196,13 +196,13 @@ class SummaryCard extends StatelessWidget {
             ),
           ),
           if (showFooter && footer.isNotEmpty) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(
               footer,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: 13.5,
                 color: highlighted
                     ? SaldoBrandColors.beige50.withValues(alpha: .82)
                     : colors.onSurfaceVariant,
@@ -270,8 +270,8 @@ class CashFlowProjectionCard extends StatelessWidget {
                   child: Text(
                     title,
                     style: TextStyle(
-                      fontSize: compact ? 15 : 16,
-                      fontWeight: FontWeight.w600,
+                      fontSize: compact ? 16 : 17.5,
+                      fontWeight: FontWeight.w700,
                       letterSpacing: -.2,
                     ),
                   ),
@@ -794,23 +794,23 @@ class CategorySummary extends StatelessWidget {
                   child: Text(
                     'Gastos por categoria',
                     style: TextStyle(
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 17.5,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
                 if (grandTotal > 0)
                   Text(
                     money(grandTotal),
-                    style: SaldoTextStyles.monoMeta(context, fontSize: 11.5),
+                    style: SaldoTextStyles.monoMeta(context, fontSize: 13),
                   ),
               ],
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             if (sorted.isEmpty)
               Text(
                 'Nenhuma despesa neste mês.',
-                style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13),
+                style: TextStyle(color: colors.onSurfaceVariant, fontSize: 14),
               )
             else
               ...sorted.take(5).map((entry) {
@@ -818,7 +818,7 @@ class CategorySummary extends StatelessWidget {
                     ? 0
                     : (entry.value / grandTotal * 100).round();
                 return Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.only(bottom: 14),
                   child: Column(
                     children: [
                       Row(
@@ -829,7 +829,7 @@ class CategorySummary extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                fontSize: 13,
+                                fontSize: 14.5,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -838,25 +838,25 @@ class CategorySummary extends StatelessWidget {
                             '$share% · ',
                             style: SaldoTextStyles.monoMeta(
                               context,
-                              fontSize: 11,
+                              fontSize: 12.5,
                             ),
                           ),
                           Text(
                             money(entry.value),
                             style: SaldoTextStyles.money(
                               context,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 7),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(99),
                         child: LinearProgressIndicator(
                           value: entry.value / maxValue,
-                          minHeight: 5,
+                          minHeight: 7,
                           backgroundColor: dark
                               ? Colors.white.withValues(alpha: .08)
                               : SaldoBrandColors.beige200,
@@ -907,19 +907,19 @@ class TransactionTile extends StatelessWidget {
     return InkWell(
       onTap: onTap ?? onActions,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
         child: Row(
           children: [
             Container(
-              width: 38,
-              height: 38,
+              width: 42,
+              height: 42,
               decoration: BoxDecoration(
                 color: iconColor.withValues(alpha: .14),
                 shape: BoxShape.circle,
               ),
-              child: Icon(item.icon, color: iconColor, size: 18),
+              child: Icon(item.icon, color: iconColor, size: 20),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -929,7 +929,7 @@ class TransactionTile extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 14,
+                      fontSize: 15,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -956,14 +956,14 @@ class TransactionTile extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 12.5,
                             color: colors.onSurfaceVariant,
                           ),
                         ),
                       if (item.isRecurring)
                         Icon(
                           Icons.repeat_rounded,
-                          size: 13,
+                          size: 14,
                           color: colors.onSurfaceVariant,
                         ),
                     ],
@@ -971,7 +971,7 @@ class TransactionTile extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 10),
             Text(
               '${item.isIncome
                   ? '+'
@@ -981,8 +981,8 @@ class TransactionTile extends StatelessWidget {
               style: SaldoTextStyles.money(
                 context,
                 color: amountColor,
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
               ),
             ),
             if (onActions != null) ...[
@@ -1070,7 +1070,7 @@ class PageHeading extends StatelessWidget {
           title,
           style: TextStyle(
             fontFamily: 'Georgia',
-            fontSize: 26,
+            fontSize: 28,
             fontWeight: FontWeight.w700,
             letterSpacing: -.4,
             color: dark
@@ -1079,11 +1079,11 @@ class PageHeading extends StatelessWidget {
           ),
         ),
         if (subtitle.isNotEmpty) ...[
-          const SizedBox(height: 4),
+          const SizedBox(height: 5),
           Text(
             subtitle,
             style: TextStyle(
-              fontSize: 14.5,
+              fontSize: 15,
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),

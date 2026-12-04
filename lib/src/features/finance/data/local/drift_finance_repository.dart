@@ -17,6 +17,7 @@ class DriftFinanceRepository
 
   static const darkThemeKey = 'theme.dark';
   static const invoiceTrackingStartPrefix = 'card.invoiceTrackingStart.';
+  static const cardMetaPrefix = 'card.meta.';
 
   final AppDatabase database;
   final DeviceIdentity deviceIdentity;
@@ -37,7 +38,15 @@ class DriftFinanceRepository
               ..where((row) => row.deletedAt.isNull())
               ..orderBy([(row) => OrderingTerm.asc(row.name)]))
             .get();
-    return rows.map(accountFromRecord).toList();
+    final cardMeta = await _readCardMetaMap();
+    return rows.map((row) {
+      final meta = cardMeta[row.id];
+      return accountFromRecord(
+        row,
+        cardBrand: meta?.$1,
+        lastFourDigits: meta?.$2,
+      );
+    }).toList();
   }
 
   @override
@@ -78,6 +87,7 @@ class DriftFinanceRepository
       final activeIds = items.map((item) => item.id).toSet();
       for (final item in items) {
         final current = existing.where((row) => row.id == item.id).firstOrNull;
+        await _saveCardMeta(item, deviceId);
         if (current != null &&
             current.deletedAt == null &&
             _accountEquals(item, current)) {
@@ -537,7 +547,63 @@ class DriftFinanceRepository
     vectorClock: Value(mutation.vectorClock),
   );
 
-  static FinanceAccount accountFromRecord(AccountRecord row) => FinanceAccount(
+  Future<Map<String, (String?, String?)>> _readCardMetaMap() async {
+    final rows = await database.select(database.preferenceRecords).get();
+    final result = <String, (String?, String?)>{};
+    for (final row in rows.where((item) => item.key.startsWith(cardMetaPrefix))) {
+      try {
+        final decoded = jsonDecode(row.valueJson);
+        if (decoded is! Map) continue;
+        final id = row.key.substring(cardMetaPrefix.length);
+        result[id] = (
+          decoded['brand'] as String?,
+          decoded['last4'] as String?,
+        );
+      } catch (_) {}
+    }
+    return result;
+  }
+
+  Future<void> _saveCardMeta(FinanceAccount item, String deviceId) async {
+    final key = '$cardMetaPrefix${item.id}';
+    final current = await (database.select(
+      database.preferenceRecords,
+    )..where((row) => row.key.equals(key))).getSingleOrNull();
+    final hasMeta =
+        item.isCard &&
+        (item.cardBrand != null || item.lastFourDigits != null);
+    if (!hasMeta) {
+      if (current != null) {
+        await (database.delete(
+          database.preferenceRecords,
+        )..where((row) => row.key.equals(key))).go();
+      }
+      return;
+    }
+    final payload = jsonEncode({
+      if (item.cardBrand != null) 'brand': item.cardBrand,
+      if (item.lastFourDigits != null) 'last4': item.lastFourDigits,
+    });
+    if (current != null && current.valueJson == payload) return;
+    final mutation = await _mutationMetadata(deviceId, current?.vectorClock);
+    await database
+        .into(database.preferenceRecords)
+        .insertOnConflictUpdate(
+          PreferenceRecordsCompanion.insert(
+            key: key,
+            valueJson: payload,
+            updatedAt: mutation.updatedAt,
+            originDeviceId: deviceId,
+            vectorClock: Value(mutation.vectorClock),
+          ),
+        );
+  }
+
+  static FinanceAccount accountFromRecord(
+    AccountRecord row, {
+    String? cardBrand,
+    String? lastFourDigits,
+  }) => FinanceAccount(
     id: row.id,
     name: row.name,
     kind: row.kind,
@@ -546,6 +612,8 @@ class DriftFinanceRepository
     closingDay: row.closingDay,
     dueDay: row.dueDay,
     archived: row.archived,
+    cardBrand: cardBrand,
+    lastFourDigits: lastFourDigits,
   );
 
   static FinanceTransaction transactionFromRecord(TransactionRecord row) =>

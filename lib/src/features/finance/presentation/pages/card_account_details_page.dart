@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/app_theme.dart';
 import '../../../../core/presentation/widgets/design_system.dart';
+import '../../../../core/presentation/widgets/saldo_mark.dart';
 import '../../application/finance_controller.dart';
 import '../../domain/models.dart';
 import '../widgets/finance_widgets.dart';
@@ -222,89 +223,126 @@ class _CardHeroBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
     final usedRatio = account.limit > 0
         ? ((account.limit - availableLimit) / account.limit).clamp(0.0, 1.0)
         : 0.0;
     final statusColor = _statusColor(context, summary.status);
+    final brandLabel = account.cardBrandDisplay.isNotEmpty
+        ? account.cardBrandDisplay
+        : 'Cartão de crédito';
+    final maskedDigits = account.lastFourDigits != null
+        ? ' · •••• ${account.lastFourDigits!}'
+        : '';
+
     return Card(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
         side: BorderSide(color: colors.primary.withValues(alpha: .42)),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: colors.primaryContainer,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    Icons.credit_card_rounded,
-                    color: colors.primary,
-                    size: 19,
-                  ),
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: dark
+                      ? const [Color(0xff132E24), Color(0xff23523E)]
+                      : const [
+                          SaldoBrandColors.forestDeep,
+                          SaldoBrandColors.moss,
+                        ],
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '$brandLabel$maskedDigits',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: SaldoBrandColors.beige50.withValues(
+                              alpha: .9,
+                            ),
+                            fontFeatures: SaldoTextStyles.tabularFeatures,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      StatusPill(
+                        cardInvoiceStatusLabel(summary.status),
+                        SaldoBrandColors.white,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
                     'Restante da fatura',
                     style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: colors.onSurfaceVariant,
+                      fontSize: 13,
+                      color: SaldoBrandColors.beige50.withValues(alpha: .82),
                     ),
                   ),
-                ),
-                StatusPill(cardInvoiceStatusLabel(summary.status), statusColor),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              money(summary.remaining),
-              style: SaldoTextStyles.money(context, fontSize: 26),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '${money(availableLimit)} de limite disponível',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: statusColor,
-                fontFeatures: SaldoTextStyles.tabularFeatures,
+                  const SizedBox(height: 2),
+                  Text(
+                    money(summary.remaining),
+                    style: SaldoTextStyles.money(
+                      context,
+                      fontSize: 28,
+                      color: SaldoBrandColors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${money(availableLimit)} de limite disponível',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: SaldoBrandColors.sageBorder,
+                      fontFeatures: SaldoTextStyles.tabularFeatures,
+                    ),
+                  ),
+                ],
               ),
             ),
             if (account.limit > 0) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               ClipRRect(
                 borderRadius: BorderRadius.circular(99),
                 child: LinearProgressIndicator(
                   value: usedRatio,
-                  minHeight: 6,
+                  minHeight: 8,
                   backgroundColor: colors.surfaceContainerHighest,
                   color: usedRatio > .85
                       ? FinanceColors.of(context).expense
-                      : colors.primary,
+                      : statusColor,
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
                     '${(usedRatio * 100).round()}% do limite usado',
-                    style: SaldoTextStyles.monoMeta(context, fontSize: 10.5),
+                    style: SaldoTextStyles.monoMeta(context, fontSize: 12.5),
                   ),
                   Text(
                     'Limite ${money(account.limit)}',
-                    style: SaldoTextStyles.monoMeta(context, fontSize: 10.5),
+                    style: SaldoTextStyles.monoMeta(context, fontSize: 12.5),
                   ),
                 ],
               ),

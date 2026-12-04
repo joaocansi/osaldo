@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/app_theme.dart';
 import '../../../../core/presentation/widgets/design_system.dart';
+import '../../../../core/presentation/widgets/saldo_mark.dart';
 import '../../domain/models.dart';
 import '../widgets/account_editor.dart';
 import '../widgets/finance_widgets.dart';
@@ -16,6 +17,7 @@ class AccountsPage extends StatelessWidget {
     required this.onAdd,
     required this.onDelete,
     required this.onOpen,
+    this.onEdit,
   });
 
   final List<FinanceAccount> accounts;
@@ -23,6 +25,17 @@ class AccountsPage extends StatelessWidget {
   final CardInvoiceSummary Function(FinanceAccount, DateTime) invoiceSummaryFor;
   final double Function(FinanceAccount) availableFor;
   final ValueChanged<FinanceAccount> onAdd, onDelete, onOpen;
+  final ValueChanged<FinanceAccount>? onEdit;
+
+  Future<void> _editAccount(
+    BuildContext context,
+    FinanceAccount account,
+  ) async {
+    final handler = onEdit;
+    if (handler == null) return;
+    final updated = await showAccountEditor(context, editing: account);
+    if (updated != null) handler(updated);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -46,10 +59,10 @@ class AccountsPage extends StatelessWidget {
       padding: EdgeInsets.zero,
       children: [
         ResponsivePageBody(
-          maxWidth: 1200,
+          maxWidth: 1240,
           child: LayoutBuilder(
             builder: (context, box) {
-              final twoCols = box.maxWidth >= 760;
+              final twoCols = box.maxWidth >= 780;
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -65,12 +78,12 @@ class AccountsPage extends StatelessWidget {
                       const SizedBox(width: 12),
                       FilledButton.icon(
                         onPressed: () => accountDialog(context, onAdd),
-                        icon: const Icon(Icons.add_rounded, size: 18),
+                        icon: const Icon(Icons.add_rounded, size: 19),
                         label: const Text('Nova'),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 20),
                   if (accounts.isEmpty)
                     _AccountsEmptyState(
                       onCreate: () => accountDialog(context, onAdd),
@@ -80,33 +93,59 @@ class AccountsPage extends StatelessWidget {
                       totalBalance: totalBalance,
                       totalOpenInvoices: totalOpenInvoices,
                       totalAvailableLimit: totalAvailableLimit,
-                      hasCards: cards.isNotEmpty,
+                      cashCount: cashAccounts.length,
+                      cardCount: cards.length,
                     ),
-                    const SizedBox(height: 14),
-                    if (twoCols)
-                      _AccountTwoColumnGrid(
-                        accounts: accounts,
-                        nowMonth: nowMonth,
-                        balanceFor: balanceFor,
-                        invoiceSummaryFor: invoiceSummaryFor,
-                        availableFor: availableFor,
-                        onOpen: onOpen,
-                        onDelete: onDelete,
-                      )
-                    else
-                      for (final account in accounts)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: _AccountCard(
-                            account: account,
-                            nowMonth: nowMonth,
-                            balanceFor: balanceFor,
-                            invoiceSummaryFor: invoiceSummaryFor,
-                            availableFor: availableFor,
-                            onOpen: onOpen,
-                            onDelete: onDelete,
-                          ),
-                        ),
+                    if (cards.isNotEmpty) ...[
+                      const SizedBox(height: 24),
+                      _SectionHeader(
+                        icon: Icons.credit_card_rounded,
+                        title: 'Cartões de crédito',
+                        count: cards.length,
+                      ),
+                      const SizedBox(height: 12),
+                      _ResponsiveTwoColumnSection(
+                        twoCols: twoCols,
+                        children: [
+                          for (final card in cards)
+                            _CreditCardView(
+                              account: card,
+                              nowMonth: nowMonth,
+                              invoiceSummary: invoiceSummaryFor(card, nowMonth),
+                              available: availableFor(card),
+                              onOpen: () => onOpen(card),
+                              onEdit: onEdit == null
+                                  ? null
+                                  : () => _editAccount(context, card),
+                              onDelete: () => onDelete(card),
+                            ),
+                        ],
+                      ),
+                    ],
+                    if (cashAccounts.isNotEmpty) ...[
+                      const SizedBox(height: 24),
+                      _SectionHeader(
+                        icon: Icons.account_balance_rounded,
+                        title: 'Contas e carteiras',
+                        count: cashAccounts.length,
+                      ),
+                      const SizedBox(height: 12),
+                      _ResponsiveTwoColumnSection(
+                        twoCols: twoCols,
+                        children: [
+                          for (final account in cashAccounts)
+                            _CashAccountCard(
+                              account: account,
+                              balance: balanceFor(account),
+                              onOpen: () => onOpen(account),
+                              onEdit: onEdit == null
+                                  ? null
+                                  : () => _editAccount(context, account),
+                              onDelete: () => onDelete(account),
+                            ),
+                        ],
+                      ),
+                    ],
                   ],
                 ],
               );
@@ -118,45 +157,153 @@ class AccountsPage extends StatelessWidget {
   }
 }
 
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({
+    required this.icon,
+    required this.title,
+    required this.count,
+  });
+
+  final IconData icon;
+  final String title;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        Icon(icon, size: 19, color: colors.primary),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 17.5,
+              fontWeight: FontWeight.w700,
+              color: colors.onSurface,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+          decoration: BoxDecoration(
+            color: colors.primaryContainer,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Text(
+            '$count',
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: colors.onPrimaryContainer,
+              fontFeatures: SaldoTextStyles.tabularFeatures,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ResponsiveTwoColumnSection extends StatelessWidget {
+  const _ResponsiveTwoColumnSection({
+    required this.twoCols,
+    required this.children,
+  });
+
+  final bool twoCols;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!twoCols) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) const SizedBox(height: 16),
+            children[i],
+          ],
+        ],
+      );
+    }
+
+    final rows = <Widget>[];
+    for (var i = 0; i < children.length; i += 2) {
+      rows.add(
+        Padding(
+          padding: EdgeInsets.only(bottom: i + 2 < children.length ? 16 : 0),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: children[i]),
+              const SizedBox(width: 16),
+              Expanded(
+                child: i + 1 < children.length
+                    ? children[i + 1]
+                    : const SizedBox.shrink(),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return Column(children: rows);
+  }
+}
+
 class _AccountsOverviewStrip extends StatelessWidget {
   const _AccountsOverviewStrip({
     required this.totalBalance,
     required this.totalOpenInvoices,
     required this.totalAvailableLimit,
-    required this.hasCards,
+    required this.cashCount,
+    required this.cardCount,
   });
 
   final double totalBalance, totalOpenInvoices, totalAvailableLimit;
-  final bool hasCards;
+  final int cashCount, cardCount;
 
   @override
   Widget build(BuildContext context) {
     final financeColors = FinanceColors.of(context);
-    return SurfacePanel(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      radius: 14,
-      child: Wrap(
-        spacing: 22,
-        runSpacing: 10,
-        children: [
-          _StripMetric(
-            label: 'SALDO EM CONTAS',
-            value: money(totalBalance),
-            color: financeColors.income,
-          ),
-          if (hasCards) ...[
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
+        child: Wrap(
+          spacing: 32,
+          runSpacing: 14,
+          children: [
             _StripMetric(
-              label: 'FATURAS EM ABERTO',
-              value: money(totalOpenInvoices),
-              color: financeColors.expense,
+              label:
+                  'SALDO EM CONTAS ($cashCount ${cashCount == 1 ? 'conta' : 'contas'})',
+              value: money(totalBalance),
+              color: totalBalance < 0
+                  ? financeColors.expense
+                  : financeColors.income,
             ),
-            _StripMetric(
-              label: 'LIMITE DISPONÍVEL',
-              value: money(totalAvailableLimit),
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
+            if (cardCount > 0) ...[
+              _StripMetric(
+                label:
+                    'FATURAS EM ABERTO ($cardCount ${cardCount == 1 ? 'cartão' : 'cartões'})',
+                value: money(totalOpenInvoices),
+                color: totalOpenInvoices > 0
+                    ? financeColors.expense
+                    : colors.onSurface,
+              ),
+              _StripMetric(
+                label: 'LIMITE DISPONÍVEL',
+                value: money(totalAvailableLimit),
+                color: colors.onSurface,
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -176,176 +323,610 @@ class _StripMetric extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(label, style: SaldoTextStyles.monoMeta(context, fontSize: 10)),
-      const SizedBox(height: 2),
+      Text(label, style: SaldoTextStyles.monoMeta(context, fontSize: 12)),
+      const SizedBox(height: 4),
       Text(
         value,
-        style: SaldoTextStyles.money(context, fontSize: 15.5, color: color),
+        style: SaldoTextStyles.money(
+          context,
+          fontSize: 22,
+          fontWeight: FontWeight.w700,
+          color: color,
+        ),
       ),
     ],
   );
 }
 
-class _AccountTwoColumnGrid extends StatelessWidget {
-  const _AccountTwoColumnGrid({
-    required this.accounts,
-    required this.nowMonth,
-    required this.balanceFor,
-    required this.invoiceSummaryFor,
-    required this.availableFor,
-    required this.onOpen,
-    required this.onDelete,
-  });
-
-  final List<FinanceAccount> accounts;
-  final DateTime nowMonth;
-  final double Function(FinanceAccount) balanceFor;
-  final CardInvoiceSummary Function(FinanceAccount, DateTime) invoiceSummaryFor;
-  final double Function(FinanceAccount) availableFor;
-  final ValueChanged<FinanceAccount> onOpen, onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    final rows = <Widget>[];
-    for (var i = 0; i < accounts.length; i += 2) {
-      rows.add(
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: _AccountCard(
-                  account: accounts[i],
-                  nowMonth: nowMonth,
-                  balanceFor: balanceFor,
-                  invoiceSummaryFor: invoiceSummaryFor,
-                  availableFor: availableFor,
-                  onOpen: onOpen,
-                  onDelete: onDelete,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: i + 1 < accounts.length
-                    ? _AccountCard(
-                        account: accounts[i + 1],
-                        nowMonth: nowMonth,
-                        balanceFor: balanceFor,
-                        invoiceSummaryFor: invoiceSummaryFor,
-                        availableFor: availableFor,
-                        onOpen: onOpen,
-                        onDelete: onDelete,
-                      )
-                    : const SizedBox.shrink(),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-    return Column(children: rows);
-  }
-}
-
-class _AccountCard extends StatelessWidget {
-  const _AccountCard({
+class _CreditCardView extends StatelessWidget {
+  const _CreditCardView({
     required this.account,
     required this.nowMonth,
-    required this.balanceFor,
-    required this.invoiceSummaryFor,
-    required this.availableFor,
+    required this.invoiceSummary,
+    required this.available,
     required this.onOpen,
     required this.onDelete,
+    this.onEdit,
   });
 
   final FinanceAccount account;
   final DateTime nowMonth;
-  final double Function(FinanceAccount) balanceFor;
-  final CardInvoiceSummary Function(FinanceAccount, DateTime) invoiceSummaryFor;
-  final double Function(FinanceAccount) availableFor;
-  final ValueChanged<FinanceAccount> onOpen, onDelete;
+  final CardInvoiceSummary invoiceSummary;
+  final double available;
+  final VoidCallback onOpen;
+  final VoidCallback? onEdit;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
     final financeColors = FinanceColors.of(context);
-    final currentInvoice = account.isCard
-        ? invoiceSummaryFor(account, nowMonth)
-        : null;
-    final available = account.isCard ? availableFor(account) : 0.0;
-    final usedRatio = account.isCard && account.limit > 0
+    final usedRatio = account.limit > 0
         ? ((account.limit - available) / account.limit).clamp(0.0, 1.0)
         : 0.0;
+    final usagePercent = (usedRatio * 100).round();
+    final brandLabel = account.cardBrandDisplay.isNotEmpty
+        ? account.cardBrandDisplay
+        : 'Crédito';
+    final maskedDigits = account.lastFourDigits != null
+        ? ' •••• ${account.lastFourDigits!}'
+        : '';
 
     return Card(
       child: InkWell(
-        onTap: () => onOpen(account),
-        onLongPress: () => onDelete(account),
-        borderRadius: BorderRadius.circular(18),
+        onTap: onOpen,
+        onLongPress: onDelete,
+        borderRadius: BorderRadius.circular(16),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final identity = _AccountIdentity(
-                    account: account,
-                    available: available,
-                    showChevron: constraints.maxWidth < 430,
-                    onDelete: () => onDelete(account),
-                  );
-                  final value = _AccountValue(
-                    value: account.isCard
-                        ? currentInvoice!.remaining
-                        : balanceFor(account),
-                    label: account.isCard
-                        ? currentInvoice!.paidCents > 0
-                              ? 'pago ${money(currentInvoice.paid)} de ${money(currentInvoice.total)}'
-                              : 'restante da fatura atual'
-                        : 'saldo',
-                    isExpense: account.isCard && currentInvoice!.remaining > 0,
-                  );
-                  if (constraints.maxWidth < 430) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        identity,
-                        const SizedBox(height: 10),
-                        Align(alignment: Alignment.centerRight, child: value),
-                      ],
-                    );
-                  }
-                  return Row(
-                    children: [
-                      Expanded(child: identity),
-                      const SizedBox(width: 12),
-                      value,
-                      const SizedBox(width: 4),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        size: 18,
-                        color: colors.onSurfaceVariant,
+              // Physical credit card visual banner (inspired by O Saldo Web)
+              Container(
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: dark
+                        ? const [
+                            Color(0xff132E24),
+                            Color(0xff1E4D3A),
+                            Color(0xff29614B),
+                          ]
+                        : const [
+                            SaldoBrandColors.forestDeep,
+                            SaldoBrandColors.forest,
+                            SaldoBrandColors.moss,
+                          ],
+                  ),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: .12),
+                  ),
+                ),
+                child: Stack(
+                  children: [
+                    Positioned(
+                      right: -28,
+                      top: -32,
+                      child: Container(
+                        width: 132,
+                        height: 132,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white.withValues(alpha: .06),
+                        ),
                       ),
-                    ],
-                  );
-                },
+                    ),
+                    Positioned(
+                      right: 28,
+                      bottom: -44,
+                      child: Container(
+                        width: 110,
+                        height: 110,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white.withValues(alpha: .04),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 34,
+                                height: 24,
+                                decoration: BoxDecoration(
+                                  color: const Color(
+                                    0xffE6D5A9,
+                                  ).withValues(alpha: .9),
+                                  borderRadius: BorderRadius.circular(5),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: .35),
+                                    width: .8,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Icon(
+                                Icons.wifi_rounded,
+                                size: 17,
+                                color: Colors.white.withValues(alpha: .68),
+                              ),
+                              const Spacer(),
+                              Flexible(
+                                child: Text(
+                                  '$brandLabel$maskedDigits',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: SaldoBrandColors.white.withValues(
+                                      alpha: .94,
+                                    ),
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: .4,
+                                    fontFeatures:
+                                        SaldoTextStyles.tabularFeatures,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 18),
+                          Text(
+                            account.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: SaldoBrandColors.white,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -.2,
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                          LayoutBuilder(
+                            builder: (context, inner) {
+                              final invoiceBlock = Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    invoiceSummary.paidCents > 0
+                                        ? 'Restante da fatura'
+                                        : 'Fatura atual',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: SaldoBrandColors.beige50
+                                          .withValues(alpha: .82),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                      money(invoiceSummary.remaining),
+                                      style: SaldoTextStyles.money(
+                                        context,
+                                        fontSize: 26,
+                                        fontWeight: FontWeight.w700,
+                                        color: SaldoBrandColors.white,
+                                      ),
+                                    ),
+                                  ),
+                                  if (invoiceSummary.paidCents > 0)
+                                    Text(
+                                      'pago ${money(invoiceSummary.paid)} de ${money(invoiceSummary.total)}',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: SaldoBrandColors.sageBorder,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                ],
+                              );
+                              final limitBlock = Column(
+                                crossAxisAlignment: inner.maxWidth < 290
+                                    ? CrossAxisAlignment.start
+                                    : CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    'Limite disponível',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: SaldoBrandColors.beige50
+                                          .withValues(alpha: .82),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: inner.maxWidth < 290
+                                        ? Alignment.centerLeft
+                                        : Alignment.centerRight,
+                                    child: Text(
+                                      money(available),
+                                      style: SaldoTextStyles.money(
+                                        context,
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w700,
+                                        color: SaldoBrandColors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              );
+                              if (inner.maxWidth < 290) {
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    invoiceBlock,
+                                    const SizedBox(height: 12),
+                                    limitBlock,
+                                  ],
+                                );
+                              }
+                              return Row(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Expanded(child: invoiceBlock),
+                                  const SizedBox(width: 12),
+                                  limitBlock,
+                                ],
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              if (account.isCard && account.limit > 0) ...[
-                const SizedBox(height: 12),
+              if (account.limit > 0) ...[
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 4,
+                  alignment: WrapAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Uso do limite ($usagePercent%)',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: colors.onSurfaceVariant,
+                        fontFeatures: SaldoTextStyles.tabularFeatures,
+                      ),
+                    ),
+                    Text(
+                      'Limite total: ${money(account.limit)}',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: colors.onSurfaceVariant,
+                        fontFeatures: SaldoTextStyles.tabularFeatures,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(99),
                   child: LinearProgressIndicator(
                     value: usedRatio,
-                    minHeight: 5,
-                    backgroundColor: colors.surfaceContainerHighest,
+                    minHeight: 10,
+                    backgroundColor: dark
+                        ? Colors.white.withValues(alpha: .08)
+                        : SaldoBrandColors.beige200,
                     color: usedRatio > .85
                         ? financeColors.expense
                         : colors.primary,
                   ),
                 ),
               ],
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 14,
+                runSpacing: 6,
+                alignment: WrapAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Fecha todo dia ${account.closingDay}',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                  Text(
+                    'Vence todo dia ${account.dueDay}',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Divider(height: 1, color: saldoHairlineBorder(context)),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: onOpen,
+                        icon: const Icon(Icons.receipt_long_rounded, size: 18),
+                        label: const Text(
+                          'Ver fatura',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (onEdit != null)
+                    IconButton(
+                      tooltip: 'Editar ${account.name}',
+                      onPressed: onEdit,
+                      icon: Icon(
+                        Icons.edit_outlined,
+                        size: 20,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  PopupMenuButton<String>(
+                    tooltip: 'Ações de ${account.name}',
+                    position: PopupMenuPosition.under,
+                    onSelected: (action) {
+                      if (action == 'edit') onEdit?.call();
+                      if (action == 'delete') onDelete();
+                    },
+                    itemBuilder: (context) => [
+                      if (onEdit != null)
+                        const PopupMenuItem(
+                          value: 'edit',
+                          child: Row(
+                            children: [
+                              Icon(Icons.edit_outlined, size: 19),
+                              SizedBox(width: 10),
+                              Text('Editar cartão'),
+                            ],
+                          ),
+                        ),
+                      PopupMenuItem(
+                        value: 'delete',
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.delete_outline_rounded,
+                              color: colors.error,
+                              size: 19,
+                            ),
+                            const SizedBox(width: 10),
+                            const Text('Excluir cartão'),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CashAccountCard extends StatelessWidget {
+  const _CashAccountCard({
+    required this.account,
+    required this.balance,
+    required this.onOpen,
+    required this.onDelete,
+    this.onEdit,
+  });
+
+  final FinanceAccount account;
+  final double balance;
+  final VoidCallback onOpen;
+  final VoidCallback? onEdit;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    final financeColors = FinanceColors.of(context);
+    final isCash = account.kind == 'cash';
+
+    return Card(
+      child: InkWell(
+        onTap: onOpen,
+        onLongPress: onDelete,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: colors.primaryContainer,
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    child: Icon(
+                      isCash
+                          ? Icons.account_balance_wallet_rounded
+                          : Icons.account_balance_rounded,
+                      color: colors.primary,
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: dark
+                                ? SaldoBrandColors.darkSurfaceHigh
+                                : SaldoBrandColors.beige100,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: saldoHairlineBorder(context),
+                            ),
+                          ),
+                          child: Text(
+                            isCash ? 'Carteira' : 'Conta de saldo',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          account.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w700,
+                            color: dark
+                                ? SaldoBrandColors.beige50
+                                : SaldoBrandColors.forestDeep,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  PopupMenuButton<String>(
+                    tooltip: 'Ações de ${account.name}',
+                    position: PopupMenuPosition.under,
+                    onSelected: (action) {
+                      if (action == 'edit') onEdit?.call();
+                      if (action == 'delete') onDelete();
+                    },
+                    itemBuilder: (context) => [
+                      if (onEdit != null)
+                        const PopupMenuItem(
+                          value: 'edit',
+                          child: Row(
+                            children: [
+                              Icon(Icons.edit_outlined, size: 19),
+                              SizedBox(width: 10),
+                              Text('Editar conta'),
+                            ],
+                          ),
+                        ),
+                      PopupMenuItem(
+                        value: 'delete',
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.delete_outline_rounded,
+                              color: colors.error,
+                              size: 19,
+                            ),
+                            const SizedBox(width: 10),
+                            const Text('Excluir conta'),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 15,
+                ),
+                decoration: BoxDecoration(
+                  color: dark
+                      ? SaldoBrandColors.darkSurfaceHigh
+                      : SaldoBrandColors.beige50,
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(color: saldoHairlineBorder(context)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Saldo atual',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        money(balance),
+                        style: SaldoTextStyles.money(
+                          context,
+                          fontSize: 26,
+                          fontWeight: FontWeight.w700,
+                          color: balance < 0
+                              ? financeColors.expense
+                              : (dark
+                                    ? SaldoBrandColors.beige50
+                                    : SaldoBrandColors.forestDeep),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(
+                    child: TextButton.icon(
+                      onPressed: onOpen,
+                      icon: const Icon(Icons.list_alt_rounded, size: 18),
+                      label: const Text(
+                        'Ver movimentações',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 20,
+                    color: colors.onSurfaceVariant,
+                  ),
+                ],
+              ),
             ],
           ),
         ),
@@ -364,19 +945,19 @@ class _AccountsEmptyState extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
         child: Column(
           children: [
             Container(
-              width: 60,
-              height: 60,
+              width: 64,
+              height: 64,
               decoration: BoxDecoration(
                 color: colors.primaryContainer,
                 borderRadius: BorderRadius.circular(18),
               ),
               child: Icon(
                 Icons.account_balance_wallet_rounded,
-                size: 28,
+                size: 30,
                 color: colors.onPrimaryContainer,
               ),
             ),
@@ -404,147 +985,6 @@ class _AccountsEmptyState extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _AccountIdentity extends StatelessWidget {
-  const _AccountIdentity({
-    required this.account,
-    required this.available,
-    required this.showChevron,
-    required this.onDelete,
-  });
-
-  final FinanceAccount account;
-  final double available;
-  final bool showChevron;
-  final VoidCallback onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final financeColors = FinanceColors.of(context);
-    final badgeColor = account.isCard
-        ? colors.primary
-        : financeColors.income;
-    return Row(
-      children: [
-        Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: badgeColor.withValues(alpha: .16),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(
-            account.isCard
-                ? Icons.credit_card_rounded
-                : Icons.account_balance_rounded,
-            color: badgeColor,
-            size: 20,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                account.name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              Text(
-                account.isCard
-                    ? 'Fecha dia ${account.closingDay} · vence dia ${account.dueDay}'
-                    : 'Conta de saldo',
-                style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
-              ),
-              if (account.isCard)
-                Text(
-                  '${money(available)} de limite disponível',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    color: financeColors.installment,
-                    fontWeight: FontWeight.w600,
-                    fontFeatures: SaldoTextStyles.tabularFeatures,
-                  ),
-                ),
-            ],
-          ),
-        ),
-        PopupMenuButton<String>(
-          tooltip: 'Ações de ${account.name}',
-          position: PopupMenuPosition.under,
-          onSelected: (action) {
-            if (action == 'delete') onDelete();
-          },
-          itemBuilder: (context) => [
-            PopupMenuItem(
-              value: 'delete',
-              child: Row(
-                children: [
-                  Icon(Icons.delete_outline_rounded, color: colors.error),
-                  const SizedBox(width: 10),
-                  Text(account.isCard ? 'Excluir cartão' : 'Excluir conta'),
-                ],
-              ),
-            ),
-          ],
-        ),
-        if (showChevron) ...[
-          const SizedBox(width: 4),
-          Icon(
-            Icons.chevron_right_rounded,
-            size: 18,
-            color: colors.onSurfaceVariant,
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _AccountValue extends StatelessWidget {
-  const _AccountValue({
-    required this.value,
-    required this.label,
-    this.isExpense = false,
-  });
-
-  final double value;
-  final String label;
-  final bool isExpense;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final financeColors = FinanceColors.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Text(
-          money(value),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: SaldoTextStyles.money(
-            context,
-            fontSize: 16,
-            color: isExpense ? financeColors.expense : colors.onSurface,
-          ),
-        ),
-        Text(
-          label,
-          style: TextStyle(fontSize: 10.5, color: colors.onSurfaceVariant),
-        ),
-      ],
     );
   }
 }
@@ -619,7 +1059,7 @@ class _AccountDetailsPageState extends State<AccountDetailsPage> {
         children: [
           ResponsivePageBody(
             maxWidth: 1000,
-            padding: const EdgeInsets.fromLTRB(18, 10, 18, 40),
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 40),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -627,7 +1067,7 @@ class _AccountDetailsPageState extends State<AccountDetailsPage> {
                   month: month,
                   onChanged: (value) => setState(() => month = value),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 SummaryCard(
                   label: widget.account.isCard
                       ? 'Fatura do mês'
@@ -647,7 +1087,7 @@ class _AccountDetailsPageState extends State<AccountDetailsPage> {
                   highlighted: true,
                 ),
                 if (widget.account.isCard) ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   ProjectionCard(
                     transactions: widget.transactions
                         .where((item) => item.accountId == widget.account.id)
@@ -655,15 +1095,15 @@ class _AccountDetailsPageState extends State<AccountDetailsPage> {
                     month: month,
                   ),
                 ],
-                const SizedBox(height: 16),
+                const SizedBox(height: 18),
                 Text(
                   widget.account.isCard ? 'Itens da fatura' : 'Movimentações',
                   style: const TextStyle(
-                    fontSize: 16,
+                    fontSize: 17.5,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(12),
