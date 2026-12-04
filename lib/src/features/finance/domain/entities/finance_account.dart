@@ -10,9 +10,11 @@ class FinanceAccount {
     this.archived = false,
     String? cardBrand,
     String? lastFourDigits,
+    String? cardStyle,
   }) : kind = canonicalAccountKind(kind),
        cardBrand = canonicalCardBrand(cardBrand),
-       lastFourDigits = sanitizeLastFourDigits(lastFourDigits);
+       lastFourDigits = sanitizeLastFourDigits(lastFourDigits),
+       cardStyle = sanitizeCardStyle(cardStyle);
 
   factory FinanceAccount.fromJson(Map<String, dynamic> json) {
     final rawKind = json['kind'] as String? ?? 'account';
@@ -32,6 +34,7 @@ class FinanceAccount {
       archived: json['archived'] as bool? ?? false,
       cardBrand: json['cardBrand'] as String?,
       lastFourDigits: json['lastFourDigits'] as String?,
+      cardStyle: json['cardStyle'] as String?,
     );
   }
 
@@ -41,6 +44,7 @@ class FinanceAccount {
   final bool archived;
   final String? cardBrand;
   final String? lastFourDigits;
+  final String? cardStyle;
   bool get isCard => kind == 'card';
 
   String get cardBrandDisplay => cardBrandLabel(cardBrand);
@@ -56,8 +60,10 @@ class FinanceAccount {
     bool? archived,
     String? cardBrand,
     String? lastFourDigits,
+    String? cardStyle,
     bool clearCardBrand = false,
     bool clearLastFourDigits = false,
+    bool clearCardStyle = false,
   }) => FinanceAccount(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -71,6 +77,7 @@ class FinanceAccount {
     lastFourDigits: clearLastFourDigits
         ? null
         : (lastFourDigits ?? this.lastFourDigits),
+    cardStyle: clearCardStyle ? null : (cardStyle ?? this.cardStyle),
   );
 
   Map<String, dynamic> toJson() => {
@@ -84,6 +91,7 @@ class FinanceAccount {
     'archived': archived,
     if (cardBrand != null) 'cardBrand': cardBrand,
     if (lastFourDigits != null) 'lastFourDigits': lastFourDigits,
+    if (cardStyle != null) 'cardStyle': cardStyle,
   };
 }
 
@@ -119,6 +127,13 @@ String? sanitizeLastFourDigits(String? value) {
   final digits = value.replaceAll(RegExp(r'\D'), '');
   if (digits.isEmpty) return null;
   return digits.length > 4 ? digits.substring(digits.length - 4) : digits;
+}
+
+String? sanitizeCardStyle(String? value) {
+  if (value == null) return null;
+  final normalized = value.trim().toLowerCase();
+  if (normalized.isEmpty || normalized == 'auto') return null;
+  return normalized;
 }
 
 String canonicalAccountKind(String value) {

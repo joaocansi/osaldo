@@ -5,9 +5,9 @@ import 'package:uuid/uuid.dart';
 import '../../../../core/presentation/widgets/app_select_field.dart';
 import '../../../../core/presentation/widgets/design_system.dart';
 import '../../../../core/presentation/widgets/saldo_inputs.dart';
-import '../../../../core/presentation/widgets/saldo_mark.dart';
 import '../../application/account_draft.dart';
 import '../../domain/entities/finance_account.dart';
+import 'card_visual_themes.dart';
 
 Future<FinanceAccount?> showAccountEditor(
   BuildContext context, {
@@ -36,6 +36,7 @@ class _AccountEditorState extends State<AccountEditor> {
   late final TextEditingController _lastFour;
   late String _kind;
   late String _cardBrand;
+  String? _cardStyle;
   bool _submitted = false;
 
   @override
@@ -45,6 +46,7 @@ class _AccountEditorState extends State<AccountEditor> {
     final draft = widget.initialDraft;
     _kind = editing?.kind ?? draft?.kind ?? 'account';
     _cardBrand = editing?.cardBrand ?? 'mastercard';
+    _cardStyle = editing?.cardStyle;
     _name = TextEditingController(text: editing?.name ?? draft?.name ?? '');
     _value = TextEditingController(
       text: editing != null
@@ -108,6 +110,7 @@ class _AccountEditorState extends State<AccountEditor> {
         archived: widget.editing?.archived ?? false,
         cardBrand: _kind == 'card' ? _cardBrand : null,
         lastFourDigits: _kind == 'card' ? digits : null,
+        cardStyle: _kind == 'card' ? _cardStyle : null,
       ),
     );
   }
@@ -137,6 +140,11 @@ class _AccountEditorState extends State<AccountEditor> {
   @override
   Widget build(BuildContext context) {
     final isCard = _kind == 'card';
+    final resolvedTheme = resolveCardVisualTheme(
+      name: _name.text,
+      cardStyle: _cardStyle,
+    );
+
     return AlertDialog(
       title: Row(
         children: [
@@ -158,7 +166,7 @@ class _AccountEditorState extends State<AccountEditor> {
         ],
       ),
       content: SizedBox(
-        width: 460,
+        width: 470,
         child: SingleChildScrollView(
           child: Form(
             key: _formKey,
@@ -176,6 +184,7 @@ class _AccountEditorState extends State<AccountEditor> {
                         : _name.text.trim(),
                     brand: _cardBrand,
                     lastFourDigits: sanitizeLastFourDigits(_lastFour.text),
+                    theme: resolvedTheme,
                   ),
                   const SizedBox(height: 16),
                 ],
@@ -186,7 +195,7 @@ class _AccountEditorState extends State<AccountEditor> {
                     if (isCard) setState(() {});
                   },
                   hintText: isCard
-                      ? 'Ex.: Nubank Ultravioleta, Inter'
+                      ? 'Ex.: Itaú Black, Nubank, Inter'
                       : _kind == 'cash'
                       ? 'Ex.: Carteira, Dinheiro em casa'
                       : 'Ex.: Itaú, Nubank, Conta corrente',
@@ -256,6 +265,12 @@ class _AccountEditorState extends State<AccountEditor> {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 14),
+                  _CardStylePicker(
+                    selectedStyle: _cardStyle,
+                    resolvedTheme: resolvedTheme,
+                    onChanged: (style) => setState(() => _cardStyle = style),
+                  ),
                 ],
                 const SizedBox(height: 14),
                 SaldoTextFormField(
@@ -319,15 +334,126 @@ class _AccountEditorState extends State<AccountEditor> {
   }
 }
 
+class _CardStylePicker extends StatelessWidget {
+  const _CardStylePicker({
+    required this.selectedStyle,
+    required this.resolvedTheme,
+    required this.onChanged,
+  });
+
+  final String? selectedStyle;
+  final CardVisualTheme resolvedTheme;
+  final ValueChanged<String?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final isAuto = selectedStyle == null;
+    final activeLabel = isAuto
+        ? 'Automático (${resolvedTheme.label})'
+        : resolvedTheme.label;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(
+              'Cor do cartão',
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: colors.onSurface,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                activeLabel,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: colors.primary,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            ChoiceChip(
+              key: const ValueKey('card-style-auto'),
+              label: const Text('Automático'),
+              selected: isAuto,
+              onSelected: (_) => onChanged(null),
+              visualDensity: VisualDensity.compact,
+            ),
+            for (final theme in cardVisualThemes)
+              Tooltip(
+                message: theme.label,
+                child: InkWell(
+                  key: ValueKey('card-style-${theme.id}'),
+                  onTap: () => onChanged(theme.id),
+                  customBorder: const CircleBorder(),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    width: 28,
+                    height: 28,
+                    padding: const EdgeInsets.all(2.5),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: selectedStyle == theme.id
+                            ? colors.primary
+                            : colors.outlineVariant,
+                        width: selectedStyle == theme.id ? 2.2 : 1,
+                      ),
+                    ),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: theme.gradientColors,
+                        ),
+                      ),
+                      child: selectedStyle == theme.id
+                          ? Icon(
+                              Icons.check_rounded,
+                              size: 13,
+                              color: theme.foregroundColor,
+                            )
+                          : null,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 class _LiveCardPreview extends StatelessWidget {
   const _LiveCardPreview({
     required this.name,
     required this.brand,
+    required this.theme,
     this.lastFourDigits,
   });
 
   final String name;
   final String brand;
+  final CardVisualTheme theme;
   final String? lastFourDigits;
 
   @override
@@ -336,18 +462,22 @@ class _LiveCardPreview extends StatelessWidget {
     final masked = lastFourDigits != null && lastFourDigits!.isNotEmpty
         ? '•••• ${lastFourDigits!}'
         : '•••• ••••';
-    return Container(
+    final subtleBorder = theme.isLightSurface
+        ? Colors.black.withValues(alpha: .14)
+        : Colors.white.withValues(alpha: .16);
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [SaldoBrandColors.forestDeep, SaldoBrandColors.moss],
+          colors: theme.gradientColors,
         ),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: .14),
-        ),
+        border: Border.all(color: subtleBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -355,13 +485,13 @@ class _LiveCardPreview extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 30,
+                width: 32,
                 height: 22,
                 decoration: BoxDecoration(
-                  color: const Color(0xffE6D5A9).withValues(alpha: .88),
+                  color: theme.chipColor,
                   borderRadius: BorderRadius.circular(5),
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: .3),
+                    color: theme.foregroundColor.withValues(alpha: .28),
                     width: .8,
                   ),
                 ),
@@ -370,13 +500,38 @@ class _LiveCardPreview extends StatelessWidget {
               Icon(
                 Icons.wifi_rounded,
                 size: 16,
-                color: Colors.white.withValues(alpha: .65),
+                color: theme.foregroundColor.withValues(alpha: .65),
               ),
               const Spacer(),
+              if (theme.isBlackTier) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: .10),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: .22),
+                    ),
+                  ),
+                  child: const Text(
+                    'BLACK',
+                    style: TextStyle(
+                      color: Color(0xffDCE1EA),
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.1,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
               Text(
                 brandName,
-                style: const TextStyle(
-                  color: SaldoBrandColors.white,
+                style: TextStyle(
+                  color: theme.foregroundColor,
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
                   letterSpacing: .3,
@@ -389,9 +544,9 @@ class _LiveCardPreview extends StatelessWidget {
             name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: SaldoBrandColors.white,
-              fontSize: 17,
+            style: TextStyle(
+              color: theme.foregroundColor,
+              fontSize: 17.5,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -399,7 +554,7 @@ class _LiveCardPreview extends StatelessWidget {
           Text(
             masked,
             style: TextStyle(
-              color: SaldoBrandColors.beige50.withValues(alpha: .85),
+              color: theme.secondaryForegroundColor,
               fontSize: 13.5,
               fontWeight: FontWeight.w600,
               letterSpacing: 1.1,

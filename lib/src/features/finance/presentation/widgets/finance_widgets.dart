@@ -8,6 +8,7 @@ import '../../../../core/presentation/widgets/design_system.dart';
 import '../../../../core/presentation/widgets/saldo_mark.dart';
 import '../../domain/models.dart';
 import '../extensions/transaction_style.dart';
+import 'card_visual_themes.dart';
 
 class MonthSelector extends StatelessWidget {
   const MonthSelector({
@@ -690,9 +691,15 @@ class AccountMiniCard extends StatelessWidget {
     final usedRatio = account.isCard && account.limit > 0
         ? ((account.limit - available) / account.limit).clamp(0.0, 1.0)
         : 0.45;
+    final cardTheme = account.isCard
+        ? resolveCardVisualTheme(
+            name: account.name,
+            cardStyle: account.cardStyle,
+          )
+        : null;
 
     return SizedBox(
-      width: 184,
+      width: 188,
       child: Card(
         child: InkWell(
           onTap: onTap,
@@ -704,16 +711,31 @@ class AccountMiniCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Icon(
-                      account.isCard
-                          ? Icons.credit_card_rounded
-                          : Icons.account_balance_wallet_outlined,
-                      color: account.isCard
-                          ? colors.primary
-                          : colors.onSurfaceVariant,
-                      size: 16,
-                    ),
-                    const SizedBox(width: 6),
+                    if (cardTheme != null)
+                      Container(
+                        width: 22,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: cardTheme.gradientColors,
+                          ),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.credit_card_rounded,
+                          color: cardTheme.foregroundColor,
+                          size: 13,
+                        ),
+                      )
+                    else
+                      Icon(
+                        Icons.account_balance_wallet_outlined,
+                        color: colors.onSurfaceVariant,
+                        size: 16,
+                      ),
+                    const SizedBox(width: 7),
                     Expanded(
                       child: Text(
                         account.name,

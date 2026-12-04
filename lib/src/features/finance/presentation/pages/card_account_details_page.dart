@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/app_theme.dart';
 import '../../../../core/presentation/widgets/design_system.dart';
-import '../../../../core/presentation/widgets/saldo_mark.dart';
 import '../../application/finance_controller.dart';
 import '../../domain/models.dart';
+import '../widgets/card_visual_themes.dart';
 import '../widgets/finance_widgets.dart';
 
 typedef OpenInvoicePayment = Future<void> Function(
@@ -225,11 +225,14 @@ class _CardHeroBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final dark = theme.brightness == Brightness.dark;
     final usedRatio = account.limit > 0
         ? ((account.limit - availableLimit) / account.limit).clamp(0.0, 1.0)
         : 0.0;
     final statusColor = _statusColor(context, summary.status);
+    final cardTheme = resolveCardVisualTheme(
+      name: account.name,
+      cardStyle: account.cardStyle,
+    );
     final brandLabel = account.cardBrandDisplay.isNotEmpty
         ? account.cardBrandDisplay
         : 'Cartão de crédito';
@@ -253,12 +256,7 @@ class _CardHeroBanner extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: dark
-                      ? const [Color(0xff132E24), Color(0xff23523E)]
-                      : const [
-                          SaldoBrandColors.forestDeep,
-                          SaldoBrandColors.moss,
-                        ],
+                  colors: cardTheme.gradientColors,
                 ),
                 borderRadius: BorderRadius.circular(14),
               ),
@@ -275,9 +273,7 @@ class _CardHeroBanner extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w700,
-                            color: SaldoBrandColors.beige50.withValues(
-                              alpha: .9,
-                            ),
+                            color: cardTheme.secondaryForegroundColor,
                             fontFeatures: SaldoTextStyles.tabularFeatures,
                           ),
                         ),
@@ -285,7 +281,7 @@ class _CardHeroBanner extends StatelessWidget {
                       const SizedBox(width: 8),
                       StatusPill(
                         cardInvoiceStatusLabel(summary.status),
-                        SaldoBrandColors.white,
+                        cardTheme.foregroundColor,
                       ),
                     ],
                   ),
@@ -294,7 +290,7 @@ class _CardHeroBanner extends StatelessWidget {
                     'Restante da fatura',
                     style: TextStyle(
                       fontSize: 13,
-                      color: SaldoBrandColors.beige50.withValues(alpha: .82),
+                      color: cardTheme.secondaryForegroundColor,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -303,7 +299,7 @@ class _CardHeroBanner extends StatelessWidget {
                     style: SaldoTextStyles.money(
                       context,
                       fontSize: 28,
-                      color: SaldoBrandColors.white,
+                      color: cardTheme.foregroundColor,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -312,7 +308,7 @@ class _CardHeroBanner extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: SaldoBrandColors.sageBorder,
+                      color: cardTheme.secondaryForegroundColor,
                       fontFeatures: SaldoTextStyles.tabularFeatures,
                     ),
                   ),

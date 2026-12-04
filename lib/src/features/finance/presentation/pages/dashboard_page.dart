@@ -4,6 +4,7 @@ import '../../../../app/app_theme.dart';
 import '../../../../core/presentation/widgets/design_system.dart';
 import '../../../../core/presentation/widgets/saldo_mark.dart';
 import '../../domain/models.dart';
+import '../widgets/card_visual_themes.dart';
 import '../widgets/finance_widgets.dart';
 
 class DashboardPage extends StatelessWidget {
@@ -560,9 +561,12 @@ class _AccountsBentoCard extends StatelessWidget {
                             1.0,
                           )
                         : 0.0;
-                    final badgeColor = account.isCard
-                        ? colors.primary
-                        : colors.onSurfaceVariant;
+                    final cardTheme = account.isCard
+                        ? resolveCardVisualTheme(
+                            name: account.name,
+                            cardStyle: account.cardStyle,
+                          )
+                        : null;
                     final cardMeta = [
                       if (account.cardBrandDisplay.isNotEmpty)
                         account.cardBrandDisplay,
@@ -586,8 +590,15 @@ class _AccountsBentoCard extends StatelessWidget {
                                   width: 36,
                                   height: 36,
                                   decoration: BoxDecoration(
-                                    color: account.isCard
-                                        ? colors.primaryContainer
+                                    gradient: cardTheme != null
+                                        ? LinearGradient(
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
+                                            colors: cardTheme.gradientColors,
+                                          )
+                                        : null,
+                                    color: cardTheme != null
+                                        ? null
                                         : (dark
                                               ? Colors.white.withValues(
                                                   alpha: .07,
@@ -599,7 +610,9 @@ class _AccountsBentoCard extends StatelessWidget {
                                     account.isCard
                                         ? Icons.credit_card_rounded
                                         : Icons.account_balance_wallet_outlined,
-                                    color: badgeColor,
+                                    color: cardTheme != null
+                                        ? cardTheme.foregroundColor
+                                        : colors.onSurfaceVariant,
                                     size: 18,
                                   ),
                                 ),

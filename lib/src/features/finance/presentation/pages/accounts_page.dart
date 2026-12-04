@@ -5,6 +5,7 @@ import '../../../../core/presentation/widgets/design_system.dart';
 import '../../../../core/presentation/widgets/saldo_mark.dart';
 import '../../domain/models.dart';
 import '../widgets/account_editor.dart';
+import '../widgets/card_visual_themes.dart';
 import '../widgets/finance_widgets.dart';
 
 class AccountsPage extends StatelessWidget {
@@ -367,12 +368,22 @@ class _CreditCardView extends StatelessWidget {
         ? ((account.limit - available) / account.limit).clamp(0.0, 1.0)
         : 0.0;
     final usagePercent = (usedRatio * 100).round();
+    final cardTheme = resolveCardVisualTheme(
+      name: account.name,
+      cardStyle: account.cardStyle,
+    );
     final brandLabel = account.cardBrandDisplay.isNotEmpty
         ? account.cardBrandDisplay
         : 'Crédito';
     final maskedDigits = account.lastFourDigits != null
         ? ' •••• ${account.lastFourDigits!}'
         : '';
+    final subtleCircle = cardTheme.isLightSurface
+        ? Colors.black.withValues(alpha: .06)
+        : Colors.white.withValues(alpha: cardTheme.isBlackTier ? .07 : .09);
+    final subtleCircle2 = cardTheme.isLightSurface
+        ? Colors.black.withValues(alpha: .04)
+        : (cardTheme.accentColor ?? Colors.white).withValues(alpha: .08);
 
     return Card(
       child: InkWell(
@@ -384,28 +395,23 @@ class _CreditCardView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Physical credit card visual banner (inspired by O Saldo Web)
+              // Physical credit card visual banner with bank / Black palette
               Container(
+                key: ValueKey('credit-card-banner-${cardTheme.id}'),
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: dark
-                        ? const [
-                            Color(0xff132E24),
-                            Color(0xff1E4D3A),
-                            Color(0xff29614B),
-                          ]
-                        : const [
-                            SaldoBrandColors.forestDeep,
-                            SaldoBrandColors.forest,
-                            SaldoBrandColors.moss,
-                          ],
+                    colors: cardTheme.gradientColors,
                   ),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: .12),
+                    color: cardTheme.isLightSurface
+                        ? Colors.black.withValues(alpha: .12)
+                        : Colors.white.withValues(
+                            alpha: cardTheme.isBlackTier ? .18 : .14,
+                          ),
                   ),
                 ),
                 child: Stack(
@@ -418,7 +424,7 @@ class _CreditCardView extends StatelessWidget {
                         height: 132,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: Colors.white.withValues(alpha: .06),
+                          color: subtleCircle,
                         ),
                       ),
                     ),
@@ -430,7 +436,7 @@ class _CreditCardView extends StatelessWidget {
                         height: 110,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: Colors.white.withValues(alpha: .04),
+                          color: subtleCircle2,
                         ),
                       ),
                     ),
@@ -445,12 +451,12 @@ class _CreditCardView extends StatelessWidget {
                                 width: 34,
                                 height: 24,
                                 decoration: BoxDecoration(
-                                  color: const Color(
-                                    0xffE6D5A9,
-                                  ).withValues(alpha: .9),
+                                  color: cardTheme.chipColor,
                                   borderRadius: BorderRadius.circular(5),
                                   border: Border.all(
-                                    color: Colors.white.withValues(alpha: .35),
+                                    color: cardTheme.foregroundColor.withValues(
+                                      alpha: .32,
+                                    ),
                                     width: .8,
                                   ),
                                 ),
@@ -459,8 +465,37 @@ class _CreditCardView extends StatelessWidget {
                               Icon(
                                 Icons.wifi_rounded,
                                 size: 17,
-                                color: Colors.white.withValues(alpha: .68),
+                                color: cardTheme.foregroundColor.withValues(
+                                  alpha: .68,
+                                ),
                               ),
+                              if (cardTheme.isBlackTier) ...[
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: .10),
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(
+                                      color: Colors.white.withValues(
+                                        alpha: .22,
+                                      ),
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    'BLACK',
+                                    style: TextStyle(
+                                      color: Color(0xffDCE1EA),
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 1.1,
+                                    ),
+                                  ),
+                                ),
+                              ],
                               const Spacer(),
                               Flexible(
                                 child: Text(
@@ -468,7 +503,7 @@ class _CreditCardView extends StatelessWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    color: SaldoBrandColors.white.withValues(
+                                    color: cardTheme.foregroundColor.withValues(
                                       alpha: .94,
                                     ),
                                     fontSize: 14,
@@ -486,8 +521,8 @@ class _CreditCardView extends StatelessWidget {
                             account.name,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: SaldoBrandColors.white,
+                            style: TextStyle(
+                              color: cardTheme.foregroundColor,
                               fontSize: 20,
                               fontWeight: FontWeight.w700,
                               letterSpacing: -.2,
@@ -505,8 +540,7 @@ class _CreditCardView extends StatelessWidget {
                                         : 'Fatura atual',
                                     style: TextStyle(
                                       fontSize: 13,
-                                      color: SaldoBrandColors.beige50
-                                          .withValues(alpha: .82),
+                                      color: cardTheme.secondaryForegroundColor,
                                     ),
                                   ),
                                   const SizedBox(height: 2),
@@ -519,7 +553,7 @@ class _CreditCardView extends StatelessWidget {
                                         context,
                                         fontSize: 26,
                                         fontWeight: FontWeight.w700,
-                                        color: SaldoBrandColors.white,
+                                        color: cardTheme.foregroundColor,
                                       ),
                                     ),
                                   ),
@@ -528,7 +562,8 @@ class _CreditCardView extends StatelessWidget {
                                       'pago ${money(invoiceSummary.paid)} de ${money(invoiceSummary.total)}',
                                       style: TextStyle(
                                         fontSize: 12,
-                                        color: SaldoBrandColors.sageBorder,
+                                        color:
+                                            cardTheme.secondaryForegroundColor,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
@@ -543,8 +578,7 @@ class _CreditCardView extends StatelessWidget {
                                     'Limite disponível',
                                     style: TextStyle(
                                       fontSize: 13,
-                                      color: SaldoBrandColors.beige50
-                                          .withValues(alpha: .82),
+                                      color: cardTheme.secondaryForegroundColor,
                                     ),
                                   ),
                                   const SizedBox(height: 2),
@@ -559,7 +593,7 @@ class _CreditCardView extends StatelessWidget {
                                         context,
                                         fontSize: 18,
                                         fontWeight: FontWeight.w700,
-                                        color: SaldoBrandColors.white,
+                                        color: cardTheme.foregroundColor,
                                       ),
                                     ),
                                   ),

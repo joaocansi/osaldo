@@ -45,6 +45,7 @@ class DriftFinanceRepository
         row,
         cardBrand: meta?.$1,
         lastFourDigits: meta?.$2,
+        cardStyle: meta?.$3,
       );
     }).toList();
   }
@@ -547,9 +548,9 @@ class DriftFinanceRepository
     vectorClock: Value(mutation.vectorClock),
   );
 
-  Future<Map<String, (String?, String?)>> _readCardMetaMap() async {
+  Future<Map<String, (String?, String?, String?)>> _readCardMetaMap() async {
     final rows = await database.select(database.preferenceRecords).get();
-    final result = <String, (String?, String?)>{};
+    final result = <String, (String?, String?, String?)>{};
     for (final row in rows.where((item) => item.key.startsWith(cardMetaPrefix))) {
       try {
         final decoded = jsonDecode(row.valueJson);
@@ -558,6 +559,7 @@ class DriftFinanceRepository
         result[id] = (
           decoded['brand'] as String?,
           decoded['last4'] as String?,
+          decoded['style'] as String?,
         );
       } catch (_) {}
     }
@@ -571,7 +573,9 @@ class DriftFinanceRepository
     )..where((row) => row.key.equals(key))).getSingleOrNull();
     final hasMeta =
         item.isCard &&
-        (item.cardBrand != null || item.lastFourDigits != null);
+        (item.cardBrand != null ||
+            item.lastFourDigits != null ||
+            item.cardStyle != null);
     if (!hasMeta) {
       if (current != null) {
         await (database.delete(
@@ -583,6 +587,7 @@ class DriftFinanceRepository
     final payload = jsonEncode({
       if (item.cardBrand != null) 'brand': item.cardBrand,
       if (item.lastFourDigits != null) 'last4': item.lastFourDigits,
+      if (item.cardStyle != null) 'style': item.cardStyle,
     });
     if (current != null && current.valueJson == payload) return;
     final mutation = await _mutationMetadata(deviceId, current?.vectorClock);
@@ -603,6 +608,7 @@ class DriftFinanceRepository
     AccountRecord row, {
     String? cardBrand,
     String? lastFourDigits,
+    String? cardStyle,
   }) => FinanceAccount(
     id: row.id,
     name: row.name,
@@ -614,6 +620,7 @@ class DriftFinanceRepository
     archived: row.archived,
     cardBrand: cardBrand,
     lastFourDigits: lastFourDigits,
+    cardStyle: cardStyle,
   );
 
   static FinanceTransaction transactionFromRecord(TransactionRecord row) =>
