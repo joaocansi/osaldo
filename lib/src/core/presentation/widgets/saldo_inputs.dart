@@ -24,6 +24,75 @@ double? parseBrAmount(String raw) {
 String formatBrInputAmount(double value) =>
     value.toStringAsFixed(2).replaceAll('.', ',');
 
+/// Formats integer cents into Brazilian currency display without the currency
+/// symbol (e.g. `23` -> `0,23`, `230` -> `2,30`, `230050` -> `2.300,50`).
+String formatBrCentsInput(int cents, {bool negative = false}) {
+  final abs = cents.abs();
+  final intPart = (abs ~/ 100).toString();
+  final decPart = (abs % 100).toString().padLeft(2, '0');
+  final grouped = StringBuffer();
+  for (var i = 0; i < intPart.length; i++) {
+    if (i > 0 && (intPart.length - i) % 3 == 0) {
+      grouped.write('.');
+    }
+    grouped.write(intPart[i]);
+  }
+  final sign = negative && abs > 0 ? '-' : '';
+  return '$sign${grouped.toString()},$decPart';
+}
+
+/// Digits-only Brazilian currency formatter (right-to-left cents entry):
+/// typing `2` -> `0,02`, `23` -> `0,23`, `230` -> `2,30`, `2300` -> `23,00`.
+class BrCurrencyInputFormatter extends TextInputFormatter {
+  const BrCurrencyInputFormatter({
+    this.allowNegative = false,
+    this.maxDigits = 11,
+  });
+
+  final bool allowNegative;
+  final int maxDigits;
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final raw = newValue.text;
+    final minusCount = '-'.allMatches(raw).length;
+    final isNegative = allowNegative && minusCount.isOdd;
+
+    var digits = raw.replaceAll(RegExp(r'\D'), '');
+    // Strip leading zeros so backspacing/appending behaves naturally.
+    digits = digits.replaceFirst(RegExp(r'^0+'), '');
+
+    if (digits.isEmpty) {
+      if (isNegative && raw.trim() == '-') {
+        return const TextEditingValue(
+          text: '-',
+          selection: TextSelection.collapsed(offset: 1),
+        );
+      }
+      return const TextEditingValue(
+        text: '',
+        selection: TextSelection.collapsed(offset: 0),
+      );
+    }
+
+    if (digits.length > maxDigits) {
+      return oldValue;
+    }
+
+    final cents = int.tryParse(digits);
+    if (cents == null) return oldValue;
+
+    final formatted = formatBrCentsInput(cents, negative: isNegative);
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
+  }
+}
+
 /// Static top label inspired by Mercury / Stripe / Untitled UI.
 /// Never floats or cuts through the input border.
 class SaldoFieldLabel extends StatelessWidget {
@@ -340,15 +409,27 @@ class _SaldoTextFormFieldState extends State<SaldoTextFormField> {
                     fontSize: 14.5,
                     color: colors.onSurfaceVariant.withValues(alpha: .72),
                   ),
-                  prefixText: widget.prefixText != null
-                      ? '${widget.prefixText} '
+                  prefixIcon: widget.prefixIcon ??
+                      (widget.prefixText != null
+                          ? Padding(
+                              padding: const EdgeInsets.only(
+                                left: 13,
+                                right: 6,
+                              ),
+                              child: Text(
+                                widget.prefixText!,
+                                style: TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                            )
+                          : null),
+                  prefixIconConstraints: widget.prefixIcon == null &&
+                          widget.prefixText != null
+                      ? const BoxConstraints(minWidth: 0, minHeight: 0)
                       : null,
-                  prefixStyle: TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w600,
-                    color: colors.onSurfaceVariant,
-                  ),
-                  prefixIcon: widget.prefixIcon,
                   suffixIcon: widget.suffix,
                   isDense: true,
                   contentPadding: EdgeInsets.symmetric(
@@ -386,6 +467,7 @@ class SaldoTextField extends StatefulWidget {
     this.onSubmitted,
     this.keyboardType,
     this.textInputAction,
+    this.inputFormatters,
     this.obscureText = false,
     this.enabled = true,
     this.minLines = 1,
@@ -403,6 +485,7 @@ class SaldoTextField extends StatefulWidget {
   final ValueChanged<String>? onSubmitted;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
+  final List<TextInputFormatter>? inputFormatters;
   final bool obscureText;
   final bool enabled;
   final int minLines;
@@ -493,6 +576,7 @@ class _SaldoTextFieldState extends State<SaldoTextField> {
                     obscureText: widget.obscureText,
                     keyboardType: widget.keyboardType,
                     textInputAction: widget.textInputAction,
+                    inputFormatters: widget.inputFormatters,
                     minLines: widget.minLines,
                     maxLines: widget.maxLines,
                     onChanged: widget.onChanged,
@@ -643,9 +727,8 @@ class _SaldoAmountHeroFieldState extends State<SaldoAmountHeroField> {
               autofocus: widget.autofocus,
               onChanged: widget.onChanged,
               textAlign: TextAlign.center,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
+              keyboardType: TextInputType.number,
+              inputFormatters: const [BrCurrencyInputFormatter()],
               style: SaldoTextStyles.money(
                 context,
                 fontSize: digitSize,
@@ -661,12 +744,26 @@ class _SaldoAmountHeroFieldState extends State<SaldoAmountHeroField> {
                   fontWeight: FontWeight.w600,
                   color: colors.onSurfaceVariant.withValues(alpha: .35),
                 ),
-                prefixText: 'R\$ ',
-                prefixStyle: SaldoTextStyles.money(
-                  context,
-                  fontSize: prefixSize,
-                  fontWeight: FontWeight.w600,
-                  color: colors.onSurfaceVariant.withValues(alpha: .72),
+                prefixIcon: Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: Text(
+                    'R\$',
+                    style: SaldoTextStyles.money(
+                      context,
+                      fontSize: prefixSize,
+                      fontWeight: FontWeight.w600,
+                      color: colors.onSurfaceVariant.withValues(alpha: .72),
+                    ),
+                  ),
+                ),
+                prefixIconConstraints: const BoxConstraints(
+                  minWidth: 0,
+                  minHeight: 0,
+                ),
+                suffixIcon: const SizedBox(width: 28),
+                suffixIconConstraints: const BoxConstraints(
+                  minWidth: 0,
+                  minHeight: 0,
                 ),
                 errorStyle: TextStyle(
                   fontSize: 12.5,

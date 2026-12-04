@@ -5,6 +5,7 @@ import 'package:saldo_sh/src/app/app_theme.dart';
 import 'package:saldo_sh/src/core/database/app_database.dart';
 import 'package:saldo_sh/src/core/database/device_identity.dart';
 import 'package:saldo_sh/src/core/presentation/widgets/design_system.dart';
+import 'package:saldo_sh/src/core/presentation/widgets/saldo_inputs.dart';
 import 'package:saldo_sh/src/features/finance/application/finance_controller.dart';
 import 'package:saldo_sh/src/features/finance/data/local/drift_finance_repository.dart';
 import 'package:saldo_sh/src/features/finance/domain/models.dart';
@@ -250,6 +251,73 @@ void main() {
       expect(saved!.cardBrand, 'visa');
       expect(saved!.lastFourDigits, '7788');
       expect(saved!.cardStyle, 'black');
+    },
+  );
+
+  test('BrCurrencyInputFormatter formats digits right-to-left as BRL cents', () {
+    const formatter = BrCurrencyInputFormatter();
+    TextEditingValue apply(String oldText, String newText) =>
+        formatter.formatEditUpdate(
+          TextEditingValue(text: oldText),
+          TextEditingValue(text: newText),
+        );
+
+    expect(apply('', '2').text, '0,02');
+    expect(apply('0,02', '0,023').text, '0,23');
+    expect(apply('0,23', '0,230').text, '2,30');
+    expect(apply('2,30', '2,300').text, '23,00');
+    expect(apply('', '230050').text, '2.300,50');
+    expect(apply('0,23', '0,23abc').text, '0,23');
+    expect(apply('2,30', '2,3').text, '0,23');
+    expect(apply('0,02', '0,0').text, '');
+    expect(apply('', '-230').text, '2,30');
+
+    const signedFormatter = BrCurrencyInputFormatter(allowNegative: true);
+    expect(
+      signedFormatter
+          .formatEditUpdate(
+            const TextEditingValue(text: ''),
+            const TextEditingValue(text: '-230'),
+          )
+          .text,
+      '-2,30',
+    );
+  });
+
+  testWidgets(
+    'AccountEditor shows R\$ prefix before focus and masks limit input as cents',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.build(Brightness.light),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: FilledButton(
+                onPressed: () => showAccountEditor(context),
+                child: const Text('Abrir'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Abrir'));
+      await tester.pumpAndSettle();
+
+      // R$ prefix must already be visible even when the field is unfocused and empty.
+      expect(find.text('R\$'), findsOneWidget);
+
+      final amountField = find.descendant(
+        of: find.byKey(const ValueKey('account-amount-field')),
+        matching: find.byType(TextFormField),
+      );
+      await tester.enterText(amountField, '23');
+      await tester.pump();
+      expect(find.text('0,23'), findsOneWidget);
+
+      await tester.enterText(amountField, '0,230');
+      await tester.pump();
+      expect(find.text('2,30'), findsOneWidget);
     },
   );
 }

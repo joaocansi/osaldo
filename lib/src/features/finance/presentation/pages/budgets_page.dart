@@ -506,9 +506,8 @@ Future<void> budgetDialog(
                       ),
                     ),
                   ),
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
+                  keyboardType: TextInputType.number,
+                  inputFormatters: const [BrCurrencyInputFormatter()],
                 ),
               ],
             ),

@@ -274,14 +274,17 @@ class _AccountEditorState extends State<AccountEditor> {
                 ],
                 const SizedBox(height: 14),
                 SaldoTextFormField(
+                  key: const ValueKey('account-amount-field'),
                   label: isCard ? 'Limite total' : 'Saldo inicial',
                   controller: _value,
                   prefixText: 'R\$',
                   hintText: '0,00',
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                    signed: true,
+                  keyboardType: TextInputType.numberWithOptions(
+                    signed: !isCard,
                   ),
+                  inputFormatters: [
+                    BrCurrencyInputFormatter(allowNegative: !isCard),
+                  ],
                   validator: (text) {
                     final value = _amount(text ?? '');
                     return value == null || isCard && value <= 0
