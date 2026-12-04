@@ -94,7 +94,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.more_horiz_rounded));
     await tester.pumpAndSettle();
 
-    final firstMenuItem = find.widgetWithText(PopupMenuItem<int>, 'Relatórios');
+    final firstMenuItem = find.widgetWithText(PopupMenuItem<int>, 'Análises');
     expect(firstMenuItem, findsOneWidget);
     expect(tester.getRect(firstMenuItem).top, greaterThan(buttonRect.bottom));
   });

@@ -2,38 +2,49 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-/// Core colors of the O Saldo identity (green, warm beige, white, light gray).
+/// Core colors of the O Saldo identity (Matte Obsidian Dark, Architectural
+/// Stone Light, and restrained Blue/Green semantic accents).
 abstract final class SaldoBrandColors {
-  // Greens
-  static const forestDeep = Color(0xff16382B);
-  static const forest = Color(0xff1E4D3A);
-  static const moss = Color(0xff2A664D);
-  static const sageSoft = Color(0xffE6F1EB);
-  static const sageBorder = Color(0xffC8DFD4);
-  static const sageDark = Color(0xff7FC4A0);
-  static const sageDarkContainer = Color(0xff203B2F);
+  // Primary neutral ink & restrained accents
+  static const forestDeep = Color(0xff111318);
+  static const forest = Color(0xff181B22);
+  static const moss = Color(0xff1D4ED8);
+  static const sageSoft = Color(0xffEAF0FF);
+  static const sageBorder = Color(0xffCBD5E1);
+  static const sageDark = Color(0xffF4F5F7);
+  static const sageDarkContainer = Color(0xff1C212C);
 
-  // Warm beige
-  static const beige50 = Color(0xffF7F4EC);
-  static const beige100 = Color(0xffF2EDE2);
-  static const beige200 = Color(0xffE6DFD1);
-  static const beige300 = Color(0xffD5CBB8);
+  // Restrained semantic accents (sober blue & green only)
+  static const accentBlueDark = Color(0xff3B82F6);
+  static const accentBlueLight = Color(0xff1D4ED8);
+  static const accentGreenDark = Color(0xff34D399);
+  static const accentGreenLight = Color(0xff15803D);
+  static const accentRedDark = Color(0xffF87171);
+  static const accentRedLight = Color(0xffC83E3B);
+  static const accentAmberDark = Color(0xffFBBF24);
+  static const accentAmberLight = Color(0xffB45309);
+
+  // Architectural stone / zinc light neutrals
+  static const beige50 = Color(0xffF1F2F4);
+  static const beige100 = Color(0xffE9EBEF);
+  static const beige200 = Color(0xffE2E5EB);
+  static const beige300 = Color(0xffCBD1DC);
 
   // White & light gray
   static const white = Color(0xffFFFFFF);
-  static const offWhite = Color(0xffFCFBF8);
-  static const gray100 = Color(0xffF2F3F1);
-  static const gray200 = Color(0xffE3E5E2);
+  static const offWhite = Color(0xffF6F7F9);
+  static const gray100 = Color(0xffECEEF2);
+  static const gray200 = Color(0xffDFE3EA);
 
-  // Ink & dark forest surfaces
-  static const ink = Color(0xff17221C);
-  static const muted = Color(0xff4C5A53);
-  static const darkCanvas = Color(0xff111C17);
-  static const darkSidebar = Color(0xff0D1612);
-  static const darkSurface = Color(0xff182620);
-  static const darkSurfaceHigh = Color(0xff21322A);
-  static const darkBorder = Color(0xff2C4036);
-  static const darkMuted = Color(0xffAFC2B7);
+  // Ink & matte obsidian dark surfaces (zero luminescence)
+  static const ink = Color(0xff111318);
+  static const muted = Color(0xff636A78);
+  static const darkCanvas = Color(0xff0B0D11);
+  static const darkSidebar = Color(0xff0F1218);
+  static const darkSurface = Color(0xff13161E);
+  static const darkSurfaceHigh = Color(0xff1A1E28);
+  static const darkBorder = Color(0xff232834);
+  static const darkMuted = Color(0xff9097A6);
 }
 
 /// Paints the same completed symbol used by [SaldoMark].
@@ -87,25 +98,28 @@ class SaldoMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final value = progress.clamp(0.0, 1.0);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final bgStart = dark ? const Color(0xffF4F5F7) : const Color(0xff181B22);
+    final bgEnd = dark ? const Color(0xffE4E7EC) : const Color(0xff111318);
     final crescentColor = showBackground
-        ? SaldoBrandColors.sageBorder
-        : SaldoBrandColors.moss;
+        ? (dark ? const Color(0xff94A3B8) : const Color(0xff64748B))
+        : (dark ? SaldoBrandColors.darkMuted : SaldoBrandColors.muted);
     final coinColor = showBackground
-        ? SaldoBrandColors.beige50
-        : SaldoBrandColors.forest;
+        ? (dark ? const Color(0xff111318) : const Color(0xffFFFFFF))
+        : (dark ? SaldoBrandColors.sageDark : SaldoBrandColors.ink);
     final promptColor = showBackground
-        ? SaldoBrandColors.forestDeep
-        : SaldoBrandColors.beige50;
+        ? (dark ? const Color(0xffFFFFFF) : const Color(0xff111318))
+        : (dark ? SaldoBrandColors.darkCanvas : SaldoBrandColors.white);
     return Semantics(
       image: true,
       label: 'Logo O Saldo',
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: showBackground
-              ? const LinearGradient(
+              ? LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [SaldoBrandColors.forestDeep, SaldoBrandColors.moss],
+                  colors: [bgStart, bgEnd],
                 )
               : null,
           borderRadius: BorderRadius.circular(size * .24),
@@ -162,28 +176,16 @@ class SaldoWordmark extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final defaultColor = dark
-        ? SaldoBrandColors.beige50
-        : SaldoBrandColors.forestDeep;
-    final accentColor = dark
         ? SaldoBrandColors.sageDark
-        : SaldoBrandColors.forest;
-    return Text.rich(
-      TextSpan(
-        children: [
-          const TextSpan(text: 'O '),
-          TextSpan(
-            text: 'Saldo',
-            style: TextStyle(color: color ?? accentColor),
-          ),
-        ],
-      ),
+        : SaldoBrandColors.ink;
+    return Text(
+      'O Saldo',
       maxLines: 1,
       style: TextStyle(
         color: color ?? defaultColor,
-        fontFamily: 'Georgia',
         fontSize: fontSize,
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.4,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.45,
       ),
     );
   }

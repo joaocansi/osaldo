@@ -219,18 +219,12 @@ class SummaryCard extends StatelessWidget {
     if (highlighted) {
       return Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: dark
-                ? const [Color(0xff16382B), Color(0xff23523E)]
-                : const [SaldoBrandColors.forestDeep, SaldoBrandColors.moss],
-          ),
-          borderRadius: BorderRadius.circular(16),
+          color: dark ? const Color(0xff161A24) : SaldoBrandColors.ink,
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: dark
-                ? SaldoBrandColors.darkBorder
-                : SaldoBrandColors.forest,
+                ? Colors.white.withValues(alpha: .10)
+                : SaldoBrandColors.ink,
           ),
         ),
         child: content,
@@ -1091,21 +1085,18 @@ class PageHeading extends StatelessWidget {
         Text(
           title,
           style: TextStyle(
-            fontFamily: 'Georgia',
-            fontSize: 28,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -.4,
-            color: dark
-                ? SaldoBrandColors.beige50
-                : SaldoBrandColors.forestDeep,
+            fontSize: 25,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -.55,
+            color: dark ? SaldoBrandColors.sageDark : SaldoBrandColors.ink,
           ),
         ),
         if (subtitle.isNotEmpty) ...[
-          const SizedBox(height: 5),
+          const SizedBox(height: 3),
           Text(
             subtitle,
             style: TextStyle(
-              fontSize: 15,
+              fontSize: 13.5,
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),

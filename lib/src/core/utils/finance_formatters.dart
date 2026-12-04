@@ -10,6 +10,17 @@ bool sameMonth(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month;
 String money(double value) =>
     'R\$ ${value.toStringAsFixed(2).replaceAll('.', ',')}';
+String compactMoney(double value) {
+  final sign = value < 0 ? '-' : '';
+  final abs = value.abs();
+  if (abs >= 1000000) {
+    return '${sign}R\$ ${(abs / 1000000).toStringAsFixed(1).replaceAll('.', ',')}M';
+  }
+  if (abs >= 10000) {
+    return '${sign}R\$ ${(abs / 1000).toStringAsFixed(1).replaceAll('.', ',')}k';
+  }
+  return '$sign${money(abs)}';
+}
 String shortDate(DateTime value) =>
     '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';
 String monthLabel(DateTime value) {

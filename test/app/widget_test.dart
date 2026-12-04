@@ -137,8 +137,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Assistente'), findsOneWidget);
-    await tester.tap(find.text('Assistente'));
+    expect(find.byTooltip('Assistente IA'), findsOneWidget);
+    await tester.tap(find.byTooltip('Assistente IA'));
     await tester.pumpAndSettle();
     expect(find.byType(AssistantPage), findsOneWidget);
     expect(
@@ -152,9 +152,12 @@ void main() {
 
     await tester.tap(find.text('Mais'));
     await tester.pumpAndSettle();
-    expect(find.text('Or\u00e7amento'), findsOneWidget);
-    expect(find.text('Relat\u00f3rios'), findsOneWidget);
-    expect(find.text('Configura\u00e7\u00f5es'), findsOneWidget);
+    expect(find.text('Contas'), findsOneWidget);
+    expect(find.text('Cartões'), findsOneWidget);
+    expect(find.text('Fixos & Parcelas'), findsOneWidget);
+    expect(find.text('Orçamento'), findsOneWidget);
+    expect(find.text('Análises'), findsOneWidget);
+    expect(find.text('Configurações'), findsOneWidget);
   });
 }
 

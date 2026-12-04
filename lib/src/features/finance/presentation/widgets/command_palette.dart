@@ -93,7 +93,7 @@ class _CommandPaletteDialogState extends State<_CommandPaletteDialog> {
       ),
       CommandPaletteAction(
         title: widget.dark ? 'Mudar para modo claro' : 'Mudar para modo escuro',
-        subtitle: 'Alternar aparência entre grafite escuro e marfim claro',
+        subtitle: 'Alternar aparência entre fosco escuro e neutro claro',
         icon: widget.dark
             ? Icons.light_mode_outlined
             : Icons.dark_mode_outlined,
@@ -106,6 +106,7 @@ class _CommandPaletteDialogState extends State<_CommandPaletteDialog> {
           subtitle: 'Ir para ${financePageNames[i].toLowerCase()}',
           icon: financePageIcons[i],
           category: 'Navegação',
+          trailing: i < 8 ? 'Alt ${i + 1}' : null,
           onSelect: () => widget.onSelectPage(i),
         ),
       for (final account in widget.accounts)

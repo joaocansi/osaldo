@@ -256,15 +256,46 @@ const List<CardVisualTheme> cardVisualThemes = [
   ),
   CardVisualTheme(
     id: 'osaldo',
-    label: 'O Saldo (verde)',
+    label: 'O Saldo (grafite)',
     gradientColors: [
-      SaldoBrandColors.forestDeep,
-      SaldoBrandColors.forest,
-      SaldoBrandColors.moss,
+      Color(0xff2B303B),
+      Color(0xff1E222B),
+      Color(0xff151820),
     ],
-    swatchColor: SaldoBrandColors.forest,
+    swatchColor: Color(0xff3B4252),
   ),
 ];
+
+/// Resolves a crisp bank/account dot color for compact rows (sidebar, Contas,
+/// Fixos & Parcelas).
+Color resolveAccountDotColor({
+  required String name,
+  required bool isCard,
+  String? cardStyle,
+  required Brightness brightness,
+}) {
+  final theme = resolveCardVisualTheme(name: name, cardStyle: cardStyle);
+  if (theme.id == 'black') {
+    return brightness == Brightness.dark
+        ? const Color(0xff94A3B8)
+        : const Color(0xff181B22);
+  }
+  if (theme.id != 'osaldo') return theme.swatchColor;
+  if (!isCard) {
+    final normalized = _normalizeCardName(name);
+    if (normalized.contains('carteira') || normalized.contains('dinheiro')) {
+      return brightness == Brightness.dark
+          ? SaldoBrandColors.accentGreenDark
+          : SaldoBrandColors.accentGreenLight;
+    }
+    return brightness == Brightness.dark
+        ? SaldoBrandColors.accentBlueDark
+        : SaldoBrandColors.accentBlueLight;
+  }
+  return brightness == Brightness.dark
+      ? const Color(0xff94A3B8)
+      : const Color(0xff475569);
+}
 
 final Map<String, CardVisualTheme> _themesById = {
   for (final theme in cardVisualThemes) theme.id: theme,

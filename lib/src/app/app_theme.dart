@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/material.dart';
 
 import '../core/presentation/widgets/saldo_mark.dart';
 
@@ -22,8 +22,11 @@ abstract final class AppTheme {
         ? SaldoBrandColors.beige200
         : SaldoBrandColors.darkBorder;
     final inputBorderColor = light
-        ? const Color(0xffDDD5C7)
+        ? SaldoBrandColors.beige300
         : SaldoBrandColors.darkBorder;
+    final focusAccent = light
+        ? SaldoBrandColors.accentBlueLight
+        : SaldoBrandColors.accentBlueDark;
     final inputBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(11),
       borderSide: BorderSide(color: inputBorderColor),
@@ -32,80 +35,78 @@ abstract final class AppTheme {
       borderRadius: BorderRadius.circular(12),
     );
     final buttonOverlay = _interactiveOverlay(scheme.onPrimary, windows);
-    final surfaceOverlay = _interactiveOverlay(scheme.primary, windows);
+    final surfaceOverlay = _interactiveOverlay(scheme.onSurface, windows);
 
     final baseTextTheme = light
         ? Typography.material2021().black
         : Typography.material2021().white;
     final headingColor = light
-        ? SaldoBrandColors.forestDeep
-        : SaldoBrandColors.beige50;
+        ? SaldoBrandColors.ink
+        : SaldoBrandColors.sageDark;
     final textTheme = baseTextTheme
         .copyWith(
           displaySmall: TextStyle(
-            fontFamily: 'Georgia',
-            fontSize: 32,
-            fontWeight: FontWeight.w700,
+            fontSize: 30,
+            fontWeight: FontWeight.w800,
             color: headingColor,
-            letterSpacing: -0.5,
+            letterSpacing: -0.7,
           ),
           headlineMedium: TextStyle(
-            fontFamily: 'Georgia',
-            fontSize: 28,
+            fontSize: 26,
+            fontWeight: FontWeight.w800,
+            color: headingColor,
+            letterSpacing: -0.55,
+          ),
+          headlineSmall: TextStyle(
+            fontSize: 22,
             fontWeight: FontWeight.w700,
             color: headingColor,
             letterSpacing: -0.4,
           ),
-          headlineSmall: TextStyle(
-            fontFamily: 'Georgia',
-            fontSize: 24,
+          titleLarge: TextStyle(
+            fontSize: 19,
             fontWeight: FontWeight.w700,
-            color: headingColor,
+            color: scheme.onSurface,
             letterSpacing: -0.3,
           ),
-          titleLarge: TextStyle(
-            fontSize: 21,
-            fontWeight: FontWeight.w700,
-            color: scheme.onSurface,
-            letterSpacing: -0.25,
-          ),
           titleMedium: TextStyle(
-            fontSize: 17.5,
+            fontSize: 16.5,
             fontWeight: FontWeight.w600,
             color: scheme.onSurface,
+            letterSpacing: -0.15,
           ),
           titleSmall: TextStyle(
-            fontSize: 15.5,
+            fontSize: 14.5,
             fontWeight: FontWeight.w600,
             color: scheme.onSurface,
           ),
           bodyLarge: TextStyle(
-            fontSize: 16,
-            height: 1.5,
+            fontSize: 15.5,
+            height: 1.48,
             color: scheme.onSurface,
           ),
           bodyMedium: TextStyle(
-            fontSize: 15,
-            height: 1.5,
+            fontSize: 14.5,
+            height: 1.48,
             color: scheme.onSurface,
           ),
           bodySmall: TextStyle(
-            fontSize: 13.5,
-            height: 1.45,
+            fontSize: 13,
+            height: 1.42,
             color: scheme.onSurfaceVariant,
           ),
           labelLarge: TextStyle(
-            fontSize: 15,
+            fontSize: 14.5,
             fontWeight: FontWeight.w600,
             color: scheme.onSurface,
           ),
           labelMedium: TextStyle(
-            fontSize: 13.5,
+            fontSize: 13,
             fontWeight: FontWeight.w600,
             color: scheme.onSurfaceVariant,
           ),
           labelSmall: TextStyle(
-            fontSize: 12.5,
+            fontSize: 12,
             fontWeight: FontWeight.w600,
             color: scheme.onSurfaceVariant,
           ),
@@ -122,25 +123,32 @@ abstract final class AppTheme {
       textTheme: textTheme,
       scaffoldBackgroundColor: background,
       canvasColor: surface,
-      focusColor: scheme.primary.withValues(alpha: windows ? .12 : .10),
-      hoverColor: scheme.primary.withValues(alpha: windows ? .08 : .06),
-      splashColor: scheme.primary.withValues(alpha: .10),
+      focusColor: focusAccent.withValues(alpha: windows ? .14 : .12),
+      hoverColor: scheme.onSurface.withValues(alpha: windows ? .05 : .04),
+      splashColor: scheme.onSurface.withValues(alpha: .07),
       extensions: [FinanceColors.forPlatform(target, brightness)],
       appBarTheme: AppBarTheme(
-        backgroundColor: light ? SaldoBrandColors.offWhite : background,
+        backgroundColor: light ? SaldoBrandColors.beige50 : background,
         foregroundColor: scheme.onSurface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
       ),
       cardTheme: CardThemeData(
-        elevation: 0,
+        elevation: light ? 0.5 : 0,
+        shadowColor: light
+            ? const Color(0xff0F172A).withValues(alpha: .08)
+            : Colors.transparent,
         color: surface,
         surfaceTintColor: Colors.transparent,
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          side: BorderSide(color: cardBorderColor),
-          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: light
+                ? SaldoBrandColors.beige200.withValues(alpha: .85)
+                : SaldoBrandColors.darkBorder,
+          ),
+          borderRadius: BorderRadius.circular(14),
         ),
       ),
       dialogTheme: DialogThemeData(
@@ -148,17 +156,17 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 8,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(16),
           side: BorderSide(color: cardBorderColor),
         ),
       ),
       popupMenuTheme: PopupMenuThemeData(
         color: surface,
         surfaceTintColor: Colors.transparent,
-        elevation: windows ? 5 : 8,
+        elevation: windows ? 4 : 8,
         shape: RoundedRectangleBorder(
           side: BorderSide(color: cardBorderColor),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -167,22 +175,19 @@ abstract final class AppTheme {
         isDense: false,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
-          vertical: 14,
+          vertical: 13,
         ),
-        labelStyle: TextStyle(fontSize: 14.5, color: scheme.onSurfaceVariant),
+        labelStyle: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
         hintStyle: TextStyle(
-          fontSize: 14.5,
+          fontSize: 14,
           color: scheme.onSurfaceVariant.withValues(alpha: .78),
         ),
-        focusColor: scheme.primary.withValues(alpha: .06),
-        hoverColor: scheme.primary.withValues(alpha: windows ? .05 : .04),
+        focusColor: focusAccent.withValues(alpha: .06),
+        hoverColor: scheme.onSurface.withValues(alpha: windows ? .04 : .03),
         border: inputBorder,
         enabledBorder: inputBorder,
         focusedBorder: inputBorder.copyWith(
-          borderSide: BorderSide(
-            color: light ? SaldoBrandColors.moss : SaldoBrandColors.sageDark,
-            width: 1.6,
-          ),
+          borderSide: BorderSide(color: focusAccent, width: 1.5),
         ),
         errorBorder: inputBorder.copyWith(
           borderSide: BorderSide(color: scheme.error, width: 1.3),
@@ -198,9 +203,11 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         side: BorderSide(color: cardBorderColor),
-        selectedColor: scheme.primaryContainer,
+        selectedColor: light
+            ? SaldoBrandColors.ink
+            : SaldoBrandColors.sageDark,
         labelStyle: TextStyle(
-          fontSize: 13,
+          fontSize: 12.5,
           fontWeight: FontWeight.w600,
           color: scheme.onSurface,
         ),
@@ -208,24 +215,22 @@ abstract final class AppTheme {
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
           shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
           side: WidgetStatePropertyAll(BorderSide(color: cardBorderColor)),
           backgroundColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.selected)) {
               return light
                   ? SaldoBrandColors.white
-                  : SaldoBrandColors.sageDarkContainer;
+                  : SaldoBrandColors.darkSurfaceHigh;
             }
             return light
                 ? SaldoBrandColors.beige100
-                : SaldoBrandColors.darkSurfaceHigh;
+                : SaldoBrandColors.darkSurface;
           }),
           foregroundColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.selected)) {
-              return light
-                  ? SaldoBrandColors.forestDeep
-                  : SaldoBrandColors.beige50;
+              return light ? SaldoBrandColors.ink : SaldoBrandColors.sageDark;
             }
             return scheme.onSurfaceVariant;
           }),
@@ -235,12 +240,12 @@ abstract final class AppTheme {
         style: ButtonStyle(
           backgroundColor: WidgetStatePropertyAll(scheme.primary),
           foregroundColor: WidgetStatePropertyAll(scheme.onPrimary),
-          minimumSize: const WidgetStatePropertyAll(Size(0, 46)),
+          minimumSize: const WidgetStatePropertyAll(Size(0, 44)),
           padding: const WidgetStatePropertyAll(
-            EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            EdgeInsets.symmetric(horizontal: 18, vertical: 11),
           ),
           textStyle: const WidgetStatePropertyAll(
-            TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
           ),
           shape: WidgetStatePropertyAll(buttonShape),
           overlayColor: buttonOverlay,
@@ -248,20 +253,16 @@ abstract final class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: ButtonStyle(
-          foregroundColor: WidgetStatePropertyAll(scheme.primary),
+          foregroundColor: WidgetStatePropertyAll(scheme.onSurface),
           side: WidgetStatePropertyAll(
-            BorderSide(
-              color: light
-                  ? SaldoBrandColors.sageBorder
-                  : SaldoBrandColors.darkBorder,
-            ),
+            BorderSide(color: cardBorderColor),
           ),
-          minimumSize: const WidgetStatePropertyAll(Size(0, 46)),
+          minimumSize: const WidgetStatePropertyAll(Size(0, 44)),
           padding: const WidgetStatePropertyAll(
-            EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+            EdgeInsets.symmetric(horizontal: 16, vertical: 11),
           ),
           textStyle: const WidgetStatePropertyAll(
-            TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
           ),
           shape: WidgetStatePropertyAll(buttonShape),
           overlayColor: surfaceOverlay,
@@ -269,9 +270,9 @@ abstract final class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: ButtonStyle(
-          foregroundColor: WidgetStatePropertyAll(scheme.primary),
+          foregroundColor: WidgetStatePropertyAll(focusAccent),
           textStyle: const WidgetStatePropertyAll(
-            TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+            TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
           ),
           shape: WidgetStatePropertyAll(buttonShape),
           overlayColor: surfaceOverlay,
@@ -292,13 +293,13 @@ abstract final class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: light
-            ? SaldoBrandColors.forestDeep
+            ? SaldoBrandColors.ink
             : SaldoBrandColors.darkSurfaceHigh,
         contentTextStyle: const TextStyle(
-          color: SaldoBrandColors.beige50,
-          fontSize: 14,
+          color: SaldoBrandColors.sageDark,
+          fontSize: 13.5,
         ),
-        actionTextColor: SaldoBrandColors.sageDark,
+        actionTextColor: SaldoBrandColors.accentBlueDark,
         behavior: SnackBarBehavior.floating,
       ),
       bottomSheetTheme: BottomSheetThemeData(
@@ -306,11 +307,11 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
       ),
       listTileTheme: ListTileThemeData(
-        selectedColor: scheme.onPrimaryContainer,
+        selectedColor: scheme.onSurface,
         iconColor: scheme.onSurfaceVariant,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
-      dividerTheme: DividerThemeData(color: cardBorderColor),
+      dividerTheme: DividerThemeData(color: cardBorderColor, thickness: 1),
       navigationBarTheme: NavigationBarThemeData(
         height: 68,
         backgroundColor: surface,
@@ -318,16 +319,16 @@ abstract final class AppTheme {
         indicatorColor: scheme.primaryContainer,
         iconTheme: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return IconThemeData(color: scheme.primary, size: 22);
+            return IconThemeData(color: focusAccent, size: 22);
           }
           return IconThemeData(color: scheme.onSurfaceVariant, size: 22);
         }),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(
-            fontSize: 12,
+            fontSize: 11.5,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? scheme.primary : scheme.onSurfaceVariant,
+            color: selected ? focusAccent : scheme.onSurfaceVariant,
           );
         }),
       ),
@@ -340,19 +341,20 @@ abstract final class AppTheme {
   ) => WidgetStateProperty.resolveWith((states) {
     if (states.contains(WidgetState.disabled)) return null;
     if (states.contains(WidgetState.pressed)) {
-      return color.withValues(alpha: .14);
+      return color.withValues(alpha: .12);
     }
     if (states.contains(WidgetState.focused)) {
-      return color.withValues(alpha: windows ? .12 : .10);
+      return color.withValues(alpha: windows ? .10 : .08);
     }
     if (states.contains(WidgetState.hovered)) {
-      return color.withValues(alpha: windows ? .08 : .07);
+      return color.withValues(alpha: windows ? .06 : .05);
     }
     return null;
   });
 
-  /// Explicit color scheme (no `fromSeed`) to keep cards crisp pure white
-  /// without Material 3 surface-tint washout.
+  /// Explicit matte neutral ColorScheme (no `fromSeed`) so cards stay pure
+  /// architectural white on light mode and clean obsidian graphite on dark mode
+  /// without any Material 3 tint washout or blue luminescence.
   static ColorScheme _brandScheme(Brightness brightness) {
     if (brightness == Brightness.light) {
       return const ColorScheme(
@@ -360,36 +362,36 @@ abstract final class AppTheme {
         primary: SaldoBrandColors.forest,
         onPrimary: SaldoBrandColors.white,
         primaryContainer: SaldoBrandColors.sageSoft,
-        onPrimaryContainer: SaldoBrandColors.forestDeep,
-        secondary: SaldoBrandColors.moss,
+        onPrimaryContainer: SaldoBrandColors.accentBlueLight,
+        secondary: SaldoBrandColors.accentBlueLight,
         onSecondary: SaldoBrandColors.white,
         secondaryContainer: SaldoBrandColors.beige100,
         onSecondaryContainer: SaldoBrandColors.ink,
-        tertiary: Color(0xff8A5610),
+        tertiary: SaldoBrandColors.accentAmberLight,
         onTertiary: SaldoBrandColors.white,
-        tertiaryContainer: Color(0xffFBF2E1),
-        onTertiaryContainer: Color(0xff5C3705),
-        error: Color(0xff9D382C),
+        tertiaryContainer: Color(0xffFEF3C7),
+        onTertiaryContainer: Color(0xff78350F),
+        error: SaldoBrandColors.accentRedLight,
         onError: SaldoBrandColors.white,
-        errorContainer: Color(0xffF9EAE8),
-        onErrorContainer: Color(0xff6B2118),
+        errorContainer: Color(0xffFEE2E2),
+        onErrorContainer: Color(0xff7F1D1D),
         surface: SaldoBrandColors.white,
         onSurface: SaldoBrandColors.ink,
         surfaceDim: SaldoBrandColors.beige200,
         surfaceBright: SaldoBrandColors.white,
         surfaceContainerLowest: SaldoBrandColors.white,
-        surfaceContainerLow: SaldoBrandColors.beige50,
+        surfaceContainerLow: SaldoBrandColors.offWhite,
         surfaceContainer: SaldoBrandColors.beige100,
         surfaceContainerHigh: SaldoBrandColors.gray100,
-        surfaceContainerHighest: SaldoBrandColors.beige200,
+        surfaceContainerHighest: SaldoBrandColors.gray200,
         onSurfaceVariant: SaldoBrandColors.muted,
         outline: SaldoBrandColors.beige300,
         outlineVariant: SaldoBrandColors.beige200,
-        shadow: Color(0xff16382B),
+        shadow: Color(0xff0F172A),
         scrim: Color(0xff000000),
-        inverseSurface: SaldoBrandColors.forestDeep,
-        onInverseSurface: SaldoBrandColors.beige50,
-        inversePrimary: SaldoBrandColors.sageDark,
+        inverseSurface: SaldoBrandColors.ink,
+        onInverseSurface: SaldoBrandColors.white,
+        inversePrimary: SaldoBrandColors.accentBlueDark,
         surfaceTint: Colors.transparent,
       );
     }
@@ -399,34 +401,34 @@ abstract final class AppTheme {
       primary: SaldoBrandColors.sageDark,
       onPrimary: SaldoBrandColors.darkCanvas,
       primaryContainer: SaldoBrandColors.sageDarkContainer,
-      onPrimaryContainer: SaldoBrandColors.sageSoft,
-      secondary: Color(0xff8AB9A8),
+      onPrimaryContainer: SaldoBrandColors.sageDark,
+      secondary: SaldoBrandColors.accentBlueDark,
       onSecondary: SaldoBrandColors.darkCanvas,
-      secondaryContainer: Color(0xff1D3028),
-      onSecondaryContainer: SaldoBrandColors.beige50,
-      tertiary: Color(0xffE2B86B),
+      secondaryContainer: Color(0xff1A2233),
+      onSecondaryContainer: SaldoBrandColors.sageDark,
+      tertiary: SaldoBrandColors.accentAmberDark,
       onTertiary: SaldoBrandColors.darkCanvas,
-      tertiaryContainer: Color(0xff3E2F15),
-      onTertiaryContainer: Color(0xffFBE8C2),
-      error: Color(0xffE58B84),
-      onError: Color(0xff2B100D),
-      errorContainer: Color(0xff4A201C),
-      onErrorContainer: Color(0xffFADBD8),
+      tertiaryContainer: Color(0xff2E2414),
+      onTertiaryContainer: Color(0xffFDE68A),
+      error: SaldoBrandColors.accentRedDark,
+      onError: Color(0xff2B0F10),
+      errorContainer: Color(0xff33191B),
+      onErrorContainer: Color(0xffFECACA),
       surface: SaldoBrandColors.darkSurface,
-      onSurface: SaldoBrandColors.beige50,
+      onSurface: SaldoBrandColors.sageDark,
       surfaceDim: SaldoBrandColors.darkSidebar,
-      surfaceBright: Color(0xff2B3F36),
+      surfaceBright: Color(0xff222733),
       surfaceContainerLowest: SaldoBrandColors.darkSidebar,
-      surfaceContainerLow: Color(0xff15221C),
+      surfaceContainerLow: Color(0xff11141B),
       surfaceContainer: SaldoBrandColors.darkSurfaceHigh,
-      surfaceContainerHigh: Color(0xff24362E),
+      surfaceContainerHigh: Color(0xff1F2430),
       surfaceContainerHighest: SaldoBrandColors.darkBorder,
       onSurfaceVariant: SaldoBrandColors.darkMuted,
-      outline: Color(0xff3B5347),
+      outline: Color(0xff323846),
       outlineVariant: SaldoBrandColors.darkBorder,
       shadow: Color(0xff000000),
       scrim: Color(0xff000000),
-      inverseSurface: SaldoBrandColors.beige50,
+      inverseSurface: SaldoBrandColors.sageDark,
       onInverseSurface: SaldoBrandColors.ink,
       inversePrimary: SaldoBrandColors.forest,
       surfaceTint: Colors.transparent,
@@ -463,13 +465,25 @@ class FinanceColors extends ThemeExtension<FinanceColors> {
   ) {
     final dark = brightness == Brightness.dark;
     return FinanceColors(
-      income: dark ? const Color(0xff7FC4A0) : const Color(0xff1D6B47),
-      expense: dark ? const Color(0xffE58B84) : const Color(0xff9D382C),
-      transfer: dark ? const Color(0xff8AB9A8) : const Color(0xff2A664D),
-      warning: dark ? const Color(0xffE2B86B) : const Color(0xff8A5610),
-      installment: dark ? const Color(0xffA6B8AE) : const Color(0xff52675D),
-      food: dark ? const Color(0xffE2B86B) : const Color(0xff8A5610),
-      leisure: dark ? const Color(0xffDF948E) : const Color(0xff9D382C),
+      income: dark
+          ? SaldoBrandColors.accentGreenDark
+          : SaldoBrandColors.accentGreenLight,
+      expense: dark
+          ? SaldoBrandColors.accentRedDark
+          : SaldoBrandColors.accentRedLight,
+      transfer: dark
+          ? SaldoBrandColors.accentBlueDark
+          : SaldoBrandColors.accentBlueLight,
+      warning: dark
+          ? SaldoBrandColors.accentAmberDark
+          : SaldoBrandColors.accentAmberLight,
+      installment: dark
+          ? SaldoBrandColors.accentBlueDark
+          : SaldoBrandColors.accentBlueLight,
+      food: dark
+          ? SaldoBrandColors.accentAmberDark
+          : SaldoBrandColors.accentAmberLight,
+      leisure: dark ? const Color(0xff94A3B8) : const Color(0xff475569),
     );
   }
 

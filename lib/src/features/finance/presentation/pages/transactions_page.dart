@@ -5,7 +5,10 @@ import '../../../../core/presentation/widgets/app_select_field.dart';
 import '../../../../core/presentation/widgets/design_system.dart';
 import '../../../../core/presentation/widgets/saldo_inputs.dart';
 import '../../domain/models.dart';
+import '../widgets/card_visual_themes.dart';
 import '../widgets/finance_widgets.dart';
+
+enum _TransactionsViewMode { traditional, tabular }
 
 class TransactionsPage extends StatefulWidget {
   const TransactionsPage({
@@ -41,6 +44,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
   String accountId = 'all';
   String status = 'all';
   bool onlyCards = false;
+  bool onlyFixed = false;
+  _TransactionsViewMode _viewMode = _TransactionsViewMode.traditional;
   DateTime month = monthStart(DateTime.now());
 
   @override
@@ -79,6 +84,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
               (item) =>
                   sameMonth(_itemDate(item), month) &&
                   (!onlyCards || cardIds.contains(item.accountId)) &&
+                  (!onlyFixed || (item.isRecurring || item.isInstallment)) &&
                   (accountId == 'all' ||
                       item.accountId == accountId ||
                       item.targetAccountId == accountId) &&
@@ -105,14 +111,32 @@ class _TransactionsPageState extends State<TransactionsPage> {
       (grouped[day] ??= []).add(item);
     }
 
-    return ListView(
+    final viewToggle = SegmentedPillToggle<_TransactionsViewMode>(
+      value: _viewMode,
+      options: const [
+        (
+          value: _TransactionsViewMode.traditional,
+          label: 'Tradicional',
+          icon: Icons.view_agenda_outlined,
+        ),
+        (
+          value: _TransactionsViewMode.tabular,
+          label: 'Tabular',
+          icon: Icons.table_rows_outlined,
+        ),
+      ],
+      onChanged: (next) => setState(() => _viewMode = next),
+    );
+
+    final listContent = ListView(
       padding: EdgeInsets.zero,
       children: [
         ResponsivePageBody(
-          maxWidth: 1120,
+          maxWidth: 1220,
           child: LayoutBuilder(
             builder: (context, box) {
               final wide = box.maxWidth >= 720;
+              final isNarrow = box.maxWidth < 420;
               final searchField = SaldoTextField(
                 controller: search,
                 hintText: 'Buscar por nome, categoria ou nota…',
@@ -159,22 +183,11 @@ class _TransactionsPageState extends State<TransactionsPage> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        Expanded(
-                          child: Text(
-                            'Transações',
-                            style: TextStyle(
-                              fontFamily: 'Georgia',
-                              fontSize: 28,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -.4,
-                              color:
-                                  Theme.of(context).brightness ==
-                                      Brightness.dark
-                                  ? const Color(0xffF7F4EC)
-                                  : const Color(0xff16382B),
-                            ),
-                          ),
+                        const Expanded(
+                          child: PageHeading('Transações', ''),
                         ),
+                        viewToggle,
+                        const SizedBox(width: 10),
                         MonthSelector(
                           month: month,
                           compact: true,
@@ -191,47 +204,35 @@ class _TransactionsPageState extends State<TransactionsPage> {
                         ],
                       ],
                     )
-                  else if (box.maxWidth >= 400)
+                  else ...[
                     Row(
                       children: [
                         Expanded(
                           child: Text(
-                            'Transações',
+                            'Extrato',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: 'Georgia',
-                              fontSize: 26,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -.4,
-                              color:
-                                  Theme.of(context).brightness ==
-                                      Brightness.dark
-                                  ? const Color(0xffF7F4EC)
-                                  : const Color(0xff16382B),
-                            ),
+                            style: Theme.of(context).textTheme.headlineSmall,
                           ),
                         ),
                         const SizedBox(width: 8),
-                        MonthSelector(
-                          month: month,
-                          compact: true,
-                          onChanged: (value) => setState(() => month = value),
+                        SegmentedPillToggle<_TransactionsViewMode>(
+                          value: _viewMode,
+                          options: const [
+                            (
+                              value: _TransactionsViewMode.traditional,
+                              label: 'Lista',
+                              icon: null,
+                            ),
+                            (
+                              value: _TransactionsViewMode.tabular,
+                              label: 'Tabela',
+                              icon: null,
+                            ),
+                          ],
+                          onChanged: (next) => setState(() => _viewMode = next),
                         ),
                       ],
-                    )
-                  else ...[
-                    Text(
-                      'Transações',
-                      style: TextStyle(
-                        fontFamily: 'Georgia',
-                        fontSize: 25,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -.4,
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? const Color(0xffF7F4EC)
-                            : const Color(0xff16382B),
-                      ),
                     ),
                     const SizedBox(height: 10),
                     MonthSelector(
@@ -260,12 +261,28 @@ class _TransactionsPageState extends State<TransactionsPage> {
                           selected:
                               status == 'all' &&
                               !onlyCards &&
+                              !onlyFixed &&
                               accountId == 'all',
                           onTap: () => setState(() {
                             status = 'all';
                             onlyCards = false;
+                            onlyFixed = false;
                             accountId = 'all';
                           }),
+                        ),
+                        _FilterPill(
+                          label: 'Pendentes',
+                          selected: status == 'pending',
+                          onTap: () => setState(
+                            () => status = status == 'pending'
+                                ? 'all'
+                                : 'pending',
+                          ),
+                        ),
+                        _FilterPill(
+                          label: 'Fixos',
+                          selected: onlyFixed,
+                          onTap: () => setState(() => onlyFixed = !onlyFixed),
                         ),
                         if (cardIds.isNotEmpty)
                           _FilterPill(
@@ -276,15 +293,6 @@ class _TransactionsPageState extends State<TransactionsPage> {
                               if (onlyCards) accountId = 'all';
                             }),
                           ),
-                        _FilterPill(
-                          label: 'Pendentes',
-                          selected: status == 'pending',
-                          onTap: () => setState(
-                            () => status = status == 'pending'
-                                ? 'all'
-                                : 'pending',
-                          ),
-                        ),
                         _FilterPill(
                           label: 'Previsto',
                           selected: status == 'planned',
@@ -314,7 +322,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                       Text(
                         '${filtered.length} ${filtered.length == 1 ? 'lançamento' : 'lançamentos'}',
                         style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: colors.onSurfaceVariant,
                           fontFeatures: SaldoTextStyles.tabularFeatures,
@@ -326,8 +334,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
                           '+${money(totalIncome)}',
                           style: SaldoTextStyles.money(
                             context,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
                             color: financeColors.income,
                           ),
                         ),
@@ -338,28 +346,35 @@ class _TransactionsPageState extends State<TransactionsPage> {
                           '-${money(totalExpense)}',
                           style: SaldoTextStyles.money(
                             context,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
                             color: financeColors.expense,
                           ),
                         ),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
                   if (filtered.isEmpty)
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(28),
-                        child: Center(
-                          child: Text(
-                            'Nenhuma transação encontrada.',
-                            style: TextStyle(
-                              color: colors.onSurfaceVariant,
-                              fontSize: 13.5,
-                            ),
+                    SaldoMatteCard(
+                      padding: const EdgeInsets.all(28),
+                      child: Center(
+                        child: Text(
+                          'Nenhuma transação encontrada.',
+                          style: TextStyle(
+                            color: colors.onSurfaceVariant,
+                            fontSize: 13.5,
                           ),
                         ),
                       ),
+                    )
+                  else if (_viewMode == _TransactionsViewMode.tabular)
+                    _TabularTransactionsLedger(
+                      items: filtered,
+                      accounts: widget.accounts,
+                      compact: isNarrow,
+                      onEdit: widget.onEdit,
+                      onPaid: widget.onPaid,
+                      onActions: (item) => transactionActions(context, item),
                     )
                   else
                     for (
@@ -374,15 +389,15 @@ class _TransactionsPageState extends State<TransactionsPage> {
                           _dateGroupLabel(
                             grouped.entries.elementAt(groupIndex).key,
                           ),
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.9,
-                            color: colors.onSurfaceVariant,
+                          style: SaldoTextStyles.monoMeta(
+                            context,
+                            fontSize: 11.5,
+                            letterSpacing: 0.8,
                           ),
                         ),
                       ),
-                      Card(
+                      SaldoMatteCard(
+                        padding: EdgeInsets.zero,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -409,7 +424,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                   final account = widget.accounts
                                       .where((acc) => acc.id == item.accountId)
                                       .firstOrNull;
-                                  return GestureDetector(
+                                  final tile = GestureDetector(
                                     onLongPress: () =>
                                         transactionActions(context, item),
                                     child: TransactionTile(
@@ -419,6 +434,43 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                       onActions: () =>
                                           transactionActions(context, item),
                                     ),
+                                  );
+                                  if (item.status == 'paid' ||
+                                      item.isCardPayment) {
+                                    return tile;
+                                  }
+                                  return Dismissible(
+                                    key: ValueKey('tx-pay-${item.id}'),
+                                    direction: DismissDirection.startToEnd,
+                                    confirmDismiss: (_) async {
+                                      widget.onPaid(item);
+                                      return false;
+                                    },
+                                    background: Container(
+                                      alignment: Alignment.centerLeft,
+                                      padding: const EdgeInsets.only(left: 18),
+                                      color: context.accentGreen.withValues(
+                                        alpha: .14,
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            Icons.check_circle_rounded,
+                                            color: context.accentGreen,
+                                            size: 20,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            'Marcar como pago',
+                                            style: TextStyle(
+                                              color: context.accentGreen,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    child: tile,
                                   );
                                 },
                               ),
@@ -434,6 +486,23 @@ class _TransactionsPageState extends State<TransactionsPage> {
         ),
       ],
     );
+
+    if (MediaQuery.sizeOf(context).width >= 920) {
+      return Column(
+        children: [
+          Expanded(child: listContent),
+          const DesktopKeyboardFooter(
+            hints: [
+              (keys: '1–8', label: 'Seções'),
+              (keys: 'Ctrl N', label: 'Novo lançamento'),
+              (keys: 'Ctrl K', label: 'Comandos'),
+            ],
+            trailingText: 'Alternância Tradicional / Tabular instantânea',
+          ),
+        ],
+      );
+    }
+    return listContent;
   }
 
   void transactionActions(BuildContext context, FinanceTransaction item) =>
@@ -487,6 +556,248 @@ class _TransactionsPageState extends State<TransactionsPage> {
       );
 }
 
+class _TabularTransactionsLedger extends StatelessWidget {
+  const _TabularTransactionsLedger({
+    required this.items,
+    required this.accounts,
+    required this.compact,
+    required this.onEdit,
+    required this.onPaid,
+    required this.onActions,
+  });
+
+  final List<FinanceTransaction> items;
+  final List<FinanceAccount> accounts;
+  final bool compact;
+  final ValueChanged<FinanceTransaction> onEdit, onPaid, onActions;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final financeColors = FinanceColors.of(context);
+    final accountsById = {for (final a in accounts) a.id: a};
+
+    return SaldoMatteCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 11, 14, 9),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: compact ? 48 : 62,
+                  child: Text(
+                    'DATA',
+                    style: SaldoTextStyles.monoMeta(context, fontSize: 11.5),
+                  ),
+                ),
+                Expanded(
+                  flex: 4,
+                  child: Text(
+                    'DESCRIÇÃO',
+                    style: SaldoTextStyles.monoMeta(context, fontSize: 11.5),
+                  ),
+                ),
+                if (!compact) ...[
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      'CATEGORIA',
+                      style: SaldoTextStyles.monoMeta(context, fontSize: 11.5),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      'CONTA',
+                      style: SaldoTextStyles.monoMeta(context, fontSize: 11.5),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 88,
+                    child: Text(
+                      'STATUS',
+                      style: SaldoTextStyles.monoMeta(context, fontSize: 11.5),
+                    ),
+                  ),
+                ],
+                SizedBox(
+                  width: compact ? 86 : 112,
+                  child: Text(
+                    'VALOR',
+                    textAlign: TextAlign.right,
+                    style: SaldoTextStyles.monoMeta(context, fontSize: 11.5),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Divider(height: 1, color: saldoHairlineBorder(context)),
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0) Divider(height: 1, color: saldoHairlineBorder(context)),
+            Builder(
+              builder: (context) {
+                final item = items[i];
+                final acc = accountsById[item.accountId];
+                final date = item.isCardPayment ? item.date : item.dueDate;
+                final sign = item.isIncome
+                    ? '+'
+                    : item.isTransfer
+                    ? ''
+                    : '-';
+                final valueColor = item.isIncome
+                    ? financeColors.income
+                    : item.isTransfer || item.isCardPayment
+                    ? financeColors.transfer
+                    : colors.onSurface;
+                final dotColor = acc == null
+                    ? colors.onSurfaceVariant
+                    : resolveAccountDotColor(
+                        name: acc.name,
+                        isCard: acc.isCard,
+                        cardStyle: acc.cardStyle,
+                        brightness: theme.brightness,
+                      );
+
+                return InkWell(
+                  onTap: () => onEdit(item),
+                  onLongPress: () => onActions(item),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: compact ? 48 : 62,
+                          child: Text(
+                            shortDate(date).substring(0, 5),
+                            style: SaldoTextStyles.monoMeta(
+                              context,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          flex: 4,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              if (compact)
+                                Text(
+                                  '${item.category}${acc != null ? ' · ${acc.name}' : ''}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        if (!compact) ...[
+                          Expanded(
+                            flex: 2,
+                            child: Text(
+                              item.category,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            flex: 2,
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 6,
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    color: dotColor,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    acc?.name ?? '—',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: colors.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          SizedBox(
+                            width: 88,
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: item.status != 'paid' && !item.isCardPayment
+                                  ? InkWell(
+                                      onTap: () => onPaid(item),
+                                      borderRadius: BorderRadius.circular(20),
+                                      child: StatusPill(
+                                        statusLabel(item.status),
+                                        statusColor(context, item.status),
+                                        compact: true,
+                                      ),
+                                    )
+                                  : StatusPill(
+                                      statusLabel(item.status),
+                                      statusColor(context, item.status),
+                                      compact: true,
+                                    ),
+                            ),
+                          ),
+                        ],
+                        SizedBox(
+                          width: compact ? 86 : 112,
+                          child: Text(
+                            '$sign${money(item.amount)}',
+                            textAlign: TextAlign.right,
+                            style: SaldoTextStyles.money(
+                              context,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: valueColor,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _FilterPill extends StatelessWidget {
   const _FilterPill({
     required this.label,
@@ -514,7 +825,7 @@ class _FilterPill extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(20),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
@@ -524,7 +835,7 @@ class _FilterPill extends StatelessWidget {
             child: Text(
               label,
               style: TextStyle(
-                fontSize: 13.5,
+                fontSize: 13,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 color: selected ? activeFg : colors.onSurfaceVariant,
               ),

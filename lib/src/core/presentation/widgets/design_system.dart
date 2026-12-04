@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'saldo_mark.dart';
+
 /// Shared typography and layout tokens for the O Saldo UI.
 abstract final class SaldoTextStyles {
   static const tabularFeatures = [FontFeature.tabularFigures()];
@@ -33,12 +35,33 @@ abstract final class SaldoTextStyles {
   );
 }
 
+/// Convenience semantic accents from the matte neutral system.
+extension SaldoAccentColors on BuildContext {
+  bool get isDarkMode => Theme.of(this).brightness == Brightness.dark;
+
+  Color get accentBlue => isDarkMode
+      ? SaldoBrandColors.accentBlueDark
+      : SaldoBrandColors.accentBlueLight;
+
+  Color get accentGreen => isDarkMode
+      ? SaldoBrandColors.accentGreenDark
+      : SaldoBrandColors.accentGreenLight;
+
+  Color get accentRed => isDarkMode
+      ? SaldoBrandColors.accentRedDark
+      : SaldoBrandColors.accentRedLight;
+
+  Color get accentAmber => isDarkMode
+      ? SaldoBrandColors.accentAmberDark
+      : SaldoBrandColors.accentAmberLight;
+}
+
 /// Centers content within a readable maximum width on wide desktop/web screens.
 class ResponsivePageBody extends StatelessWidget {
   const ResponsivePageBody({
     super.key,
     required this.child,
-    this.maxWidth = 1320,
+    this.maxWidth = 1360,
     this.padding,
   });
 
@@ -49,7 +72,7 @@ class ResponsivePageBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    final horizontal = width >= 920 ? 32.0 : 18.0;
+    final horizontal = width >= 920 ? 28.0 : 16.0;
     final resolvedPadding =
         padding ?? EdgeInsets.fromLTRB(horizontal, 16, horizontal, 112);
     return Align(
@@ -62,12 +85,86 @@ class ResponsivePageBody extends StatelessWidget {
   }
 }
 
-/// Subtle hairline border color tuned for light beige and dark forest surfaces.
+/// Subtle hairline border color tuned for matte obsidian dark and architectural
+/// stone light surfaces (zero glow / luminescence).
 Color saldoHairlineBorder(BuildContext context, {double lightAlpha = 1.0}) {
   final theme = Theme.of(context);
   return theme.brightness == Brightness.dark
-      ? theme.colorScheme.outlineVariant
+      ? Colors.white.withValues(alpha: .075)
       : theme.colorScheme.outlineVariant.withValues(alpha: lightAlpha);
+}
+
+/// Architectural matte card: crisp pure white with soft whisper shadow in light
+/// mode; flat matte obsidian with hairline edge in dark mode (zero neon glow).
+class SaldoMatteCard extends StatelessWidget {
+  const SaldoMatteCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+    this.radius = 14,
+    this.color,
+    this.borderColor,
+    this.selected = false,
+    this.onTap,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final double radius;
+  final Color? color;
+  final Color? borderColor;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final colors = Theme.of(context).colorScheme;
+    final bg = color ?? colors.surface;
+    final effectiveBorder = selected
+        ? (dark ? colors.onSurface.withValues(alpha: .35) : colors.onSurface)
+        : (borderColor ?? saldoHairlineBorder(context));
+
+    final decoration = BoxDecoration(
+      color: bg,
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(
+        color: effectiveBorder,
+        width: selected ? 1.4 : 1.0,
+      ),
+      boxShadow: dark
+          ? null
+          : [
+              BoxShadow(
+                color: const Color(0xff0F172A).withValues(alpha: .04),
+                blurRadius: 12,
+                offset: const Offset(0, 2),
+              ),
+              BoxShadow(
+                color: const Color(0xff0F172A).withValues(alpha: .025),
+                blurRadius: 2,
+                offset: const Offset(0, 1),
+              ),
+            ],
+    );
+
+    if (onTap == null) {
+      return Container(decoration: decoration, padding: padding, child: child);
+    }
+
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(radius),
+      child: Ink(
+        decoration: decoration,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(radius),
+          child: Padding(padding: padding, child: child),
+        ),
+      ),
+    );
+  }
 }
 
 /// Subtle container surface used for nested tiles, chips, and stat pills.
@@ -102,6 +199,103 @@ class SurfacePanel extends StatelessWidget {
   }
 }
 
+/// Crisp segmented pill toggle used across desktop & mobile headers
+/// (e.g. `[Tradicional | Tabular]`, `[Lista | Por banco | Agenda]`).
+class SegmentedPillToggle<T> extends StatelessWidget {
+  const SegmentedPillToggle({
+    super.key,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+  });
+
+  final T value;
+  final List<({T value, String label, IconData? icon})> options;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: dark ? SaldoBrandColors.darkSidebar : SaldoBrandColors.beige100,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: saldoHairlineBorder(context)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final option in options)
+            _PillOption(
+              label: option.label,
+              icon: option.icon,
+              selected: option.value == value,
+              onTap: () => onChanged(option.value),
+              colors: colors,
+              dark: dark,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PillOption extends StatelessWidget {
+  const _PillOption({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+    required this.colors,
+    required this.dark,
+  });
+
+  final String label;
+  final IconData? icon;
+  final bool selected;
+  final VoidCallback onTap;
+  final ColorScheme colors;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = selected
+        ? (dark ? SaldoBrandColors.darkSurfaceHigh : SaldoBrandColors.white)
+        : Colors.transparent;
+    final fg = selected ? colors.onSurface : colors.onSurfaceVariant;
+    return Material(
+      color: bg,
+      borderRadius: BorderRadius.circular(7),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(7),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 14, color: fg),
+                const SizedBox(width: 5),
+              ],
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: fg,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Crisp keyboard shortcut badge (e.g. `Ctrl K`).
 class ShortcutKeyBadge extends StatelessWidget {
   const ShortcutKeyBadge(this.label, {super.key});
@@ -110,13 +304,14 @@ class ShortcutKeyBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final colors = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: colors.outline.withValues(alpha: .4)),
+        color: dark ? SaldoBrandColors.darkSurfaceHigh : SaldoBrandColors.white,
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(color: saldoHairlineBorder(context)),
       ),
       child: Text(
         label,
@@ -127,6 +322,127 @@ class ShortcutKeyBadge extends StatelessWidget {
           letterSpacing: 0.2,
         ),
       ),
+    );
+  }
+}
+
+/// Desktop bottom keyboard hint strip matching the native desktop ergonomics.
+class DesktopKeyboardFooter extends StatelessWidget {
+  const DesktopKeyboardFooter({
+    super.key,
+    required this.hints,
+    this.trailingText,
+  });
+
+  final List<({String keys, String label})> hints;
+  final String? trailingText;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      height: 34,
+      padding: const EdgeInsets.symmetric(horizontal: 18),
+      decoration: BoxDecoration(
+        color: dark ? SaldoBrandColors.darkSidebar : SaldoBrandColors.beige100,
+        border: Border(top: BorderSide(color: saldoHairlineBorder(context))),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (var i = 0; i < hints.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 14),
+                    ShortcutKeyBadge(hints[i].keys),
+                    const SizedBox(width: 6),
+                    Text(
+                      hints[i].label,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: colors.onSurfaceVariant,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          if (trailingText != null) ...[
+            const SizedBox(width: 12),
+            Text(
+              trailingText!,
+              style: TextStyle(
+                fontSize: 11.5,
+                color: colors.onSurfaceVariant,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Native Desktop Master-Detail layout with a live right inspector panel
+/// (visible on wide desktop screens >= 1120px) and optional keyboard hint bar.
+class DesktopMasterDetailView extends StatelessWidget {
+  const DesktopMasterDetailView({
+    super.key,
+    required this.body,
+    this.inspector,
+    this.inspectorWidth = 328,
+    this.footerHints,
+    this.footerTrailing,
+  });
+
+  final Widget body;
+  final Widget? inspector;
+  final double inspectorWidth;
+  final List<({String keys, String label})>? footerHints;
+  final String? footerTrailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final showInspector = inspector != null && width >= 1120;
+    final showFooter = footerHints != null && width >= 920;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+
+    return Column(
+      children: [
+        Expanded(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: body),
+              if (showInspector)
+                Container(
+                  width: inspectorWidth,
+                  decoration: BoxDecoration(
+                    color: dark
+                        ? SaldoBrandColors.darkSidebar
+                        : SaldoBrandColors.white,
+                    border: Border(
+                      left: BorderSide(color: saldoHairlineBorder(context)),
+                    ),
+                  ),
+                  child: inspector,
+                ),
+            ],
+          ),
+        ),
+        if (showFooter)
+          DesktopKeyboardFooter(
+            hints: footerHints!,
+            trailingText: footerTrailing,
+          ),
+      ],
     );
   }
 }
@@ -164,12 +480,9 @@ Future<T?> showAdaptiveSheet<T>({
           clipBehavior: Clip.antiAlias,
           shape: RoundedRectangleBorder(
             borderRadius: const BorderRadius.horizontal(
-              left: Radius.circular(20),
+              left: Radius.circular(18),
             ),
-            side: BorderSide(
-              color: Theme.of(dialogContext).colorScheme.outline
-                  .withValues(alpha: .35),
-            ),
+            side: BorderSide(color: saldoHairlineBorder(dialogContext)),
           ),
           child: SafeArea(child: builder(dialogContext)),
         ),

@@ -20,6 +20,30 @@ class TransactionDraft {
     this.notes = '',
   });
 
+  factory TransactionDraft.template({
+    String type = 'expense',
+    String accountId = '',
+    String mode = 'single',
+    String status = 'pending',
+    DateTime? date,
+  }) {
+    final now = date ?? DateTime.now();
+    return TransactionDraft(
+      name: '',
+      amount: 0,
+      category: financeCategories.first,
+      type: type,
+      accountId: accountId,
+      date: now,
+      dueDate: now,
+      status: status,
+      mode: mode,
+      recurrence: mode == 'recurring' ? 'monthly' : 'none',
+      installmentCount: 1,
+      initialInstallment: 1,
+    );
+  }
+
   final String name;
   final double amount;
   final String category;

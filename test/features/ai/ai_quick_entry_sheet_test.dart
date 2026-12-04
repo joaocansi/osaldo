@@ -395,7 +395,7 @@ void main() {
         ),
       );
 
-      expect(find.text('Lançar'), findsOneWidget);
+      expect(find.byIcon(Icons.auto_awesome_rounded), findsOneWidget);
       expect(find.byIcon(Icons.mic_none_rounded), findsNothing);
 
       final button = find.byKey(const ValueKey('mobile-quick-register-btn'));

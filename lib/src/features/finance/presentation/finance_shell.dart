@@ -21,6 +21,7 @@ import 'pages/accounts_page.dart';
 import 'pages/budgets_page.dart';
 import 'pages/card_account_details_page.dart';
 import 'pages/dashboard_page.dart';
+import 'pages/fixed_installments_page.dart';
 import 'pages/reports_page.dart';
 import 'pages/transactions_page.dart';
 import 'widgets/command_palette.dart';
@@ -58,7 +59,8 @@ class _FinanceShellState extends State<FinanceShell>
   late final DriveSyncController _sync;
   late final AssistantService _assistant;
   late final AssistantPage _assistantPage;
-  int _page = 0;
+  int _page = FinancePageIndex.dashboard;
+  String? _focusedAccountId;
 
   @override
   void initState() {
@@ -89,7 +91,7 @@ class _FinanceShellState extends State<FinanceShell>
       historyRepository: widget.dependencies.aiConversationRepository,
       onDraft: (draft) => _openTransaction(null, draft),
       onAccountDraft: _openAccountDraft,
-      onOpenSettings: () => _selectPage(6),
+      onOpenSettings: () => _selectPage(FinancePageIndex.settings),
     );
     _initialize();
   }
@@ -138,6 +140,15 @@ class _FinanceShellState extends State<FinanceShell>
 
   void _selectPage(int page) => setState(() => _page = page);
 
+  void _focusAccountFromSidebar(FinanceAccount account) {
+    setState(() {
+      _focusedAccountId = account.id;
+      _page = account.isCard
+          ? FinancePageIndex.cards
+          : FinancePageIndex.accounts;
+    });
+  }
+
   Future<void> _openMobileMoreSheet() async {
     final selected = await showModalBottomSheet<int>(
       context: context,
@@ -146,28 +157,46 @@ class _FinanceShellState extends State<FinanceShell>
         child: Wrap(
           children: [
             ListTile(
-              leading: const Icon(Icons.account_balance_wallet_outlined),
-              title: const Text('Contas e cartões'),
-              selected: _page == 2,
-              onTap: () => Navigator.pop(context, 2),
+              leading: const Icon(Icons.account_balance_outlined),
+              title: const Text('Contas'),
+              selected: _page == FinancePageIndex.accounts,
+              onTap: () => Navigator.pop(context, FinancePageIndex.accounts),
             ),
             ListTile(
-              leading: const Icon(Icons.pie_chart_rounded),
+              leading: const Icon(Icons.credit_card_outlined),
+              title: const Text('Cartões'),
+              selected: _page == FinancePageIndex.cards,
+              onTap: () => Navigator.pop(context, FinancePageIndex.cards),
+            ),
+            ListTile(
+              leading: const Icon(Icons.calendar_today_outlined),
+              title: const Text('Fixos & Parcelas'),
+              selected: _page == FinancePageIndex.fixed,
+              onTap: () => Navigator.pop(context, FinancePageIndex.fixed),
+            ),
+            ListTile(
+              leading: const Icon(Icons.donut_small_outlined),
               title: const Text('Orçamento'),
-              selected: _page == 3,
-              onTap: () => Navigator.pop(context, 3),
+              selected: _page == FinancePageIndex.budgets,
+              onTap: () => Navigator.pop(context, FinancePageIndex.budgets),
             ),
             ListTile(
               leading: const Icon(Icons.bar_chart_rounded),
-              title: const Text('Relatórios'),
-              selected: _page == 4,
-              onTap: () => Navigator.pop(context, 4),
+              title: const Text('Análises'),
+              selected: _page == FinancePageIndex.analytics,
+              onTap: () => Navigator.pop(context, FinancePageIndex.analytics),
+            ),
+            ListTile(
+              leading: const Icon(Icons.auto_awesome_outlined),
+              title: const Text('Assistente'),
+              selected: _page == FinancePageIndex.assistant,
+              onTap: () => Navigator.pop(context, FinancePageIndex.assistant),
             ),
             ListTile(
               leading: const Icon(Icons.settings_outlined),
               title: const Text('Configurações'),
-              selected: _page == 6,
-              onTap: () => Navigator.pop(context, 6),
+              selected: _page == FinancePageIndex.settings,
+              onTap: () => Navigator.pop(context, FinancePageIndex.settings),
             ),
           ],
         ),
@@ -312,7 +341,7 @@ class _FinanceShellState extends State<FinanceShell>
       case AIQuickEntryOpenManual(:final draft):
         await _openTransaction(null, draft);
       case AIQuickEntryOpenSettings():
-        _selectPage(6);
+        _selectPage(FinancePageIndex.settings);
     }
   }
 
@@ -636,6 +665,15 @@ class _FinanceShellState extends State<FinanceShell>
   Widget build(BuildContext context) {
     final desktop = MediaQuery.sizeOf(context).width >= 920;
     final loading = _controller.isLoading || _settings.loading;
+    final syncLabel = switch (_sync.status) {
+      SyncStatus.synced => 'Sync OK',
+      SyncStatus.syncing => 'Sync…',
+      SyncStatus.error => 'Sync erro',
+      SyncStatus.resetting => 'Reset…',
+      _ => 'Local',
+    };
+    final syncHealthy = _sync.status != SyncStatus.error;
+
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.keyK, control: true):
@@ -656,6 +694,22 @@ class _FinanceShellState extends State<FinanceShell>
           meta: true,
           shift: true,
         ): _openAlternativeQuickEntry,
+        const SingleActivator(LogicalKeyboardKey.digit1, alt: true): () =>
+            _selectPage(FinancePageIndex.dashboard),
+        const SingleActivator(LogicalKeyboardKey.digit2, alt: true): () =>
+            _selectPage(FinancePageIndex.transactions),
+        const SingleActivator(LogicalKeyboardKey.digit3, alt: true): () =>
+            _selectPage(FinancePageIndex.accounts),
+        const SingleActivator(LogicalKeyboardKey.digit4, alt: true): () =>
+            _selectPage(FinancePageIndex.cards),
+        const SingleActivator(LogicalKeyboardKey.digit5, alt: true): () =>
+            _selectPage(FinancePageIndex.fixed),
+        const SingleActivator(LogicalKeyboardKey.digit6, alt: true): () =>
+            _selectPage(FinancePageIndex.budgets),
+        const SingleActivator(LogicalKeyboardKey.digit7, alt: true): () =>
+            _selectPage(FinancePageIndex.analytics),
+        const SingleActivator(LogicalKeyboardKey.digit8, alt: true): () =>
+            _selectPage(FinancePageIndex.assistant),
       },
       child: Focus(
         autofocus: true,
@@ -674,6 +728,13 @@ class _FinanceShellState extends State<FinanceShell>
                           onSelect: _selectPage,
                           onCommandPalette: _openCommandPalette,
                           onNewTransaction: _openTransaction,
+                          accounts: _controller.accounts,
+                          balanceFor: _controller.accountBalance,
+                          invoiceSummaryFor: _controller.invoiceSummary,
+                          selectedMonth: _controller.selectedMonth,
+                          onOpenAccount: _focusAccountFromSidebar,
+                          syncStatusLabel: syncLabel,
+                          syncHealthy: syncHealthy,
                         ),
                       Expanded(
                         child: Column(
@@ -685,10 +746,11 @@ class _FinanceShellState extends State<FinanceShell>
                                 onTheme: _toggleTheme,
                                 onPage: _selectPage,
                                 onCommandPalette: _openCommandPalette,
-                                monthLabelText: _page == 0
+                                monthLabelText:
+                                    _page == FinancePageIndex.dashboard
                                     ? _shortMonthChip(_controller.selectedMonth)
                                     : null,
-                                onTapMonth: _page == 0
+                                onTapMonth: _page == FinancePageIndex.dashboard
                                     ? _pickDashboardMonth
                                     : null,
                               ),
@@ -727,16 +789,19 @@ class _FinanceShellState extends State<FinanceShell>
   Widget _buildPageHost() => Stack(
     fit: StackFit.expand,
     children: [
-      if (_page != 5) _buildPage(),
+      if (_page != FinancePageIndex.assistant) _buildPage(),
       Offstage(
-        offstage: _page != 5,
-        child: TickerMode(enabled: _page == 5, child: _assistantPage),
+        offstage: _page != FinancePageIndex.assistant,
+        child: TickerMode(
+          enabled: _page == FinancePageIndex.assistant,
+          child: _assistantPage,
+        ),
       ),
     ],
   );
 
   Widget _buildPage() => switch (_page) {
-    0 => DashboardPage(
+    FinancePageIndex.dashboard => DashboardPage(
       displayName: widget.displayName,
       month: _controller.selectedMonth,
       transactions: _controller.transactionsForMonth(_controller.selectedMonth),
@@ -749,14 +814,17 @@ class _FinanceShellState extends State<FinanceShell>
       invoiceSummaryFor: _controller.invoiceSummary,
       availableFor: _controller.cardAvailableLimit,
       onMonth: _controller.selectMonth,
-      onTransactions: () => _selectPage(1),
+      onTransactions: () => _selectPage(FinancePageIndex.transactions),
       onAccount: _openAccount,
       onNewTransaction: _openPrimaryQuickEntry,
       onAlternativeNewTransaction: _openAlternativeQuickEntry,
+      onMarkPaid: _markAsPaid,
+      onOpenFixed: () => _selectPage(FinancePageIndex.fixed),
+      onOpenCards: () => _selectPage(FinancePageIndex.cards),
       aiQuickEntry: _settings.ai.isAIQuickEntry,
       voiceEnabled: _settings.ai.voiceEnabled,
     ),
-    1 => TransactionsPage(
+    FinancePageIndex.transactions => TransactionsPage(
       transactions: _controller.transactions,
       transactionsForMonth: _controller.transactionsForMonth,
       accounts: _controller.accounts,
@@ -768,8 +836,12 @@ class _FinanceShellState extends State<FinanceShell>
       aiQuickEntry: _settings.ai.isAIQuickEntry,
       voiceEnabled: _settings.ai.voiceEnabled,
     ),
-    2 => AccountsPage(
+    FinancePageIndex.accounts => AccountsPage(
+      section: AccountsViewSection.accounts,
       accounts: _controller.accounts,
+      transactions: _controller.transactions,
+      month: _controller.selectedMonth,
+      initialSelectedAccountId: _focusedAccountId,
       balanceFor: _controller.accountBalance,
       invoiceSummaryFor: _controller.invoiceSummary,
       availableFor: _controller.cardAvailableLimit,
@@ -777,15 +849,51 @@ class _FinanceShellState extends State<FinanceShell>
       onEdit: _updateAccount,
       onDelete: _deleteAccount,
       onOpen: _openAccount,
+      onNewTransaction: (draft) => _openTransaction(null, draft),
+      onEditTransaction: _openTransaction,
     ),
-    3 => BudgetsPage(
+    FinancePageIndex.cards => AccountsPage(
+      section: AccountsViewSection.cards,
+      accounts: _controller.accounts,
+      transactions: _controller.transactions,
+      month: _controller.selectedMonth,
+      initialSelectedAccountId: _focusedAccountId,
+      balanceFor: _controller.accountBalance,
+      invoiceSummaryFor: _controller.invoiceSummary,
+      availableFor: _controller.cardAvailableLimit,
+      onAdd: _addAccount,
+      onEdit: _updateAccount,
+      onDelete: _deleteAccount,
+      onOpen: _openAccount,
+      onNewTransaction: (draft) => _openTransaction(null, draft),
+      onEditTransaction: _openTransaction,
+    ),
+    FinancePageIndex.fixed => FixedInstallmentsPage(
+      transactions: _controller.transactions,
+      accounts: _controller.accounts,
+      month: _controller.selectedMonth,
+      onMonth: _controller.selectMonth,
+      onEdit: _openTransaction,
+      onPaid: _markAsPaid,
+      onDelete: _deleteTransaction,
+      onNewFixed: (draft) => _openTransaction(null, draft),
+    ),
+    FinancePageIndex.budgets => BudgetsPage(
       budgets: _controller.budgets,
       transactions: _controller.transactions,
+      accounts: _controller.accounts,
+      month: _controller.selectedMonth,
       onSave: _saveBudget,
       onDelete: _deleteBudget,
     ),
-    4 => ReportsPage(transactions: _controller.transactions),
-    5 => const SizedBox.shrink(),
+    FinancePageIndex.analytics => ReportsPage(
+      transactions: _controller.transactions,
+      accounts: _controller.accounts,
+      balanceFor: _controller.accountBalance,
+      invoiceSummaryFor: _controller.invoiceSummary,
+      month: _controller.selectedMonth,
+    ),
+    FinancePageIndex.assistant => const SizedBox.shrink(),
     _ => SettingsPage(
       controller: _settings,
       sync: _sync,
