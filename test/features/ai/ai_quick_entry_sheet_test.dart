@@ -24,144 +24,54 @@ import 'package:saldo_sh/src/features/settings/data/drift_settings_repository.da
 import 'package:saldo_sh/src/features/settings/domain/app_settings.dart';
 
 void main() {
-  test('persists quickEntryMode, voiceEnabled, and silence delay preferences', () async {
-    final db = AppDatabase.forTesting(NativeDatabase.memory());
-    addTearDown(db.close);
-    final repo = DriftSettingsRepository(db, DeviceIdentity(db));
-    final secrets = _MemorySecretStore();
-    final controller = SettingsController(repo, secrets, _StubAIProvider());
-    await controller.initialize();
+  test(
+    'persists quickEntryMode, voiceEnabled, and long-press preferences',
+    () async {
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db.close);
+      final repo = DriftSettingsRepository(db, DeviceIdentity(db));
+      final secrets = _MemorySecretStore();
+      final controller = SettingsController(repo, secrets, _StubAIProvider());
+      await controller.initialize();
 
-    expect(controller.ai.quickEntryMode, 'manual');
-    expect(controller.ai.voiceEnabled, isTrue);
-    expect(controller.ai.autoStopVoiceOnSilence, isTrue);
-    expect(controller.ai.voiceSilenceDelayMs, 1800);
-    expect(controller.ai.longPressSwitchesQuickEntry, isTrue);
+      expect(controller.ai.quickEntryMode, 'manual');
+      expect(controller.ai.voiceEnabled, isTrue);
+      expect(controller.ai.longPressSwitchesQuickEntry, isTrue);
 
-    await controller.saveQuickEntryPreferences(
-      quickEntryMode: 'ai',
-      voiceEnabled: false,
-      longPressSwitchesQuickEntry: false,
-      autoStopVoiceOnSilence: false,
-      voiceSilenceDelayMs: 2500,
-    );
+      await controller.saveQuickEntryPreferences(
+        quickEntryMode: 'ai',
+        voiceEnabled: false,
+        longPressSwitchesQuickEntry: false,
+      );
 
-    final reloaded = SettingsController(repo, secrets, _StubAIProvider());
-    await reloaded.initialize();
-    expect(reloaded.ai.isAIQuickEntry, isTrue);
-    expect(reloaded.ai.voiceEnabled, isFalse);
-    expect(reloaded.ai.autoStopVoiceOnSilence, isFalse);
-    expect(reloaded.ai.voiceSilenceDelayMs, 2500);
-    expect(reloaded.ai.longPressSwitchesQuickEntry, isFalse);
-  });
-
-  test('VoiceActivityTracker resets silence delay when speech resumes and auto-stops after full delay', () {
-    final tracker = VoiceActivityTracker(
-      silenceDelay: const Duration(milliseconds: 1800),
-      minSpeechDuration: const Duration(milliseconds: 200),
-      calibrationWindow: const Duration(milliseconds: 300),
-    );
-    const frame = Duration(milliseconds: 100);
-
-    // 300ms quiet background noise calibration
-    for (var i = 0; i < 3; i++) {
-      final state = tracker.addFrame(rms: 0.006, frameDuration: frame);
-      expect(state.speechDetected, isFalse);
-      expect(state.shouldAutoStop, isFalse);
-    }
-
-    // 300ms real speech
-    late VoiceRecordingState state;
-    for (var i = 0; i < 3; i++) {
-      state = tracker.addFrame(rms: 0.14, frameDuration: frame);
-    }
-    expect(state.speechDetected, isTrue);
-    expect(state.silenceProgress, 0);
-
-    // 1000ms mid-sentence pause (< 1800ms delay) -> must NOT stop
-    for (var i = 0; i < 10; i++) {
-      state = tracker.addFrame(rms: 0.005, frameDuration: frame);
-    }
-    expect(state.isCountingSilence, isTrue);
-    expect(state.shouldAutoStop, isFalse);
-
-    // User resumes speaking -> resets silence progress back to 0!
-    state = tracker.addFrame(rms: 0.14, frameDuration: frame);
-    expect(state.silenceProgress, 0);
-    expect(state.shouldAutoStop, isFalse);
-
-    // 1700ms silence -> still waiting
-    for (var i = 0; i < 17; i++) {
-      state = tracker.addFrame(rms: 0.005, frameDuration: frame);
-    }
-    expect(state.shouldAutoStop, isFalse);
-
-    // 1800ms silence -> auto-stops!
-    state = tracker.addFrame(rms: 0.005, frameDuration: frame);
-    expect(state.shouldAutoStop, isTrue);
-  });
-
-  test('VoiceActivityTracker ignores loud constant room/fan noise and still auto-stops', () {
-    final tracker = VoiceActivityTracker(
-      silenceDelay: const Duration(milliseconds: 1200),
-      minSpeechDuration: const Duration(milliseconds: 200),
-      calibrationWindow: const Duration(milliseconds: 400),
-    );
-    const frame = Duration(milliseconds: 100);
-
-    // Loud constant fan noise (0.07 RMS) during calibration + 1s waiting
-    late VoiceRecordingState state;
-    for (var i = 0; i < 14; i++) {
-      state = tracker.addFrame(rms: 0.07, frameDuration: frame);
-      expect(state.speechDetected, isFalse);
-      expect(state.level, 0.0);
-    }
-
-    // User speaks clearly above the fan noise (0.24 RMS for 300ms)
-    for (var i = 0; i < 3; i++) {
-      state = tracker.addFrame(rms: 0.24, frameDuration: frame);
-    }
-    expect(state.speechDetected, isTrue);
-    expect(state.level, greaterThan(0.5));
-
-    // Returns to fan noise (0.07 RMS) for 1200ms -> detects silence and auto-stops!
-    for (var i = 0; i < 12; i++) {
-      state = tracker.addFrame(rms: 0.07, frameDuration: frame);
-    }
-    expect(state.shouldAutoStop, isTrue);
-  });
+      final reloaded = SettingsController(repo, secrets, _StubAIProvider());
+      await reloaded.initialize();
+      expect(reloaded.ai.isAIQuickEntry, isTrue);
+      expect(reloaded.ai.voiceEnabled, isFalse);
+      expect(reloaded.ai.longPressSwitchesQuickEntry, isFalse);
+    },
+  );
 
   test('HighPassPcmFilter strips DC offset and low-frequency rumble', () {
-    final sampleCount = 1600; // 100ms at 16kHz
+    const sampleCount = 1600; // 100ms at 16kHz
     final dcAndHum = Uint8List(sampleCount * 2);
     final data = ByteData.sublistView(dcAndHum);
     for (var i = 0; i < sampleCount; i++) {
-      // Constant DC offset (0.25) that would otherwise look like loud speech
       data.setInt16(i * 2, (0.25 * 32767).round(), Endian.little);
     }
-    final rawRms = computePcm16Rms(dcAndHum);
-    final filter = HighPassPcmFilter(cutoffHz: 180, sampleRate: 16000);
-    // Warm up filter on first frame, measure second frame
-    filter.processRms(dcAndHum);
-    final filteredRms = filter.processRms(dcAndHum);
+    final filter = HighPassPcmFilter(cutoffHz: 150, sampleRate: 16000);
+    // Warm up filter on first frame, measure second frame.
+    filter.processLevel(dcAndHum);
+    final filteredLevel = filter.processLevel(dcAndHum);
+    expect(filteredLevel, lessThan(0.05));
 
-    expect(rawRms, greaterThan(0.20));
-    expect(filteredRms, lessThan(0.01));
-  });
-
-  test('VoiceActivityTracker times out gracefully when no speech is detected', () {
-    final tracker = VoiceActivityTracker(
-      noSpeechTimeout: const Duration(seconds: 2),
+    final cleaned = HighPassPcmFilter.filterBuffer(dcAndHum);
+    final cleanedData = ByteData.sublistView(cleaned);
+    final tailSample = cleanedData.getInt16(
+      (sampleCount - 1) * 2,
+      Endian.little,
     );
-    VoiceRecordingState state = const VoiceRecordingState();
-    for (var i = 0; i < 20; i++) {
-      state = tracker.addFrame(
-        rms: 0.004,
-        frameDuration: const Duration(milliseconds: 100),
-      );
-    }
-    expect(state.speechDetected, isFalse);
-    expect(state.noSpeechTimedOut, isTrue);
+    expect(tailSample.abs(), lessThan(400));
   });
 
   test('encodePcm16MonoToWav builds a valid RIFF WAVE header', () {
@@ -174,7 +84,7 @@ void main() {
   });
 
   testWidgets(
-    'voice mode auto-stops on silence delay, trims tail, and confirms draft in one tap',
+    'desktop mode clicks to start and clicks again to stop, send audio, and confirm draft',
     (tester) async {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
       addTearDown(db.close);
@@ -182,16 +92,17 @@ void main() {
         DriftFinanceRepository(db, DeviceIdentity(db)),
       );
       await finance.initialize();
-      final inter = FinanceAccount(
-        id: 'card-inter',
-        name: 'Cartão Inter',
-        kind: 'card',
-        openingBalance: 0,
-        limit: 5000,
-        closingDay: 5,
-        dueDay: 12,
+      await finance.addAccount(
+        FinanceAccount(
+          id: 'card-inter',
+          name: 'Cartão Inter',
+          kind: 'card',
+          openingBalance: 0,
+          limit: 5000,
+          closingDay: 5,
+          dueDay: 12,
+        ),
       );
-      await finance.addAccount(inter);
 
       final provider = _DraftingAIProvider();
       final secrets = _MemorySecretStore()..values[SecretKeys.aiApiKey] = 'key';
@@ -212,12 +123,11 @@ void main() {
               settings: const AISettings(
                 quickEntryMode: 'ai',
                 voiceEnabled: true,
-                autoStopVoiceOnSilence: true,
-                voiceSilenceDelayMs: 1800,
               ),
               hasAIKey: true,
               accounts: finance.accounts,
               recorder: recorder,
+              holdToRecord: false,
               onConfirmDraft: (draft) async {
                 confirmedDraft = draft;
                 return true;
@@ -227,40 +137,28 @@ void main() {
         ),
       );
 
-      expect(find.byKey(const ValueKey('ai-quick-entry-mic-btn')), findsOneWidget);
-      expect(find.byKey(const ValueKey('ai-quick-entry-manual-btn')), findsOneWidget);
+      expect(find.text('Clique para falar'), findsOneWidget);
+      final micBtn = find.byKey(const ValueKey('ai-quick-entry-mic-btn'));
+      expect(micBtn, findsOneWidget);
 
-      await tester.tap(find.byKey(const ValueKey('ai-quick-entry-mic-btn')));
-      await tester.pump();
-      expect(find.textContaining('Pode falar'), findsOneWidget);
-
-      // Simulate speech detected, then trailing silence countdown
-      recorder.emit(const VoiceRecordingState(level: 0.7, speechDetected: true));
+      // Click once to start recording.
+      await tester.tap(micBtn);
       await tester.pump();
       expect(find.textContaining('Ouvindo'), findsOneWidget);
+      expect(find.text('Cancelar'), findsOneWidget);
 
-      recorder.emit(
-        const VoiceRecordingState(
-          level: 0.05,
-          speechDetected: true,
-          silenceProgress: 0.5,
-        ),
-      );
-      await tester.pump();
-      expect(find.textContaining('Pausa detectada'), findsOneWidget);
+      // Audio levels and silence never auto-stop recording.
+      recorder.emitLevel(0.6);
+      await tester.pump(const Duration(seconds: 2));
+      recorder.emitLevel(0.0);
+      await tester.pump(const Duration(seconds: 3));
+      expect(provider.calls, 0);
+      expect(find.textContaining('Ouvindo'), findsOneWidget);
 
-      // Simulate end of silence delay -> automatic stop + send!
-      recorder.emit(
-        const VoiceRecordingState(
-          level: 0.02,
-          speechDetected: true,
-          silenceProgress: 1.0,
-          shouldAutoStop: true,
-        ),
-      );
+      // Click again to stop and send to AI.
+      await tester.tap(micBtn);
       await tester.pumpAndSettle();
 
-      expect(recorder.lastTrimTrailingSilence, const Duration(milliseconds: 1550));
       expect(provider.sawAudioPart, isTrue);
       expect(find.text('Padaria'), findsOneWidget);
       expect(find.text('Confirmar'), findsOneWidget);
@@ -271,6 +169,145 @@ void main() {
 
       expect(confirmedDraft?.name, 'Padaria');
       expect(confirmedDraft?.amount, closeTo(48.50, 0.001));
+    },
+  );
+
+  testWidgets(
+    'mobile hold-to-record shows hint on quick tap, records while held, and sends on release',
+    (tester) async {
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db.close);
+      final finance = FinanceController(
+        DriftFinanceRepository(db, DeviceIdentity(db)),
+      );
+      await finance.initialize();
+      await finance.addAccount(
+        FinanceAccount(
+          id: 'card-inter',
+          name: 'Cartão Inter',
+          kind: 'card',
+          openingBalance: 0,
+          limit: 5000,
+          closingDay: 5,
+          dueDay: 12,
+        ),
+      );
+
+      final provider = _DraftingAIProvider();
+      final secrets = _MemorySecretStore()..values[SecretKeys.aiApiKey] = 'key';
+      final service = AssistantService(
+        AIGateway(provider, FinanceToolRegistry(finance)),
+        secrets,
+      );
+      final recorder = _FakeVoiceRecorder();
+      addTearDown(recorder.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.build(Brightness.light),
+          home: Scaffold(
+            body: AIQuickEntrySheet(
+              service: service,
+              settings: const AISettings(
+                quickEntryMode: 'ai',
+                voiceEnabled: true,
+              ),
+              hasAIKey: true,
+              accounts: finance.accounts,
+              recorder: recorder,
+              holdToRecord: true,
+              onConfirmDraft: (_) async => true,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Segure para falar'), findsOneWidget);
+      final micBtn = find.byKey(const ValueKey('ai-quick-entry-mic-btn'));
+
+      // Quick tap displays gentle hint instead of starting recording.
+      await tester.tap(micBtn);
+      await tester.pump();
+      expect(
+        find.text('Segure o botão para falar e solte para enviar.'),
+        findsOneWidget,
+      );
+      expect(recorder.startCalls, 0);
+
+      // Hold mic button -> recording starts with WhatsApp-style UI.
+      final gesture = await tester.startGesture(tester.getCenter(micBtn));
+      await tester.pump(const Duration(milliseconds: 240));
+      await tester.pump();
+      expect(recorder.startCalls, 1);
+      expect(find.text('Deslize para cancelar'), findsOneWidget);
+      expect(find.text('Solte para enviar à IA'), findsOneWidget);
+
+      // Release -> stops and sends audio to AI.
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(recorder.stopCalls, 1);
+      expect(provider.sawAudioPart, isTrue);
+      expect(find.text('Padaria'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'mobile hold-to-record cancels cleanly without calling AI when slid left',
+    (tester) async {
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db.close);
+      final finance = FinanceController(
+        DriftFinanceRepository(db, DeviceIdentity(db)),
+      );
+      await finance.initialize();
+
+      final provider = _DraftingAIProvider();
+      final secrets = _MemorySecretStore()..values[SecretKeys.aiApiKey] = 'key';
+      final service = AssistantService(
+        AIGateway(provider, FinanceToolRegistry(finance)),
+        secrets,
+      );
+      final recorder = _FakeVoiceRecorder();
+      addTearDown(recorder.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.build(Brightness.light),
+          home: Scaffold(
+            body: AIQuickEntrySheet(
+              service: service,
+              settings: const AISettings(
+                quickEntryMode: 'ai',
+                voiceEnabled: true,
+              ),
+              hasAIKey: true,
+              accounts: finance.accounts,
+              recorder: recorder,
+              holdToRecord: true,
+              onConfirmDraft: (_) async => true,
+            ),
+          ),
+        ),
+      );
+
+      final micBtn = find.byKey(const ValueKey('ai-quick-entry-mic-btn'));
+      final gesture = await tester.startGesture(tester.getCenter(micBtn));
+      await tester.pump(const Duration(milliseconds: 240));
+      await tester.pump();
+      expect(find.text('Deslize para cancelar'), findsOneWidget);
+
+      // Slide left past cancel threshold -> cancels immediately.
+      await gesture.moveBy(const Offset(-120, 0));
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(recorder.cancelCalls, 1);
+      expect(recorder.stopCalls, 0);
+      expect(provider.calls, 0);
+      expect(provider.sawAudioPart, isFalse);
+      expect(find.text('Segure para falar'), findsOneWidget);
     },
   );
 
@@ -371,28 +408,27 @@ void main() {
 }
 
 class _FakeVoiceRecorder implements VoiceRecorder {
-  final _controller = StreamController<VoiceRecordingState>.broadcast();
-  Duration? lastTrimTrailingSilence;
+  final _controller = StreamController<double>.broadcast();
+  int startCalls = 0;
+  int stopCalls = 0;
+  int cancelCalls = 0;
 
-  void emit(VoiceRecordingState state) => _controller.add(state);
+  void emitLevel(double level) => _controller.add(level);
 
   @override
-  Stream<VoiceRecordingState> get stateStream => _controller.stream;
+  Stream<double> get levelStream => _controller.stream;
 
   @override
   Future<bool> isSupported() async => true;
 
   @override
-  Future<void> start({
-    bool autoStopOnSilence = true,
-    Duration silenceDelay = const Duration(milliseconds: 1800),
-  }) async {}
+  Future<void> start() async {
+    startCalls++;
+  }
 
   @override
-  Future<RecordedAudio?> stop({
-    Duration trimTrailingSilence = Duration.zero,
-  }) async {
-    lastTrimTrailingSilence = trimTrailingSilence;
+  Future<RecordedAudio?> stop() async {
+    stopCalls++;
     return RecordedAudio(
       bytes: encodePcm16MonoToWav(Uint8List.fromList(List<int>.filled(64, 1))),
       format: 'wav',
@@ -401,7 +437,9 @@ class _FakeVoiceRecorder implements VoiceRecorder {
   }
 
   @override
-  Future<void> cancel() async {}
+  Future<void> cancel() async {
+    cancelCalls++;
+  }
 
   @override
   Future<void> dispose() => _controller.close();
@@ -409,7 +447,7 @@ class _FakeVoiceRecorder implements VoiceRecorder {
 
 class _DraftingAIProvider implements AIProvider {
   bool sawAudioPart = false;
-  int _calls = 0;
+  int calls = 0;
 
   @override
   Future<AIProviderResponse> complete({
@@ -418,7 +456,7 @@ class _DraftingAIProvider implements AIProvider {
     required List<Map<String, dynamic>> messages,
     required List<AIToolDefinition> tools,
   }) async {
-    _calls++;
+    calls++;
     for (final msg in messages) {
       final content = msg['content'];
       if (content is List &&
@@ -426,7 +464,7 @@ class _DraftingAIProvider implements AIProvider {
         sawAudioPart = true;
       }
     }
-    if (_calls == 1) {
+    if (calls == 1) {
       return const AIProviderResponse(
         content: '',
         toolCalls: [

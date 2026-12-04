@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -39,6 +41,7 @@ class AIQuickEntrySheet extends StatefulWidget {
     required this.accounts,
     required this.onConfirmDraft,
     this.recorder,
+    this.holdToRecord,
   });
 
   final AssistantService service;
@@ -48,12 +51,19 @@ class AIQuickEntrySheet extends StatefulWidget {
   final Future<bool> Function(TransactionDraft draft) onConfirmDraft;
   final VoiceRecorder? recorder;
 
+  /// When `true`, uses WhatsApp-style hold-to-record + slide-to-cancel
+  /// (default on mobile platforms). When `false`, uses simple click-to-toggle
+  /// (default on desktop).
+  final bool? holdToRecord;
+
   @override
   State<AIQuickEntrySheet> createState() => _AIQuickEntrySheetState();
 }
 
 class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
     with SingleTickerProviderStateMixin {
+  static const double _slideCancelThreshold = -88.0;
+
   final _textController = TextEditingController();
   final _textFocus = FocusNode();
   late final VoiceRecorder _recorder;
@@ -66,18 +76,29 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
   String? _assistantMessage;
   String? _errorMessage;
   String? _progressMessage;
+  String? _tapHint;
   bool _recording = false;
   bool _busy = false;
   bool _savingAll = false;
   bool _inputFocused = false;
   bool _inputHovered = false;
+  bool _startingVoice = false;
+  bool _pendingStopAfterStart = false;
+  bool _pendingCancelAfterStart = false;
+  bool _slideCancelled = false;
+  double _slideCancelOffset = 0;
+  double _voiceLevel = 0;
   int _recordSeconds = 0;
   Timer? _recordTimer;
-  StreamSubscription<VoiceRecordingState>? _voiceStateSub;
-  VoiceRecordingState _voiceState = const VoiceRecordingState();
+  Timer? _tapHintTimer;
+  StreamSubscription<double>? _levelSub;
 
   bool get _voiceEnabled => widget.settings.voiceEnabled;
-  bool get _autoStopEnabled => widget.settings.autoStopVoiceOnSilence;
+  bool get _useHoldToRecord {
+    if (widget.holdToRecord != null) return widget.holdToRecord!;
+    return defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS;
+  }
 
   @override
   void initState() {
@@ -94,7 +115,8 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
   @override
   void dispose() {
     _recordTimer?.cancel();
-    unawaited(_voiceStateSub?.cancel());
+    _tapHintTimer?.cancel();
+    unawaited(_levelSub?.cancel());
     if (_ownsRecorder) {
       unawaited(_recorder.dispose());
     }
@@ -112,24 +134,62 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
     if (_inputFocused != next) setState(() => _inputFocused = next);
   }
 
+  void _showTapHint(String message) {
+    _tapHintTimer?.cancel();
+    setState(() => _tapHint = message);
+    _tapHintTimer = Timer(const Duration(milliseconds: 2600), () {
+      if (!mounted) return;
+      setState(() => _tapHint = null);
+    });
+  }
+
   Future<void> _toggleVoice() async {
     if (_busy) return;
     if (_recording) {
       await _stopAndSendVoice();
       return;
     }
+    await _startVoice();
+  }
+
+  Future<void> _startVoice() async {
+    if (_busy || _recording || _startingVoice) return;
+    _startingVoice = true;
+    _pendingStopAfterStart = false;
+    _pendingCancelAfterStart = false;
+    _tapHintTimer?.cancel();
     setState(() {
       _errorMessage = null;
-      _voiceState = const VoiceRecordingState();
+      _tapHint = null;
+      _voiceLevel = 0;
     });
     try {
-      await _voiceStateSub?.cancel();
-      await _recorder.start(
-        autoStopOnSilence: _autoStopEnabled,
-        silenceDelay: widget.settings.voiceSilenceDelay,
-      );
-      if (!mounted) return;
-      _voiceStateSub = _recorder.stateStream.listen(_handleVoiceState);
+      await _levelSub?.cancel();
+      _levelSub = null;
+      await _recorder.start();
+      if (!mounted) {
+        unawaited(_recorder.cancel());
+        return;
+      }
+      _startingVoice = false;
+      if (_pendingCancelAfterStart) {
+        _pendingCancelAfterStart = false;
+        _pendingStopAfterStart = false;
+        await _recorder.cancel();
+        return;
+      }
+      if (_pendingStopAfterStart) {
+        _pendingStopAfterStart = false;
+        await _recorder.cancel();
+        if (mounted) {
+          _showTapHint('Segure o botão para falar e solte para enviar.');
+        }
+        return;
+      }
+      _levelSub = _recorder.levelStream.listen((level) {
+        if (!mounted || !_recording) return;
+        setState(() => _voiceLevel = level);
+      });
       _recordTimer?.cancel();
       setState(() {
         _recording = true;
@@ -141,9 +201,15 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
         setState(() => _recordSeconds++);
       });
     } on VoiceRecorderException catch (error) {
+      _startingVoice = false;
+      _pendingStopAfterStart = false;
+      _pendingCancelAfterStart = false;
       if (!mounted) return;
       setState(() => _errorMessage = error.message);
     } catch (_) {
+      _startingVoice = false;
+      _pendingStopAfterStart = false;
+      _pendingCancelAfterStart = false;
       if (!mounted) return;
       setState(() {
         _errorMessage =
@@ -152,32 +218,79 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
     }
   }
 
-  void _handleVoiceState(VoiceRecordingState state) {
-    if (!mounted || !_recording) return;
-    if (state.noSpeechTimedOut) {
-      unawaited(_handleNoSpeechTimeout());
-      return;
-    }
-    if (state.shouldAutoStop) {
-      unawaited(_stopAndSendVoice(trimSilence: true));
-      return;
-    }
-    setState(() => _voiceState = state);
+  void _handleHoldModeQuickTap() {
+    if (_busy || _recording || _startingVoice) return;
+    unawaited(HapticFeedback.selectionClick());
+    _showTapHint('Segure o botão para falar e solte para enviar.');
   }
 
-  Future<void> _handleNoSpeechTimeout() async {
-    await _cancelVoice();
-    if (!mounted) return;
+  void _handleHoldStart(LongPressStartDetails _) {
+    if (_busy) return;
     setState(() {
-      _errorMessage =
-          'Nenhuma fala detectada. Toque no microfone para tentar novamente.';
+      _slideCancelled = false;
+      _slideCancelOffset = 0;
     });
+    unawaited(HapticFeedback.mediumImpact());
+    unawaited(_startVoice());
+  }
+
+  void _handleHoldMoveUpdate(LongPressMoveUpdateDetails details) {
+    if (_slideCancelled || (!_recording && !_startingVoice)) return;
+    final dx = details.offsetFromOrigin.dx.clamp(-120.0, 0.0);
+    if (dx <= _slideCancelThreshold) {
+      setState(() {
+        _slideCancelled = true;
+        _slideCancelOffset = 0;
+      });
+      unawaited(HapticFeedback.heavyImpact());
+      if (_startingVoice) {
+        _pendingCancelAfterStart = true;
+      } else {
+        unawaited(_cancelVoice());
+      }
+      return;
+    }
+    if ((dx - _slideCancelOffset).abs() >= 0.5) {
+      setState(() => _slideCancelOffset = dx);
+    }
+  }
+
+  void _handleHoldEnd(LongPressEndDetails _) {
+    final wasCancelled = _slideCancelled;
+    setState(() {
+      _slideCancelled = false;
+      _slideCancelOffset = 0;
+    });
+    if (wasCancelled) return;
+    if (_startingVoice) {
+      _pendingStopAfterStart = true;
+      return;
+    }
+    if (_recording) {
+      unawaited(HapticFeedback.lightImpact());
+      unawaited(_stopAndSendVoice());
+    }
+  }
+
+  void _handleHoldCancel() {
+    setState(() {
+      _slideCancelled = false;
+      _slideCancelOffset = 0;
+    });
+    if (_startingVoice) {
+      _pendingCancelAfterStart = true;
+    } else if (_recording) {
+      unawaited(_cancelVoice());
+    }
   }
 
   Future<void> _cancelVoice() async {
+    _startingVoice = false;
+    _pendingCancelAfterStart = false;
+    _pendingStopAfterStart = false;
     _recordTimer?.cancel();
-    final sub = _voiceStateSub;
-    _voiceStateSub = null;
+    final sub = _levelSub;
+    _levelSub = null;
     _pulseController
       ..stop()
       ..reset();
@@ -185,18 +298,19 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
       setState(() {
         _recording = false;
         _recordSeconds = 0;
-        _voiceState = const VoiceRecordingState();
+        _voiceLevel = 0;
+        _slideCancelOffset = 0;
       });
     }
     unawaited(sub?.cancel());
     await _recorder.cancel();
   }
 
-  Future<void> _stopAndSendVoice({bool trimSilence = false}) async {
+  Future<void> _stopAndSendVoice() async {
     if (!_recording) return;
     _recordTimer?.cancel();
-    final sub = _voiceStateSub;
-    _voiceStateSub = null;
+    final sub = _levelSub;
+    _levelSub = null;
     _pulseController
       ..stop()
       ..reset();
@@ -204,20 +318,13 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
       _recording = false;
       _busy = true;
       _errorMessage = null;
-      _voiceState = const VoiceRecordingState();
+      _voiceLevel = 0;
+      _slideCancelOffset = 0;
       _progressMessage = 'Processando áudio gravado…';
     });
     unawaited(sub?.cancel());
     try {
-      final trimDuration = trimSilence
-          ? Duration(
-              milliseconds: (widget.settings.voiceSilenceDelayMs - 250).clamp(
-                0,
-                3500,
-              ),
-            )
-          : Duration.zero;
-      final audio = await _recorder.stop(trimTrailingSilence: trimDuration);
+      final audio = await _recorder.stop();
       if (audio == null) {
         if (mounted) {
           setState(() {
@@ -722,6 +829,306 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
   }
 
   Widget _buildVoiceCenter(BuildContext context) {
+    return _useHoldToRecord
+        ? _buildMobileHoldVoiceCenter(context)
+        : _buildDesktopClickVoiceCenter(context);
+  }
+
+  Widget _buildMobileHoldVoiceCenter(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    final baseOuterRing = dark
+        ? SaldoBrandColors.sageDarkContainer.withValues(alpha: .55)
+        : SaldoBrandColors.sageSoft;
+    final baseMidRing = dark
+        ? SaldoBrandColors.sageDarkContainer
+        : SaldoBrandColors.sageBorder.withValues(alpha: .72);
+    final cancelProgress =
+        (-_slideCancelOffset / -_slideCancelThreshold).clamp(0.0, 1.0);
+    final activeButtonColor =
+        Color.lerp(colors.primary, colors.error, cancelProgress) ??
+        colors.primary;
+    final outerRing = _recording
+        ? (Color.lerp(
+                baseOuterRing,
+                colors.error.withValues(alpha: dark ? .28 : .16),
+                cancelProgress,
+              ) ??
+              baseOuterRing)
+        : baseOuterRing;
+    final midRing = _recording
+        ? (Color.lerp(
+                baseMidRing,
+                colors.error.withValues(alpha: dark ? .45 : .28),
+                cancelProgress,
+              ) ??
+              baseMidRing)
+        : baseMidRing;
+    final showTrashOnMic = _recording && cancelProgress >= 0.55;
+
+    return Column(
+      children: [
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 180),
+          child: _recording
+              ? Padding(
+                  key: const ValueKey('mobile-recording-pill'),
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: dark
+                          ? SaldoBrandColors.darkSurface
+                          : SaldoBrandColors.white,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: colors.error.withValues(alpha: .32),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AnimatedBuilder(
+                          animation: _pulseController,
+                          builder: (context, _) => Container(
+                            width: 9,
+                            height: 9,
+                            decoration: BoxDecoration(
+                              color: colors.error.withValues(
+                                alpha: 0.4 + (_pulseController.value * 0.6),
+                              ),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          _formatTimer(_recordSeconds),
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: colors.error,
+                            fontFeatures: SaldoTextStyles.tabularFeatures,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        _WaveDecoration(
+                          active: true,
+                          level: _voiceLevel,
+                          mirror: false,
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : const SizedBox.shrink(key: ValueKey('mobile-idle-pill')),
+        ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AnimatedOpacity(
+              duration: const Duration(milliseconds: 180),
+              opacity: _recording ? 0.0 : 1.0,
+              child: const _WaveDecoration(active: false, mirror: true),
+            ),
+            const SizedBox(width: 16),
+            Transform.translate(
+              offset: Offset(_slideCancelOffset * 0.22, 0),
+              child: RawGestureDetector(
+                behavior: HitTestBehavior.opaque,
+                gestures: <Type, GestureRecognizerFactory>{
+                  TapGestureRecognizer:
+                      GestureRecognizerFactoryWithHandlers<
+                        TapGestureRecognizer
+                      >(TapGestureRecognizer.new, (instance) {
+                        instance.onTap = _busy
+                            ? null
+                            : _handleHoldModeQuickTap;
+                      }),
+                  LongPressGestureRecognizer:
+                      GestureRecognizerFactoryWithHandlers<
+                        LongPressGestureRecognizer
+                      >(
+                        () => LongPressGestureRecognizer(
+                          duration: const Duration(milliseconds: 180),
+                        ),
+                        (instance) {
+                          instance
+                            ..onLongPressStart = _busy
+                                ? null
+                                : _handleHoldStart
+                            ..onLongPressMoveUpdate = _busy
+                                ? null
+                                : _handleHoldMoveUpdate
+                            ..onLongPressEnd = _busy ? null : _handleHoldEnd
+                            ..onLongPressCancel = _handleHoldCancel;
+                        },
+                      ),
+                },
+                child: AnimatedBuilder(
+                  animation: _pulseController,
+                  builder: (context, child) {
+                    final dynamicBoost = _recording
+                        ? (_voiceLevel * 0.10)
+                        : 0.0;
+                    final scale = _recording
+                        ? 1.18 + (_pulseController.value * 0.06) + dynamicBoost
+                        : 1.0;
+                    return AnimatedScale(
+                      scale: _recording ? 1.04 : 1.0,
+                      duration: const Duration(milliseconds: 140),
+                      curve: Curves.easeOutCubic,
+                      child: Transform.scale(
+                        scale: scale,
+                        child: Container(
+                          width: 112,
+                          height: 112,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: outerRing,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Container(
+                            width: 90,
+                            height: 90,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: midRing,
+                              shape: BoxShape.circle,
+                            ),
+                            child: child,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                  child: Material(
+                    key: const ValueKey('ai-quick-entry-mic-btn'),
+                    color: _recording ? activeButtonColor : colors.primary,
+                    shape: const CircleBorder(),
+                    elevation: _recording ? 6 : 2,
+                    child: SizedBox(
+                      width: 68,
+                      height: 68,
+                      child: Icon(
+                        showTrashOnMic
+                            ? Icons.delete_outline_rounded
+                            : _recording
+                            ? Icons.mic_rounded
+                            : Icons.mic_none_rounded,
+                        size: _recording ? 32 : 30,
+                        color: colors.onPrimary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 16),
+            AnimatedOpacity(
+              duration: const Duration(milliseconds: 180),
+              opacity: _recording ? 0.0 : 1.0,
+              child: const _WaveDecoration(active: false, mirror: false),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        if (_recording) ...[
+          Transform.translate(
+            offset: Offset(_slideCancelOffset * 0.65, 0),
+            child: AnimatedBuilder(
+              animation: _pulseController,
+              builder: (context, child) {
+                final nudge = (1 - cancelProgress) *
+                    (_pulseController.value * -5.0);
+                return Transform.translate(
+                  offset: Offset(nudge, 0),
+                  child: child,
+                );
+              },
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.chevron_left_rounded,
+                    size: 18,
+                    color:
+                        Color.lerp(
+                          colors.onSurfaceVariant,
+                          colors.error,
+                          cancelProgress,
+                        ) ??
+                        colors.onSurfaceVariant,
+                  ),
+                  if (cancelProgress > 0.15) ...[
+                    Icon(
+                      Icons.delete_outline_rounded,
+                      size: 17,
+                      color:
+                          Color.lerp(
+                            colors.onSurfaceVariant,
+                            colors.error,
+                            cancelProgress,
+                          ) ??
+                          colors.error,
+                    ),
+                    const SizedBox(width: 4),
+                  ],
+                  Text(
+                    showTrashOnMic
+                        ? 'Solte para cancelar'
+                        : 'Deslize para cancelar',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color:
+                          Color.lerp(
+                            colors.onSurfaceVariant,
+                            colors.error,
+                            cancelProgress,
+                          ) ??
+                          colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          AnimatedOpacity(
+            duration: const Duration(milliseconds: 120),
+            opacity: (1 - cancelProgress * 1.4).clamp(0.0, 1.0),
+            child: Text(
+              'Solte para enviar à IA',
+              style: TextStyle(fontSize: 12.5, color: colors.onSurfaceVariant),
+            ),
+          ),
+        ] else ...[
+          Text(
+            'Segure para falar',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: colors.onSurface,
+            ),
+          ),
+          const SizedBox(height: 10),
+          _buildVoicePromptPill(
+            context,
+            text: _tapHint ?? '“Gastei 48,50 na padaria no cartão hoje”',
+            highlighted: _tapHint != null,
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildDesktopClickVoiceCenter(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final dark = theme.brightness == Brightness.dark;
@@ -739,16 +1146,14 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
           children: [
             _WaveDecoration(
               active: _recording,
-              level: _voiceState.level,
+              level: _voiceLevel,
               mirror: true,
             ),
             const SizedBox(width: 16),
             AnimatedBuilder(
               animation: _pulseController,
               builder: (context, child) {
-                final dynamicBoost = _recording
-                    ? (_voiceState.level * 0.12)
-                    : 0.0;
+                final dynamicBoost = _recording ? (_voiceLevel * 0.12) : 0.0;
                 final scale = _recording
                     ? 1.0 + (_pulseController.value * 0.05) + dynamicBoost
                     : 1.0;
@@ -800,87 +1205,79 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
             const SizedBox(width: 16),
             _WaveDecoration(
               active: _recording,
-              level: _voiceState.level,
+              level: _voiceLevel,
               mirror: false,
             ),
           ],
         ),
         const SizedBox(height: 14),
         Text(
-          !_recording
-              ? 'Toque para falar'
-              : _voiceState.isCountingSilence
-              ? 'Pausa detectada… enviando em breve'
-              : _voiceState.speechDetected
+          _recording
               ? 'Ouvindo… ${_formatTimer(_recordSeconds)}'
-              : 'Pode falar… ${_formatTimer(_recordSeconds)}',
+              : 'Clique para falar',
           style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w600,
-            color: _recording
-                ? (_voiceState.isCountingSilence
-                      ? colors.primary
-                      : colors.error)
-                : colors.onSurface,
+            color: _recording ? colors.error : colors.onSurface,
             fontFeatures: SaldoTextStyles.tabularFeatures,
           ),
         ),
-        if (_recording && _voiceState.isCountingSilence) ...[
-          const SizedBox(height: 8),
-          SizedBox(
-            width: 150,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(99),
-              child: LinearProgressIndicator(
-                value: _voiceState.silenceProgress,
-                minHeight: 4,
-                backgroundColor: dark
-                    ? Colors.white.withValues(alpha: .10)
-                    : SaldoBrandColors.beige200,
-                color: colors.primary,
-              ),
-            ),
-          ),
-        ],
         if (_recording) ...[
-          const SizedBox(height: 6),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              TextButton(
-                onPressed: _cancelVoice,
-                child: const Text('Cancelar'),
-              ),
-              if (_autoStopEnabled)
-                TextButton(
-                  onPressed: _stopAndSendVoice,
-                  child: const Text('Enviar agora'),
-                ),
-            ],
+          const SizedBox(height: 4),
+          Text(
+            'Clique novamente para enviar à IA',
+            style: TextStyle(fontSize: 12.5, color: colors.onSurfaceVariant),
           ),
+          const SizedBox(height: 4),
+          TextButton(onPressed: _cancelVoice, child: const Text('Cancelar')),
         ] else ...[
           const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-            decoration: BoxDecoration(
-              color: dark
-                  ? SaldoBrandColors.darkSurface
-                  : SaldoBrandColors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: saldoHairlineBorder(context)),
-            ),
-            child: Text(
-              '“Gastei 48,50 na padaria no cartão hoje”',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13.5,
-                fontStyle: FontStyle.italic,
-                color: colors.onSurfaceVariant,
-              ),
-            ),
+          _buildVoicePromptPill(
+            context,
+            text: '“Gastei 48,50 na padaria no cartão hoje”',
           ),
         ],
       ],
+    );
+  }
+
+  Widget _buildVoicePromptPill(
+    BuildContext context, {
+    required String text,
+    bool highlighted = false,
+  }) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+      decoration: BoxDecoration(
+        color: highlighted
+            ? colors.primaryContainer.withValues(alpha: dark ? .5 : .85)
+            : dark
+            ? SaldoBrandColors.darkSurface
+            : SaldoBrandColors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: highlighted
+              ? (dark
+                    ? SaldoBrandColors.darkBorder
+                    : SaldoBrandColors.sageBorder)
+              : saldoHairlineBorder(context),
+        ),
+      ),
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontSize: 13.5,
+          fontStyle: highlighted ? FontStyle.normal : FontStyle.italic,
+          fontWeight: highlighted ? FontWeight.w600 : FontWeight.w400,
+          color: highlighted
+              ? colors.onPrimaryContainer
+              : colors.onSurfaceVariant,
+        ),
+      ),
     );
   }
 

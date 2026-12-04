@@ -6,15 +6,11 @@ class AISettings {
     this.quickEntryMode = 'manual',
     this.longPressSwitchesQuickEntry = true,
     this.voiceEnabled = true,
-    this.autoStopVoiceOnSilence = true,
-    this.voiceSilenceDelayMs = 1800,
   });
 
   factory AISettings.fromJson(Map<String, dynamic>? json) {
     if (json == null) return const AISettings();
     final rawMode = json['quickEntryMode'] as String?;
-    final rawDelay = json['voiceSilenceDelayMs'] as int?;
-    final delayMs = rawDelay == null ? 1800 : rawDelay.clamp(800, 4000);
     return AISettings(
       provider: json['provider'] as String? ?? 'openai',
       endpoint: json['endpoint'] as String? ?? 'https://api.openai.com/v1',
@@ -23,8 +19,6 @@ class AISettings {
       longPressSwitchesQuickEntry:
           json['longPressSwitchesQuickEntry'] as bool? ?? true,
       voiceEnabled: json['voiceEnabled'] as bool? ?? true,
-      autoStopVoiceOnSilence: json['autoStopVoiceOnSilence'] as bool? ?? true,
-      voiceSilenceDelayMs: delayMs,
     );
   }
 
@@ -41,16 +35,7 @@ class AISettings {
   /// When false, hides microphone capture and uses AI strictly via text chat.
   final bool voiceEnabled;
 
-  /// When true, automatically finishes recording after trailing silence.
-  final bool autoStopVoiceOnSilence;
-
-  /// Silence duration in milliseconds before auto-stopping after speech.
-  final int voiceSilenceDelayMs;
-
   bool get isAIQuickEntry => quickEntryMode == 'ai';
-
-  Duration get voiceSilenceDelay =>
-      Duration(milliseconds: voiceSilenceDelayMs.clamp(800, 4000));
 
   AISettings copyWith({
     String? provider,
@@ -59,8 +44,6 @@ class AISettings {
     String? quickEntryMode,
     bool? longPressSwitchesQuickEntry,
     bool? voiceEnabled,
-    bool? autoStopVoiceOnSilence,
-    int? voiceSilenceDelayMs,
   }) => AISettings(
     provider: provider ?? this.provider,
     endpoint: endpoint ?? this.endpoint,
@@ -69,9 +52,6 @@ class AISettings {
     longPressSwitchesQuickEntry:
         longPressSwitchesQuickEntry ?? this.longPressSwitchesQuickEntry,
     voiceEnabled: voiceEnabled ?? this.voiceEnabled,
-    autoStopVoiceOnSilence:
-        autoStopVoiceOnSilence ?? this.autoStopVoiceOnSilence,
-    voiceSilenceDelayMs: voiceSilenceDelayMs ?? this.voiceSilenceDelayMs,
   );
 
   Map<String, dynamic> toJson() => {
@@ -81,8 +61,6 @@ class AISettings {
     'quickEntryMode': quickEntryMode,
     'longPressSwitchesQuickEntry': longPressSwitchesQuickEntry,
     'voiceEnabled': voiceEnabled,
-    'autoStopVoiceOnSilence': autoStopVoiceOnSilence,
-    'voiceSilenceDelayMs': voiceSilenceDelayMs,
   };
 }
 

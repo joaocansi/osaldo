@@ -82,15 +82,11 @@ class _SettingsPageState extends State<SettingsPage> {
     String? mode,
     bool? longPress,
     bool? voiceEnabled,
-    bool? autoStopVoiceOnSilence,
-    int? voiceSilenceDelayMs,
   }) async {
     await widget.controller.saveQuickEntryPreferences(
       quickEntryMode: mode,
       longPressSwitchesQuickEntry: longPress,
       voiceEnabled: voiceEnabled,
-      autoStopVoiceOnSilence: autoStopVoiceOnSilence,
-      voiceSilenceDelayMs: voiceSilenceDelayMs,
     );
     widget.sync.markLocalChange();
     if (mounted) setState(() {});
@@ -425,69 +421,6 @@ class _SettingsPageState extends State<SettingsPage> {
                             style: TextStyle(fontSize: 12.5),
                           ),
                         ),
-                        if (widget.controller.ai.voiceEnabled) ...[
-                          SwitchListTile(
-                            key: const ValueKey('quick-entry-autostop-switch'),
-                            contentPadding: EdgeInsets.zero,
-                            value: widget.controller.ai.autoStopVoiceOnSilence,
-                            onChanged: (value) => _updateQuickEntry(
-                              autoStopVoiceOnSilence: value,
-                            ),
-                            title: const Text(
-                              'Enviar automaticamente ao parar de falar',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            subtitle: const Text(
-                              'Finaliza a gravação após uma pausa contínua de silêncio.',
-                              style: TextStyle(fontSize: 12.5),
-                            ),
-                          ),
-                          if (widget.controller.ai.autoStopVoiceOnSilence)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: Row(
-                                children: [
-                                  Text(
-                                    'Tempo de pausa:',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                      color: colors.onSurfaceVariant,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Wrap(
-                                      spacing: 8,
-                                      runSpacing: 6,
-                                      children: [
-                                        for (final option in const [
-                                          (1200, '1,2s · Rápido'),
-                                          (1800, '1,8s · Padrão'),
-                                          (2500, '2,5s · Calmo'),
-                                        ])
-                                          ChoiceChip(
-                                            label: Text(option.$2),
-                                            selected:
-                                                widget
-                                                    .controller
-                                                    .ai
-                                                    .voiceSilenceDelayMs ==
-                                                option.$1,
-                                            onSelected: (_) => _updateQuickEntry(
-                                              voiceSilenceDelayMs: option.$1,
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                        ],
                         SwitchListTile(
                           key: const ValueKey('quick-entry-longpress-switch'),
                           contentPadding: EdgeInsets.zero,
