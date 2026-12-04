@@ -70,6 +70,24 @@ class SettingsController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> saveQuickEntryPreferences({
+    String? quickEntryMode,
+    bool? longPressSwitchesQuickEntry,
+    bool? voiceEnabled,
+  }) async {
+    final normalizedMode = quickEntryMode == null
+        ? ai.quickEntryMode
+        : (quickEntryMode == 'ai' ? 'ai' : 'manual');
+    final next = ai.copyWith(
+      quickEntryMode: normalizedMode,
+      longPressSwitchesQuickEntry: longPressSwitchesQuickEntry,
+      voiceEnabled: voiceEnabled,
+    );
+    ai = next;
+    await _repository.saveAISettings(next);
+    notifyListeners();
+  }
+
   Future<void> removeAIKey() async {
     await _secretStore.delete(SecretKeys.aiApiKey);
     hasAIKey = false;

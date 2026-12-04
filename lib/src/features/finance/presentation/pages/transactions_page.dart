@@ -17,6 +17,9 @@ class TransactionsPage extends StatefulWidget {
     required this.onPaid,
     this.transactionsForMonth,
     this.onNewTransaction,
+    this.onAlternativeNewTransaction,
+    this.aiQuickEntry = false,
+    this.voiceEnabled = true,
   });
 
   final List<FinanceTransaction> transactions;
@@ -25,6 +28,9 @@ class TransactionsPage extends StatefulWidget {
   final Future<void> Function(FinanceTransaction, bool) onDelete;
   final List<FinanceTransaction> Function(DateTime month)? transactionsForMonth;
   final VoidCallback? onNewTransaction;
+  final VoidCallback? onAlternativeNewTransaction;
+  final bool aiQuickEntry;
+  final bool voiceEnabled;
 
   @override
   State<TransactionsPage> createState() => _TransactionsPageState();
@@ -170,28 +176,11 @@ class _TransactionsPageState extends State<TransactionsPage> {
                         ),
                         if (widget.onNewTransaction != null) ...[
                           const SizedBox(width: 10),
-                          FilledButton.icon(
-                            onPressed: widget.onNewTransaction,
-                            style: FilledButton.styleFrom(
-                              backgroundColor: colors.primary,
-                              foregroundColor: colors.onPrimary,
-                              minimumSize: const Size(0, 42),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 18,
-                                vertical: 10,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            icon: const Icon(Icons.add_rounded, size: 19),
-                            label: const Text(
-                              'Registrar',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
+                          QuickRegisterSplitButton(
+                            aiPrimary: widget.aiQuickEntry,
+                            voiceEnabled: widget.voiceEnabled,
+                            onPrimary: widget.onNewTransaction!,
+                            onAlternative: widget.onAlternativeNewTransaction,
                           ),
                         ],
                       ],

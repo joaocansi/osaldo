@@ -7,11 +7,11 @@ import '../../../core/database/app_database.dart';
 import '../../../core/presentation/widgets/app_select_field.dart';
 import '../../../core/presentation/widgets/design_system.dart';
 import '../../../core/presentation/widgets/saldo_inputs.dart';
+import '../../../core/presentation/widgets/saldo_mark.dart';
 import '../../finance/presentation/widgets/finance_widgets.dart';
 import '../../sync/application/drive_sync_controller.dart';
 import '../../sync/domain/sync_models.dart';
 import '../application/settings_controller.dart';
-import '../domain/app_settings.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({
@@ -60,13 +60,14 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _saveAI({bool test = false}) async {
     try {
       await widget.controller.saveAI(
-        AISettings(
+        widget.controller.ai.copyWith(
           provider: _provider,
           endpoint: _endpoint.text.trim(),
           model: _model.text.trim(),
         ),
         apiKey: _apiKey.text,
       );
+      widget.sync.markLocalChange();
       _apiKey.clear();
       if (test) await widget.controller.testAIConnection();
       if (mounted) setState(() {});
@@ -75,6 +76,20 @@ class _SettingsPageState extends State<SettingsPage> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(error.message)));
     }
+  }
+
+  Future<void> _updateQuickEntry({
+    String? mode,
+    bool? longPress,
+    bool? voiceEnabled,
+  }) async {
+    await widget.controller.saveQuickEntryPreferences(
+      quickEntryMode: mode,
+      longPressSwitchesQuickEntry: longPress,
+      voiceEnabled: voiceEnabled,
+    );
+    widget.sync.markLocalChange();
+    if (mounted) setState(() {});
   }
 
   Future<void> _connectDrive() async {
@@ -276,6 +291,153 @@ class _SettingsPageState extends State<SettingsPage> {
                           subtitle: const Text(
                             'Esta preferência também pode ser sincronizada.',
                             style: TextStyle(fontSize: 12),
+                          ),
+                        ),
+                      ],
+                    ),
+                    _Section(
+                      title: 'Botão central de lançamento',
+                      subtitle:
+                          'Escolha o que abre ao tocar no botão principal (o outro modo continua a 1 clique)',
+                      icon: Icons.bolt_rounded,
+                      trailing: StatusPill(
+                        widget.controller.ai.isAIQuickEntry
+                            ? 'IA'
+                            : 'Manual',
+                        widget.controller.ai.isAIQuickEntry
+                            ? colors.primary
+                            : colors.onSurfaceVariant,
+                      ),
+                      children: [
+                        if (wide)
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: _QuickEntryOptionCard(
+                                  key: const ValueKey(
+                                    'quick-entry-option-ai',
+                                  ),
+                                  icon: widget.controller.ai.voiceEnabled
+                                      ? Icons.mic_none_rounded
+                                      : Icons.auto_awesome_rounded,
+                                  title: 'Lançar com IA',
+                                  subtitle: widget.controller.ai.voiceEnabled
+                                      ? 'Fale ou digite naturalmente. Atalho manual sempre disponível.'
+                                      : 'Digite naturalmente no chat rápido. Atalho manual sempre disponível.',
+                                  selected:
+                                      widget.controller.ai.isAIQuickEntry,
+                                  onTap: () => _updateQuickEntry(mode: 'ai'),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: _QuickEntryOptionCard(
+                                  key: const ValueKey(
+                                    'quick-entry-option-manual',
+                                  ),
+                                  icon: Icons.add_rounded,
+                                  title: 'Lançamento manual',
+                                  subtitle:
+                                      'Abre o formulário completo diretamente.',
+                                  selected:
+                                      !widget.controller.ai.isAIQuickEntry,
+                                  onTap: () =>
+                                      _updateQuickEntry(mode: 'manual'),
+                                ),
+                              ),
+                            ],
+                          )
+                        else ...[
+                          _QuickEntryOptionCard(
+                            key: const ValueKey('quick-entry-option-ai'),
+                            icon: widget.controller.ai.voiceEnabled
+                                ? Icons.mic_none_rounded
+                                : Icons.auto_awesome_rounded,
+                            title: 'Lançar com IA',
+                            subtitle: widget.controller.ai.voiceEnabled
+                                ? 'Fale ou digite naturalmente. Atalho manual sempre disponível.'
+                                : 'Digite naturalmente no chat rápido. Atalho manual sempre disponível.',
+                            selected: widget.controller.ai.isAIQuickEntry,
+                            onTap: () => _updateQuickEntry(mode: 'ai'),
+                          ),
+                          const SizedBox(height: 10),
+                          _QuickEntryOptionCard(
+                            key: const ValueKey('quick-entry-option-manual'),
+                            icon: Icons.add_rounded,
+                            title: 'Lançamento manual',
+                            subtitle:
+                                'Abre o formulário completo diretamente.',
+                            selected: !widget.controller.ai.isAIQuickEntry,
+                            onTap: () => _updateQuickEntry(mode: 'manual'),
+                          ),
+                        ],
+                        if (widget.controller.ai.isAIQuickEntry &&
+                            !widget.controller.hasAIKey) ...[
+                          const SizedBox(height: 10),
+                          SurfacePanel(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 9,
+                            ),
+                            radius: 10,
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.info_outline_rounded,
+                                  size: 17,
+                                  color: warningColor,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'Configure uma API key na seção Inteligência Artificial abaixo para ativar o lançamento por IA.',
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: colors.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 8),
+                        SwitchListTile(
+                          key: const ValueKey('quick-entry-voice-switch'),
+                          contentPadding: EdgeInsets.zero,
+                          value: widget.controller.ai.voiceEnabled,
+                          onChanged: (value) =>
+                              _updateQuickEntry(voiceEnabled: value),
+                          title: const Text(
+                            'Usar entrada por voz',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          subtitle: const Text(
+                            'Desative para usar a IA apenas digitando no chat.',
+                            style: TextStyle(fontSize: 12.5),
+                          ),
+                        ),
+                        SwitchListTile(
+                          key: const ValueKey('quick-entry-longpress-switch'),
+                          contentPadding: EdgeInsets.zero,
+                          value:
+                              widget.controller.ai.longPressSwitchesQuickEntry,
+                          onChanged: (value) =>
+                              _updateQuickEntry(longPress: value),
+                          title: const Text(
+                            'Segurar botão alterna o modo',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          subtitle: const Text(
+                            'No celular, segure o botão central para abrir o modo alternativo direto.',
+                            style: TextStyle(fontSize: 12.5),
                           ),
                         ),
                       ],
@@ -943,5 +1105,116 @@ class _SyncStatusIcon extends StatelessWidget {
       SyncStatus.disconnected => Icons.cloud_off_outlined,
       SyncStatus.syncing => Icons.sync_rounded,
     });
+  }
+}
+
+class _QuickEntryOptionCard extends StatelessWidget {
+  const _QuickEntryOptionCard({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    final bg = selected
+        ? (dark
+              ? SaldoBrandColors.sageDarkContainer
+              : SaldoBrandColors.sageSoft)
+        : (dark ? SaldoBrandColors.darkSurface : SaldoBrandColors.white);
+    final borderColor = selected
+        ? colors.primary
+        : (dark ? SaldoBrandColors.darkBorder : SaldoBrandColors.beige200);
+
+    return Material(
+      color: bg,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: borderColor,
+              width: selected ? 1.5 : 1,
+            ),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: selected
+                      ? colors.primary.withValues(alpha: dark ? .24 : .12)
+                      : (dark
+                            ? SaldoBrandColors.darkSurfaceHigh
+                            : SaldoBrandColors.beige100),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  icon,
+                  size: 19,
+                  color: selected ? colors.primary : colors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            title,
+                            style: TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                              color: colors.onSurface,
+                            ),
+                          ),
+                        ),
+                        if (selected)
+                          Icon(
+                            Icons.check_circle_rounded,
+                            size: 19,
+                            color: colors.primary,
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        height: 1.35,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

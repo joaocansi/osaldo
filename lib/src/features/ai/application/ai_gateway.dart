@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../../finance/application/account_draft.dart';
 import '../../finance/application/transaction_builder.dart';
 import '../../settings/domain/app_settings.dart';
+import '../data/voice_recorder.dart';
 import '../domain/ai_chart.dart';
 import '../domain/ai_conversation_context.dart';
 import '../domain/ai_provider.dart';
@@ -121,6 +122,7 @@ class AIGateway {
     List<AIConversationMessage> history = const [],
     AIConversationContext conversationContext = const AIConversationContext(),
     AIProgressCallback? onProgress,
+    RecordedAudio? audio,
   }) => _run(
     prompt: prompt,
     settings: settings,
@@ -128,6 +130,7 @@ class AIGateway {
     history: history,
     conversationContext: conversationContext,
     onProgress: onProgress,
+    audio: audio,
   ).timeout(const Duration(seconds: 45));
 
   Future<AIGatewayResult> _run({
@@ -137,9 +140,13 @@ class AIGateway {
     required List<AIConversationMessage> history,
     required AIConversationContext conversationContext,
     AIProgressCallback? onProgress,
+    RecordedAudio? audio,
   }) async {
     if (prompt.trim().length > 4000) {
       throw const AIGatewayException('Envie mensagens de até 4000 caracteres.');
+    }
+    if (prompt.trim().isEmpty && audio == null) {
+      throw const AIGatewayException('Envie um texto ou grave um áudio.');
     }
     final stopwatch = Stopwatch()..start();
     final progress = <AIProgressEvent>[];
@@ -155,18 +162,41 @@ class AIGateway {
     }
 
     report(
-      const AIProgressEvent(
+      AIProgressEvent(
         stage: AIProgressStage.planning,
-        message: 'Entendendo a pergunta e selecionando os dados necessários…',
+        message: audio != null
+            ? 'Ouvindo o áudio e preparando o lançamento…'
+            : 'Entendendo a pergunta e selecionando os dados necessários…',
       ),
     );
     await _tools.refresh();
     checkDeadline();
     final now = _clock();
+    final userContent = audio == null
+        ? prompt
+        : <Map<String, dynamic>>[
+            {
+              'type': 'text',
+              'text': prompt.trim().isEmpty
+                  ? 'Ouça o áudio em português do Brasil, interprete cada '
+                        'lançamento financeiro mencionado e chame '
+                        'prepare_transaction para prepará-los. Se algum dado '
+                        'essencial faltar (como conta/cartão ou valor), '
+                        'pergunte de forma curta.'
+                  : prompt,
+            },
+            {
+              'type': 'input_audio',
+              'input_audio': {
+                'data': base64Encode(audio.bytes),
+                'format': audio.format,
+              },
+            },
+          ];
     final messages = <Map<String, dynamic>>[
       {'role': 'system', 'content': _systemPrompt(now, conversationContext)},
       ..._boundedHistory(history),
-      {'role': 'user', 'content': prompt},
+      {'role': 'user', 'content': userContent},
     ];
     final drafts = <TransactionDraft>[];
     final accountDrafts = <AccountDraft>[];

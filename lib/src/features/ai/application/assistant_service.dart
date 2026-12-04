@@ -1,5 +1,6 @@
 import '../../../core/security/secret_store.dart';
 import '../../settings/domain/app_settings.dart';
+import '../data/voice_recorder.dart';
 import '../domain/ai_conversation_context.dart';
 import 'ai_gateway.dart';
 
@@ -15,6 +16,7 @@ class AssistantService {
     List<AIConversationMessage> history = const [],
     AIConversationContext conversationContext = const AIConversationContext(),
     AIProgressCallback? onProgress,
+    RecordedAudio? audio,
   }) async {
     if (prompt.trim().length > 4000) {
       return const AIGatewayResult(
@@ -38,6 +40,7 @@ class AssistantService {
         history: history,
         conversationContext: conversationContext,
         onProgress: onProgress,
+        audio: audio,
       );
     } catch (error) {
       throw AssistantUnavailableException(_providerFailureMessage(error, key));

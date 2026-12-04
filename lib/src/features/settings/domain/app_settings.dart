@@ -3,14 +3,22 @@ class AISettings {
     this.provider = 'openai',
     this.endpoint = 'https://api.openai.com/v1',
     this.model = 'gpt-4.1-mini',
+    this.quickEntryMode = 'manual',
+    this.longPressSwitchesQuickEntry = true,
+    this.voiceEnabled = true,
   });
 
   factory AISettings.fromJson(Map<String, dynamic>? json) {
     if (json == null) return const AISettings();
+    final rawMode = json['quickEntryMode'] as String?;
     return AISettings(
       provider: json['provider'] as String? ?? 'openai',
       endpoint: json['endpoint'] as String? ?? 'https://api.openai.com/v1',
       model: json['model'] as String? ?? 'gpt-4.1-mini',
+      quickEntryMode: rawMode == 'ai' ? 'ai' : 'manual',
+      longPressSwitchesQuickEntry:
+          json['longPressSwitchesQuickEntry'] as bool? ?? true,
+      voiceEnabled: json['voiceEnabled'] as bool? ?? true,
     );
   }
 
@@ -18,17 +26,41 @@ class AISettings {
   final String endpoint;
   final String model;
 
-  AISettings copyWith({String? provider, String? endpoint, String? model}) =>
-      AISettings(
-        provider: provider ?? this.provider,
-        endpoint: endpoint ?? this.endpoint,
-        model: model ?? this.model,
-      );
+  /// Primary action for the central/main register button: `'manual'` or `'ai'`.
+  final String quickEntryMode;
+
+  /// When true, long-pressing the central mobile button opens the alternate mode.
+  final bool longPressSwitchesQuickEntry;
+
+  /// When false, hides microphone capture and uses AI strictly via text chat.
+  final bool voiceEnabled;
+
+  bool get isAIQuickEntry => quickEntryMode == 'ai';
+
+  AISettings copyWith({
+    String? provider,
+    String? endpoint,
+    String? model,
+    String? quickEntryMode,
+    bool? longPressSwitchesQuickEntry,
+    bool? voiceEnabled,
+  }) => AISettings(
+    provider: provider ?? this.provider,
+    endpoint: endpoint ?? this.endpoint,
+    model: model ?? this.model,
+    quickEntryMode: quickEntryMode ?? this.quickEntryMode,
+    longPressSwitchesQuickEntry:
+        longPressSwitchesQuickEntry ?? this.longPressSwitchesQuickEntry,
+    voiceEnabled: voiceEnabled ?? this.voiceEnabled,
+  );
 
   Map<String, dynamic> toJson() => {
     'provider': provider,
     'endpoint': endpoint,
     'model': model,
+    'quickEntryMode': quickEntryMode,
+    'longPressSwitchesQuickEntry': longPressSwitchesQuickEntry,
+    'voiceEnabled': voiceEnabled,
   };
 }
 

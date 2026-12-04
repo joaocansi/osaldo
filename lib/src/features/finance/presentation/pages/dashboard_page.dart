@@ -22,6 +22,9 @@ class DashboardPage extends StatelessWidget {
     required this.onTransactions,
     required this.onAccount,
     this.onNewTransaction,
+    this.onAlternativeNewTransaction,
+    this.aiQuickEntry = false,
+    this.voiceEnabled = true,
   });
 
   final String displayName;
@@ -37,6 +40,9 @@ class DashboardPage extends StatelessWidget {
   final ValueChanged<FinanceAccount> onAccount;
   final VoidCallback onTransactions;
   final VoidCallback? onNewTransaction;
+  final VoidCallback? onAlternativeNewTransaction;
+  final bool aiQuickEntry;
+  final bool voiceEnabled;
 
   @override
   Widget build(BuildContext context) {
@@ -77,6 +83,9 @@ class DashboardPage extends StatelessWidget {
                     month: month,
                     onMonth: onMonth,
                     onNewTransaction: onNewTransaction,
+                    onAlternativeNewTransaction: onAlternativeNewTransaction,
+                    aiQuickEntry: aiQuickEntry,
+                    voiceEnabled: voiceEnabled,
                     wide: medium,
                   ),
                   SizedBox(height: medium ? 18 : 12),
@@ -265,6 +274,9 @@ class _DashboardHeader extends StatelessWidget {
     required this.month,
     required this.onMonth,
     required this.onNewTransaction,
+    required this.onAlternativeNewTransaction,
+    required this.aiQuickEntry,
+    required this.voiceEnabled,
     required this.wide,
   });
 
@@ -272,6 +284,9 @@ class _DashboardHeader extends StatelessWidget {
   final DateTime month;
   final ValueChanged<DateTime> onMonth;
   final VoidCallback? onNewTransaction;
+  final VoidCallback? onAlternativeNewTransaction;
+  final bool aiQuickEntry;
+  final bool voiceEnabled;
   final bool wide;
 
   @override
@@ -337,22 +352,11 @@ class _DashboardHeader extends StatelessWidget {
           ),
         ),
         if (onNewTransaction != null)
-          FilledButton.icon(
-            onPressed: onNewTransaction,
-            style: FilledButton.styleFrom(
-              backgroundColor: colors.primary,
-              foregroundColor: colors.onPrimary,
-              minimumSize: const Size(0, 42),
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            icon: const Icon(Icons.add_rounded, size: 19),
-            label: const Text(
-              'Registrar',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-            ),
+          QuickRegisterSplitButton(
+            aiPrimary: aiQuickEntry,
+            voiceEnabled: voiceEnabled,
+            onPrimary: onNewTransaction!,
+            onAlternative: onAlternativeNewTransaction,
           ),
       ],
     );

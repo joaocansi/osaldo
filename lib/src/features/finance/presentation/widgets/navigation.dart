@@ -500,8 +500,8 @@ class FinanceTopBar extends StatelessWidget {
   }
 }
 
-/// Sleek mobile bottom bar with a centered forest-green circular "+"
-/// quick-register button.
+/// Sleek mobile bottom bar with a centered forest-green quick-register button
+/// (either manual "+" or AI capture depending on the user's preference).
 class SaldoMobileBottomBar extends StatelessWidget {
   const SaldoMobileBottomBar({
     super.key,
@@ -509,12 +509,18 @@ class SaldoMobileBottomBar extends StatelessWidget {
     required this.onSelectPage,
     required this.onOpenMore,
     required this.onRegister,
+    this.aiQuickEntry = false,
+    this.voiceEnabled = true,
+    this.onRegisterLongPress,
   });
 
   final int selectedPage;
   final ValueChanged<int> onSelectPage;
   final VoidCallback onOpenMore;
   final VoidCallback onRegister;
+  final bool aiQuickEntry;
+  final bool voiceEnabled;
+  final VoidCallback? onRegisterLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -560,7 +566,9 @@ class SaldoMobileBottomBar extends StatelessWidget {
               SizedBox(
                 width: 74,
                 child: InkWell(
+                  key: const ValueKey('mobile-quick-register-btn'),
                   onTap: onRegister,
+                  onLongPress: onRegisterLongPress,
                   borderRadius: BorderRadius.circular(20),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -581,15 +589,41 @@ class SaldoMobileBottomBar extends StatelessWidget {
                             ),
                           ],
                         ),
-                        child: Icon(
-                          Icons.add_rounded,
-                          color: colors.onPrimary,
-                          size: 24,
-                        ),
+                        child: aiQuickEntry
+                            ? (voiceEnabled
+                                  ? Stack(
+                                      alignment: Alignment.center,
+                                      children: [
+                                        Icon(
+                                          Icons.mic_none_rounded,
+                                          color: colors.onPrimary,
+                                          size: 22,
+                                        ),
+                                        Positioned(
+                                          top: 7,
+                                          right: 7,
+                                          child: Icon(
+                                            Icons.auto_awesome_rounded,
+                                            color: colors.onPrimary,
+                                            size: 10,
+                                          ),
+                                        ),
+                                      ],
+                                    )
+                                  : Icon(
+                                      Icons.auto_awesome_rounded,
+                                      color: colors.onPrimary,
+                                      size: 21,
+                                    ))
+                            : Icon(
+                                Icons.add_rounded,
+                                color: colors.onPrimary,
+                                size: 24,
+                              ),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Registrar',
+                        aiQuickEntry ? 'Lançar' : 'Registrar',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(

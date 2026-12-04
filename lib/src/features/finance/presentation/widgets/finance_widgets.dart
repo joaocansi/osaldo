@@ -1092,3 +1092,125 @@ class PageHeading extends StatelessWidget {
     );
   }
 }
+
+/// Primary desktop register button that respects the user's chosen default mode
+/// (AI quick entry or manual form) while keeping the alternate mode one click away.
+class QuickRegisterSplitButton extends StatelessWidget {
+  const QuickRegisterSplitButton({
+    super.key,
+    required this.aiPrimary,
+    required this.voiceEnabled,
+    required this.onPrimary,
+    this.onAlternative,
+  });
+
+  final bool aiPrimary;
+  final bool voiceEnabled;
+  final VoidCallback onPrimary;
+  final VoidCallback? onAlternative;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final primaryIcon = aiPrimary
+        ? (voiceEnabled ? Icons.mic_none_rounded : Icons.auto_awesome_rounded)
+        : Icons.add_rounded;
+    final primaryLabel = aiPrimary ? 'Lançar com IA' : 'Registrar';
+    final altLabel = aiPrimary ? 'Lançamento manual' : 'Lançar com IA';
+    final altIcon = aiPrimary
+        ? Icons.list_alt_rounded
+        : (voiceEnabled ? Icons.mic_none_rounded : Icons.auto_awesome_rounded);
+
+    if (onAlternative == null) {
+      return FilledButton.icon(
+        onPressed: onPrimary,
+        style: FilledButton.styleFrom(
+          backgroundColor: colors.primary,
+          foregroundColor: colors.onPrimary,
+          minimumSize: const Size(0, 42),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+        icon: Icon(primaryIcon, size: 19),
+        label: Text(
+          primaryLabel,
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+        ),
+      );
+    }
+
+    return Material(
+      color: colors.primary,
+      borderRadius: BorderRadius.circular(12),
+      clipBehavior: Clip.antiAlias,
+      child: SizedBox(
+        height: 42,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            InkWell(
+              onTap: onPrimary,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 15),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(primaryIcon, size: 18, color: colors.onPrimary),
+                    const SizedBox(width: 7),
+                    Text(
+                      primaryLabel,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: colors.onPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Container(
+              width: 1,
+              height: 22,
+              color: colors.onPrimary.withValues(alpha: .25),
+            ),
+            PopupMenuButton<String>(
+              tooltip: 'Outras formas de lançar',
+              position: PopupMenuPosition.under,
+              offset: const Offset(0, 6),
+              onSelected: (_) => onAlternative?.call(),
+              itemBuilder: (_) => [
+                PopupMenuItem<String>(
+                  value: 'alt',
+                  child: Row(
+                    children: [
+                      Icon(altIcon, size: 18, color: colors.primary),
+                      const SizedBox(width: 10),
+                      Text(
+                        altLabel,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 9),
+                child: Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  size: 20,
+                  color: colors.onPrimary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

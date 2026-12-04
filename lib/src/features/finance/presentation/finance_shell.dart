@@ -8,6 +8,7 @@ import '../../ai/application/ai_gateway.dart';
 import '../../ai/application/assistant_service.dart';
 import '../../ai/application/finance_tool_registry.dart';
 import '../../ai/presentation/assistant_page.dart';
+import '../../ai/presentation/widgets/ai_quick_entry_sheet.dart';
 import '../../settings/application/settings_controller.dart';
 import '../../settings/presentation/settings_page.dart';
 import '../../sync/application/drive_sync_controller.dart';
@@ -263,6 +264,77 @@ class _FinanceShellState extends State<FinanceShell>
         behavior: SnackBarBehavior.floating,
       ),
     );
+    return true;
+  }
+
+  Future<void> _openPrimaryQuickEntry() async {
+    if (_settings.ai.isAIQuickEntry) {
+      await _openAIQuickEntry();
+    } else {
+      await _openTransaction();
+    }
+  }
+
+  Future<void> _openAlternativeQuickEntry() async {
+    if (_settings.ai.isAIQuickEntry) {
+      await _openTransaction();
+    } else {
+      await _openAIQuickEntry();
+    }
+  }
+
+  Future<void> _openAIQuickEntry() async {
+    if (!_allowMutation()) return;
+    if (_controller.accounts.isEmpty) {
+      _selectPage(2);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Crie uma conta ou cartão antes do primeiro lançamento.',
+          ),
+        ),
+      );
+      return;
+    }
+    final action = await showAdaptiveSheet<AIQuickEntryAction>(
+      context: context,
+      desktopWidth: 480,
+      builder: (_) => AIQuickEntrySheet(
+        service: _assistant,
+        settings: _settings.ai,
+        hasAIKey: _settings.hasAIKey,
+        accounts: _controller.accounts,
+        onConfirmDraft: _saveDraftDirectly,
+      ),
+    );
+    if (!mounted || action == null) return;
+    switch (action) {
+      case AIQuickEntryOpenManual(:final draft):
+        await _openTransaction(null, draft);
+      case AIQuickEntryOpenSettings():
+        _selectPage(6);
+    }
+  }
+
+  Future<bool> _saveDraftDirectly(TransactionDraft draft) async {
+    if (!_allowMutation()) return false;
+    final items = const TransactionBuilder().build(draft, _controller.accounts);
+    if (items.isEmpty) return false;
+    try {
+      await _controller.saveTransaction(items: items, draft: draft);
+    } on InvoicePaymentException catch (error) {
+      _showFinanceError(error.message);
+      return false;
+    }
+    _sync.markLocalChange();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Lançamento salvo localmente.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
     return true;
   }
 
@@ -565,9 +637,19 @@ class _FinanceShellState extends State<FinanceShell>
         const SingleActivator(LogicalKeyboardKey.keyK, meta: true):
             _openCommandPalette,
         const SingleActivator(LogicalKeyboardKey.keyN, control: true):
-            _openTransaction,
+            _openPrimaryQuickEntry,
         const SingleActivator(LogicalKeyboardKey.keyN, meta: true):
-            _openTransaction,
+            _openPrimaryQuickEntry,
+        const SingleActivator(
+          LogicalKeyboardKey.keyN,
+          control: true,
+          shift: true,
+        ): _openAlternativeQuickEntry,
+        const SingleActivator(
+          LogicalKeyboardKey.keyN,
+          meta: true,
+          shift: true,
+        ): _openAlternativeQuickEntry,
       },
       child: Focus(
         autofocus: true,
@@ -622,7 +704,13 @@ class _FinanceShellState extends State<FinanceShell>
                   selectedPage: _page,
                   onSelectPage: _selectPage,
                   onOpenMore: _openMobileMoreSheet,
-                  onRegister: _openTransaction,
+                  onRegister: _openPrimaryQuickEntry,
+                  aiQuickEntry: _settings.ai.isAIQuickEntry,
+                  voiceEnabled: _settings.ai.voiceEnabled,
+                  onRegisterLongPress:
+                      _settings.ai.longPressSwitchesQuickEntry
+                      ? _openAlternativeQuickEntry
+                      : null,
                 ),
           floatingActionButton: null,
         ),
@@ -657,7 +745,10 @@ class _FinanceShellState extends State<FinanceShell>
       onMonth: _controller.selectMonth,
       onTransactions: () => _selectPage(1),
       onAccount: _openAccount,
-      onNewTransaction: _openTransaction,
+      onNewTransaction: _openPrimaryQuickEntry,
+      onAlternativeNewTransaction: _openAlternativeQuickEntry,
+      aiQuickEntry: _settings.ai.isAIQuickEntry,
+      voiceEnabled: _settings.ai.voiceEnabled,
     ),
     1 => TransactionsPage(
       transactions: _controller.transactions,
@@ -666,7 +757,10 @@ class _FinanceShellState extends State<FinanceShell>
       onEdit: _openTransaction,
       onDelete: _deleteTransaction,
       onPaid: _markAsPaid,
-      onNewTransaction: _openTransaction,
+      onNewTransaction: _openPrimaryQuickEntry,
+      onAlternativeNewTransaction: _openAlternativeQuickEntry,
+      aiQuickEntry: _settings.ai.isAIQuickEntry,
+      voiceEnabled: _settings.ai.voiceEnabled,
     ),
     2 => AccountsPage(
       accounts: _controller.accounts,
