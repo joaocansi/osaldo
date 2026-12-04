@@ -74,6 +74,8 @@ class SettingsController extends ChangeNotifier {
     String? quickEntryMode,
     bool? longPressSwitchesQuickEntry,
     bool? voiceEnabled,
+    bool? autoStopVoiceOnSilence,
+    int? voiceSilenceDelayMs,
   }) async {
     final normalizedMode = quickEntryMode == null
         ? ai.quickEntryMode
@@ -82,6 +84,8 @@ class SettingsController extends ChangeNotifier {
       quickEntryMode: normalizedMode,
       longPressSwitchesQuickEntry: longPressSwitchesQuickEntry,
       voiceEnabled: voiceEnabled,
+      autoStopVoiceOnSilence: autoStopVoiceOnSilence,
+      voiceSilenceDelayMs: voiceSilenceDelayMs?.clamp(800, 4000),
     );
     ai = next;
     await _repository.saveAISettings(next);

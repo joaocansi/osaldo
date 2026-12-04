@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:drift/native.dart';
@@ -23,7 +24,7 @@ import 'package:saldo_sh/src/features/settings/data/drift_settings_repository.da
 import 'package:saldo_sh/src/features/settings/domain/app_settings.dart';
 
 void main() {
-  test('persists quickEntryMode and voiceEnabled preferences', () async {
+  test('persists quickEntryMode, voiceEnabled, and silence delay preferences', () async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
     final repo = DriftSettingsRepository(db, DeviceIdentity(db));
@@ -33,23 +34,98 @@ void main() {
 
     expect(controller.ai.quickEntryMode, 'manual');
     expect(controller.ai.voiceEnabled, isTrue);
+    expect(controller.ai.autoStopVoiceOnSilence, isTrue);
+    expect(controller.ai.voiceSilenceDelayMs, 1800);
     expect(controller.ai.longPressSwitchesQuickEntry, isTrue);
 
     await controller.saveQuickEntryPreferences(
       quickEntryMode: 'ai',
       voiceEnabled: false,
       longPressSwitchesQuickEntry: false,
+      autoStopVoiceOnSilence: false,
+      voiceSilenceDelayMs: 2500,
     );
 
     final reloaded = SettingsController(repo, secrets, _StubAIProvider());
     await reloaded.initialize();
     expect(reloaded.ai.isAIQuickEntry, isTrue);
     expect(reloaded.ai.voiceEnabled, isFalse);
+    expect(reloaded.ai.autoStopVoiceOnSilence, isFalse);
+    expect(reloaded.ai.voiceSilenceDelayMs, 2500);
     expect(reloaded.ai.longPressSwitchesQuickEntry, isFalse);
   });
 
+  test('VoiceActivityTracker resets silence delay when speech resumes and auto-stops after full delay', () {
+    final tracker = VoiceActivityTracker(
+      silenceDelay: const Duration(milliseconds: 1800),
+      minSpeechDuration: const Duration(milliseconds: 200),
+    );
+    const frame = Duration(milliseconds: 100);
+
+    // 300ms quiet background noise calibration
+    for (var i = 0; i < 3; i++) {
+      final state = tracker.addFrame(rms: 0.006, frameDuration: frame);
+      expect(state.speechDetected, isFalse);
+      expect(state.shouldAutoStop, isFalse);
+    }
+
+    // 300ms real speech
+    late VoiceRecordingState state;
+    for (var i = 0; i < 3; i++) {
+      state = tracker.addFrame(rms: 0.12, frameDuration: frame);
+    }
+    expect(state.speechDetected, isTrue);
+    expect(state.silenceProgress, 0);
+
+    // 1000ms mid-sentence pause (< 1800ms delay) -> must NOT stop
+    for (var i = 0; i < 10; i++) {
+      state = tracker.addFrame(rms: 0.005, frameDuration: frame);
+    }
+    expect(state.isCountingSilence, isTrue);
+    expect(state.shouldAutoStop, isFalse);
+
+    // User resumes speaking -> resets silence progress back to 0!
+    state = tracker.addFrame(rms: 0.11, frameDuration: frame);
+    expect(state.silenceProgress, 0);
+    expect(state.shouldAutoStop, isFalse);
+
+    // 1700ms silence -> still waiting
+    for (var i = 0; i < 17; i++) {
+      state = tracker.addFrame(rms: 0.005, frameDuration: frame);
+    }
+    expect(state.shouldAutoStop, isFalse);
+
+    // 1800ms silence -> auto-stops!
+    state = tracker.addFrame(rms: 0.005, frameDuration: frame);
+    expect(state.shouldAutoStop, isTrue);
+  });
+
+  test('VoiceActivityTracker times out gracefully when no speech is detected', () {
+    final tracker = VoiceActivityTracker(
+      noSpeechTimeout: const Duration(seconds: 2),
+    );
+    VoiceRecordingState state = const VoiceRecordingState();
+    for (var i = 0; i < 20; i++) {
+      state = tracker.addFrame(
+        rms: 0.004,
+        frameDuration: const Duration(milliseconds: 100),
+      );
+    }
+    expect(state.speechDetected, isFalse);
+    expect(state.noSpeechTimedOut, isTrue);
+  });
+
+  test('encodePcm16MonoToWav builds a valid RIFF WAVE header', () {
+    final pcm = Uint8List.fromList(List<int>.filled(320, 0));
+    final wav = encodePcm16MonoToWav(pcm, sampleRate: 16000);
+    expect(wav.length, 44 + 320);
+    expect(String.fromCharCodes(wav.sublist(0, 4)), 'RIFF');
+    expect(String.fromCharCodes(wav.sublist(8, 12)), 'WAVE');
+    expect(String.fromCharCodes(wav.sublist(36, 40)), 'data');
+  });
+
   testWidgets(
-    'voice mode records audio, sends input_audio, and confirms draft in one tap',
+    'voice mode auto-stops on silence delay, trims tail, and confirms draft in one tap',
     (tester) async {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
       addTearDown(db.close);
@@ -75,6 +151,7 @@ void main() {
         secrets,
       );
       final recorder = _FakeVoiceRecorder();
+      addTearDown(recorder.dispose);
       TransactionDraft? confirmedDraft;
 
       await tester.pumpWidget(
@@ -86,6 +163,8 @@ void main() {
               settings: const AISettings(
                 quickEntryMode: 'ai',
                 voiceEnabled: true,
+                autoStopVoiceOnSilence: true,
+                voiceSilenceDelayMs: 1800,
               ),
               hasAIKey: true,
               accounts: finance.accounts,
@@ -104,11 +183,35 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('ai-quick-entry-mic-btn')));
       await tester.pump();
+      expect(find.textContaining('Pode falar'), findsOneWidget);
+
+      // Simulate speech detected, then trailing silence countdown
+      recorder.emit(const VoiceRecordingState(level: 0.7, speechDetected: true));
+      await tester.pump();
       expect(find.textContaining('Ouvindo'), findsOneWidget);
 
-      await tester.tap(find.byKey(const ValueKey('ai-quick-entry-mic-btn')));
+      recorder.emit(
+        const VoiceRecordingState(
+          level: 0.05,
+          speechDetected: true,
+          silenceProgress: 0.5,
+        ),
+      );
+      await tester.pump();
+      expect(find.textContaining('Pausa detectada'), findsOneWidget);
+
+      // Simulate end of silence delay -> automatic stop + send!
+      recorder.emit(
+        const VoiceRecordingState(
+          level: 0.02,
+          speechDetected: true,
+          silenceProgress: 1.0,
+          shouldAutoStop: true,
+        ),
+      );
       await tester.pumpAndSettle();
 
+      expect(recorder.lastTrimTrailingSilence, const Duration(milliseconds: 1550));
       expect(provider.sawAudioPart, isTrue);
       expect(find.text('Padaria'), findsOneWidget);
       expect(find.text('Confirmar'), findsOneWidget);
@@ -219,24 +322,40 @@ void main() {
 }
 
 class _FakeVoiceRecorder implements VoiceRecorder {
+  final _controller = StreamController<VoiceRecordingState>.broadcast();
+  Duration? lastTrimTrailingSilence;
+
+  void emit(VoiceRecordingState state) => _controller.add(state);
+
+  @override
+  Stream<VoiceRecordingState> get stateStream => _controller.stream;
+
   @override
   Future<bool> isSupported() async => true;
 
   @override
-  Future<void> start() async {}
+  Future<void> start({
+    bool autoStopOnSilence = true,
+    Duration silenceDelay = const Duration(milliseconds: 1800),
+  }) async {}
 
   @override
-  Future<RecordedAudio?> stop() async => RecordedAudio(
-    bytes: Uint8List.fromList(List<int>.filled(64, 1)),
-    format: 'wav',
-    duration: const Duration(seconds: 2),
-  );
+  Future<RecordedAudio?> stop({
+    Duration trimTrailingSilence = Duration.zero,
+  }) async {
+    lastTrimTrailingSilence = trimTrailingSilence;
+    return RecordedAudio(
+      bytes: encodePcm16MonoToWav(Uint8List.fromList(List<int>.filled(64, 1))),
+      format: 'wav',
+      duration: const Duration(seconds: 2),
+    );
+  }
 
   @override
   Future<void> cancel() async {}
 
   @override
-  Future<void> dispose() async {}
+  Future<void> dispose() => _controller.close();
 }
 
 class _DraftingAIProvider implements AIProvider {

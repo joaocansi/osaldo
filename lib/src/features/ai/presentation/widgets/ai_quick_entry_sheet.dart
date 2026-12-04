@@ -73,8 +73,11 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
   bool _inputHovered = false;
   int _recordSeconds = 0;
   Timer? _recordTimer;
+  StreamSubscription<VoiceRecordingState>? _voiceStateSub;
+  VoiceRecordingState _voiceState = const VoiceRecordingState();
 
   bool get _voiceEnabled => widget.settings.voiceEnabled;
+  bool get _autoStopEnabled => widget.settings.autoStopVoiceOnSilence;
 
   @override
   void initState() {
@@ -91,6 +94,7 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
   @override
   void dispose() {
     _recordTimer?.cancel();
+    unawaited(_voiceStateSub?.cancel());
     if (_ownsRecorder) {
       unawaited(_recorder.dispose());
     }
@@ -114,10 +118,18 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
       await _stopAndSendVoice();
       return;
     }
-    setState(() => _errorMessage = null);
+    setState(() {
+      _errorMessage = null;
+      _voiceState = const VoiceRecordingState();
+    });
     try {
-      await _recorder.start();
+      await _voiceStateSub?.cancel();
+      await _recorder.start(
+        autoStopOnSilence: _autoStopEnabled,
+        silenceDelay: widget.settings.voiceSilenceDelay,
+      );
       if (!mounted) return;
+      _voiceStateSub = _recorder.stateStream.listen(_handleVoiceState);
       _recordTimer?.cancel();
       setState(() {
         _recording = true;
@@ -140,21 +152,51 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
     }
   }
 
-  Future<void> _cancelVoice() async {
-    _recordTimer?.cancel();
-    _pulseController
-      ..stop()
-      ..reset();
-    await _recorder.cancel();
+  void _handleVoiceState(VoiceRecordingState state) {
+    if (!mounted || !_recording) return;
+    if (state.noSpeechTimedOut) {
+      unawaited(_handleNoSpeechTimeout());
+      return;
+    }
+    if (state.shouldAutoStop) {
+      unawaited(_stopAndSendVoice(trimSilence: true));
+      return;
+    }
+    setState(() => _voiceState = state);
+  }
+
+  Future<void> _handleNoSpeechTimeout() async {
+    await _cancelVoice();
     if (!mounted) return;
     setState(() {
-      _recording = false;
-      _recordSeconds = 0;
+      _errorMessage =
+          'Nenhuma fala detectada. Toque no microfone para tentar novamente.';
     });
   }
 
-  Future<void> _stopAndSendVoice() async {
+  Future<void> _cancelVoice() async {
     _recordTimer?.cancel();
+    final sub = _voiceStateSub;
+    _voiceStateSub = null;
+    _pulseController
+      ..stop()
+      ..reset();
+    if (mounted) {
+      setState(() {
+        _recording = false;
+        _recordSeconds = 0;
+        _voiceState = const VoiceRecordingState();
+      });
+    }
+    unawaited(sub?.cancel());
+    await _recorder.cancel();
+  }
+
+  Future<void> _stopAndSendVoice({bool trimSilence = false}) async {
+    if (!_recording) return;
+    _recordTimer?.cancel();
+    final sub = _voiceStateSub;
+    _voiceStateSub = null;
     _pulseController
       ..stop()
       ..reset();
@@ -162,10 +204,20 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
       _recording = false;
       _busy = true;
       _errorMessage = null;
+      _voiceState = const VoiceRecordingState();
       _progressMessage = 'Processando áudio gravado…';
     });
+    unawaited(sub?.cancel());
     try {
-      final audio = await _recorder.stop();
+      final trimDuration = trimSilence
+          ? Duration(
+              milliseconds: (widget.settings.voiceSilenceDelayMs - 250).clamp(
+                0,
+                3500,
+              ),
+            )
+          : Duration.zero;
+      final audio = await _recorder.stop(trimTrailingSilence: trimDuration);
       if (audio == null) {
         if (mounted) {
           setState(() {
@@ -685,13 +737,20 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            _WaveDecoration(active: _recording, mirror: true),
+            _WaveDecoration(
+              active: _recording,
+              level: _voiceState.level,
+              mirror: true,
+            ),
             const SizedBox(width: 16),
             AnimatedBuilder(
               animation: _pulseController,
               builder: (context, child) {
+                final dynamicBoost = _recording
+                    ? (_voiceState.level * 0.12)
+                    : 0.0;
                 final scale = _recording
-                    ? 1.0 + (_pulseController.value * 0.08)
+                    ? 1.0 + (_pulseController.value * 0.05) + dynamicBoost
                     : 1.0;
                 return Transform.scale(
                   scale: scale,
@@ -739,26 +798,65 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
               ),
             ),
             const SizedBox(width: 16),
-            _WaveDecoration(active: _recording, mirror: false),
+            _WaveDecoration(
+              active: _recording,
+              level: _voiceState.level,
+              mirror: false,
+            ),
           ],
         ),
         const SizedBox(height: 14),
         Text(
-          _recording
+          !_recording
+              ? 'Toque para falar'
+              : _voiceState.isCountingSilence
+              ? 'Pausa detectada… enviando em breve'
+              : _voiceState.speechDetected
               ? 'Ouvindo… ${_formatTimer(_recordSeconds)}'
-              : 'Toque para falar',
+              : 'Pode falar… ${_formatTimer(_recordSeconds)}',
           style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w600,
-            color: _recording ? colors.error : colors.onSurface,
+            color: _recording
+                ? (_voiceState.isCountingSilence
+                      ? colors.primary
+                      : colors.error)
+                : colors.onSurface,
             fontFeatures: SaldoTextStyles.tabularFeatures,
           ),
         ),
+        if (_recording && _voiceState.isCountingSilence) ...[
+          const SizedBox(height: 8),
+          SizedBox(
+            width: 150,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(99),
+              child: LinearProgressIndicator(
+                value: _voiceState.silenceProgress,
+                minHeight: 4,
+                backgroundColor: dark
+                    ? Colors.white.withValues(alpha: .10)
+                    : SaldoBrandColors.beige200,
+                color: colors.primary,
+              ),
+            ),
+          ),
+        ],
         if (_recording) ...[
           const SizedBox(height: 6),
-          TextButton(
-            onPressed: _cancelVoice,
-            child: const Text('Cancelar gravação'),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              TextButton(
+                onPressed: _cancelVoice,
+                child: const Text('Cancelar'),
+              ),
+              if (_autoStopEnabled)
+                TextButton(
+                  onPressed: _stopAndSendVoice,
+                  child: const Text('Enviar agora'),
+                ),
+            ],
           ),
         ] else ...[
           const SizedBox(height: 10),
@@ -1232,26 +1330,32 @@ class _MetaRow extends StatelessWidget {
 }
 
 class _WaveDecoration extends StatelessWidget {
-  const _WaveDecoration({required this.active, required this.mirror});
+  const _WaveDecoration({
+    required this.active,
+    required this.mirror,
+    this.level = 0,
+  });
 
   final bool active;
   final bool mirror;
+  final double level;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final heights = mirror
-        ? const [10.0, 20.0, 30.0, 16.0]
-        : const [16.0, 30.0, 20.0, 10.0];
+    final weights = mirror
+        ? const [0.45, 0.78, 1.0, 0.62]
+        : const [0.62, 1.0, 0.78, 0.45];
+    final energy = active ? (0.35 + level.clamp(0.0, 1.0) * 0.95) : 0.35;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (var i = 0; i < heights.length; i++) ...[
+        for (var i = 0; i < weights.length; i++) ...[
           if (i > 0) const SizedBox(width: 4),
           AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
+            duration: const Duration(milliseconds: 90),
             width: 3,
-            height: active ? heights[i] : heights[i] * 0.55,
+            height: (weights[i] * 32 * energy).clamp(7.0, 38.0),
             decoration: BoxDecoration(
               color: active
                   ? colors.primary
