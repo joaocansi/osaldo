@@ -52,6 +52,78 @@ void main() {
 
     expect(find.text('Selecione a conta de destino.'), findsOneWidget);
   });
+
+  testWidgets(
+    'desktop transaction editor shows all categories in a grid without horizontal scrolling',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1200, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      TransactionSaveResult? saved;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.build(Brightness.light),
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 520,
+                height: 820,
+                child: Builder(
+                  builder: (context) => FilledButton(
+                    onPressed: () async {
+                      saved = await showDialog<TransactionSaveResult>(
+                        context: context,
+                        builder: (_) => Dialog(
+                          child: SizedBox(
+                            width: 520,
+                            height: 820,
+                            child: TransactionEditor(
+                              accounts: [
+                                FinanceAccount(
+                                  id: 'checking',
+                                  name: 'Conta',
+                                  kind: 'account',
+                                  openingBalance: 0,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                    child: const Text('Abrir'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Abrir'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const ValueKey('tx-name-field')),
+        'Salário mensal',
+      );
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(const ValueKey('tx-amount-field')),
+          matching: find.byType(TextFormField),
+        ),
+        '4.500,00',
+      );
+
+      // Categories near the end of the list must be directly clickable on desktop.
+      await tester.tap(find.text('Salário'));
+      await tester.pump();
+      await tester.tap(find.text('Salvar localmente'));
+      await tester.pumpAndSettle();
+
+      expect(saved?.draft.category, 'Salário');
+    },
+  );
 }
 
 Future<void> _pumpEditor(
