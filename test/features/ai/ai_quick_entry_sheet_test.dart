@@ -59,6 +59,7 @@ void main() {
     final tracker = VoiceActivityTracker(
       silenceDelay: const Duration(milliseconds: 1800),
       minSpeechDuration: const Duration(milliseconds: 200),
+      calibrationWindow: const Duration(milliseconds: 300),
     );
     const frame = Duration(milliseconds: 100);
 
@@ -72,7 +73,7 @@ void main() {
     // 300ms real speech
     late VoiceRecordingState state;
     for (var i = 0; i < 3; i++) {
-      state = tracker.addFrame(rms: 0.12, frameDuration: frame);
+      state = tracker.addFrame(rms: 0.14, frameDuration: frame);
     }
     expect(state.speechDetected, isTrue);
     expect(state.silenceProgress, 0);
@@ -85,7 +86,7 @@ void main() {
     expect(state.shouldAutoStop, isFalse);
 
     // User resumes speaking -> resets silence progress back to 0!
-    state = tracker.addFrame(rms: 0.11, frameDuration: frame);
+    state = tracker.addFrame(rms: 0.14, frameDuration: frame);
     expect(state.silenceProgress, 0);
     expect(state.shouldAutoStop, isFalse);
 
@@ -98,6 +99,54 @@ void main() {
     // 1800ms silence -> auto-stops!
     state = tracker.addFrame(rms: 0.005, frameDuration: frame);
     expect(state.shouldAutoStop, isTrue);
+  });
+
+  test('VoiceActivityTracker ignores loud constant room/fan noise and still auto-stops', () {
+    final tracker = VoiceActivityTracker(
+      silenceDelay: const Duration(milliseconds: 1200),
+      minSpeechDuration: const Duration(milliseconds: 200),
+      calibrationWindow: const Duration(milliseconds: 400),
+    );
+    const frame = Duration(milliseconds: 100);
+
+    // Loud constant fan noise (0.07 RMS) during calibration + 1s waiting
+    late VoiceRecordingState state;
+    for (var i = 0; i < 14; i++) {
+      state = tracker.addFrame(rms: 0.07, frameDuration: frame);
+      expect(state.speechDetected, isFalse);
+      expect(state.level, 0.0);
+    }
+
+    // User speaks clearly above the fan noise (0.24 RMS for 300ms)
+    for (var i = 0; i < 3; i++) {
+      state = tracker.addFrame(rms: 0.24, frameDuration: frame);
+    }
+    expect(state.speechDetected, isTrue);
+    expect(state.level, greaterThan(0.5));
+
+    // Returns to fan noise (0.07 RMS) for 1200ms -> detects silence and auto-stops!
+    for (var i = 0; i < 12; i++) {
+      state = tracker.addFrame(rms: 0.07, frameDuration: frame);
+    }
+    expect(state.shouldAutoStop, isTrue);
+  });
+
+  test('HighPassPcmFilter strips DC offset and low-frequency rumble', () {
+    final sampleCount = 1600; // 100ms at 16kHz
+    final dcAndHum = Uint8List(sampleCount * 2);
+    final data = ByteData.sublistView(dcAndHum);
+    for (var i = 0; i < sampleCount; i++) {
+      // Constant DC offset (0.25) that would otherwise look like loud speech
+      data.setInt16(i * 2, (0.25 * 32767).round(), Endian.little);
+    }
+    final rawRms = computePcm16Rms(dcAndHum);
+    final filter = HighPassPcmFilter(cutoffHz: 180, sampleRate: 16000);
+    // Warm up filter on first frame, measure second frame
+    filter.processRms(dcAndHum);
+    final filteredRms = filter.processRms(dcAndHum);
+
+    expect(rawRms, greaterThan(0.20));
+    expect(filteredRms, lessThan(0.01));
   });
 
   test('VoiceActivityTracker times out gracefully when no speech is detected', () {

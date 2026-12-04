@@ -34,7 +34,7 @@ class VoiceRecordingState {
     this.noSpeechTimedOut = false,
   });
 
-  /// Normalized audio amplitude in `[0.0, 1.0]` for live waveform animation.
+  /// Normalized speech energy above the ambient noise floor in `[0.0, 1.0]`.
   final double level;
 
   /// Whether real speech has been detected since recording started.
@@ -53,20 +53,80 @@ class VoiceRecordingState {
       speechDetected && silenceProgress > 0 && !shouldAutoStop;
 }
 
-/// Adaptive voice-activity and trailing-silence detector.
+/// First-order high-pass filter for signed 16-bit PCM that removes DC offset,
+/// 50/60Hz electrical hum, desk rumble, and fan/AC low-frequency noise before
+/// voice activity detection.
+class HighPassPcmFilter {
+  HighPassPcmFilter({double cutoffHz = 180, int sampleRate = 16000})
+    : _alpha = _computeAlpha(cutoffHz, sampleRate);
+
+  final double _alpha;
+  double _prevInput = 0;
+  double _prevOutput = 0;
+
+  static double _computeAlpha(double cutoffHz, int sampleRate) {
+    final rc = 1.0 / (2.0 * math.pi * cutoffHz);
+    final dt = 1.0 / sampleRate;
+    return rc / (rc + dt);
+  }
+
+  /// Processes signed 16-bit LE PCM bytes and returns filtered normalized RMS
+  /// in `[0.0, 1.0]`, updating filter state seamlessly across frames.
+  double processRms(Uint8List pcmBytes) {
+    final sampleCount = pcmBytes.length ~/ 2;
+    if (sampleCount == 0) return 0;
+    final data = ByteData.sublistView(pcmBytes);
+    var sumSquares = 0.0;
+    for (var i = 0; i < sampleCount; i++) {
+      final input = data.getInt16(i * 2, Endian.little) / 32768.0;
+      final output = _alpha * (_prevOutput + input - _prevInput);
+      _prevInput = input;
+      _prevOutput = output;
+      sumSquares += output * output;
+    }
+    return math.sqrt(sumSquares / sampleCount).clamp(0.0, 1.0);
+  }
+
+  /// Applies the high-pass filter to a PCM buffer and returns a cleaned copy.
+  static Uint8List filterBuffer(
+    Uint8List pcmBytes, {
+    double cutoffHz = 110,
+    int sampleRate = 16000,
+  }) {
+    final sampleCount = pcmBytes.length ~/ 2;
+    if (sampleCount == 0) return pcmBytes;
+    final alpha = _computeAlpha(cutoffHz, sampleRate);
+    final inputData = ByteData.sublistView(pcmBytes);
+    final outputBytes = Uint8List(sampleCount * 2);
+    final outputData = ByteData.sublistView(outputBytes);
+    var prevInput = 0.0;
+    var prevOutput = 0.0;
+    for (var i = 0; i < sampleCount; i++) {
+      final input = inputData.getInt16(i * 2, Endian.little) / 32768.0;
+      final output = alpha * (prevOutput + input - prevInput);
+      prevInput = input;
+      prevOutput = output;
+      final quantized = (output * 32767.0).round().clamp(-32768, 32767);
+      outputData.setInt16(i * 2, quantized, Endian.little);
+    }
+    return outputBytes;
+  }
+}
+
+/// Noise-resistant voice-activity and trailing-silence detector.
 ///
-/// Calibrates ambient noise during the initial window, requires sustained
-/// speech to avoid tripping on a mouse click, and then waits for a configurable
-/// [silenceDelay] before signaling [VoiceRecordingState.shouldAutoStop].
-/// Resuming speech before the delay finishes resets the silence timer cleanly.
+/// Uses continuous adaptive ambient noise estimation (works even with loud PC
+/// fans or room hum) paired with dual-threshold hysteresis (`startThreshold` vs
+/// `keepThreshold`) so steady background noise never triggers false speech or
+/// prevents auto-stop after the user finishes speaking.
 class VoiceActivityTracker {
   VoiceActivityTracker({
     this.autoStopEnabled = true,
     this.silenceDelay = const Duration(milliseconds: 1800),
-    this.minSpeechDuration = const Duration(milliseconds: 220),
-    this.calibrationWindow = const Duration(milliseconds: 300),
+    this.minSpeechDuration = const Duration(milliseconds: 260),
+    this.calibrationWindow = const Duration(milliseconds: 400),
     this.noSpeechTimeout = const Duration(seconds: 10),
-    this.minSpeechRms = 0.024,
+    this.minSpeechRms = 0.036,
   });
 
   final bool autoStopEnabled;
@@ -80,42 +140,72 @@ class VoiceActivityTracker {
   Duration _continuousSpeech = Duration.zero;
   Duration _trailingSilence = Duration.zero;
   bool _speechDetected = false;
-  double _noiseFloorSum = 0;
-  int _noiseSamples = 0;
+  bool _inActiveSpeech = false;
+  final List<double> _calibrationSamples = [];
+  double? _noiseFloor;
 
-  double get _threshold {
-    if (_noiseSamples == 0) return minSpeechRms;
-    final avgNoise = _noiseFloorSum / _noiseSamples;
-    return math.max(minSpeechRms, math.min(avgNoise * 2.4, 0.14));
+  double get noiseFloor => _noiseFloor ?? 0.0;
+
+  double get _startThreshold {
+    final floor = noiseFloor;
+    return math.max(minSpeechRms, math.max(floor * 2.6, floor + 0.022));
   }
 
-  /// Processes one PCM frame with normalized [rms] in `[0.0, 1.0]` spanning
-  /// [frameDuration] and returns the updated [VoiceRecordingState].
+  double get _keepThreshold {
+    final floor = noiseFloor;
+    return math.max(minSpeechRms * 0.72, math.max(floor * 1.85, floor + 0.013));
+  }
+
+  /// Processes one filtered PCM frame with normalized [rms] in `[0.0, 1.0]`
+  /// spanning [frameDuration] and returns the updated [VoiceRecordingState].
   VoiceRecordingState addFrame({
     required double rms,
     required Duration frameDuration,
   }) {
     _elapsed += frameDuration;
     final clampedRms = rms.clamp(0.0, 1.0);
-    final visualLevel = (clampedRms / 0.18).clamp(0.0, 1.0);
 
-    // Calibrate quiet background noise early without letting loud speech skew it.
-    if (!_speechDetected &&
-        _elapsed <= calibrationWindow &&
-        clampedRms < 0.05) {
-      _noiseFloorSum += clampedRms;
-      _noiseSamples++;
+    // 1. Initial ambient noise calibration using lower-half median so even an
+    //    early bump or loud fan gets calibrated accurately.
+    if (_elapsed <= calibrationWindow) {
+      _calibrationSamples.add(clampedRms);
+      final sorted = List<double>.of(_calibrationSamples)..sort();
+      _noiseFloor = sorted[sorted.length ~/ 3];
+      return const VoiceRecordingState(
+        level: 0,
+        speechDetected: false,
+        silenceProgress: 0,
+        shouldAutoStop: false,
+      );
     }
 
-    final isSpeechFrame = clampedRms >= _threshold;
+    _noiseFloor ??= clampedRms;
+
+    // 2. Dual-threshold hysteresis: harder to enter speech, gentler to sustain,
+    //    cleanly drops back to silence when returning to ambient noise.
+    final activeThreshold = _inActiveSpeech ? _keepThreshold : _startThreshold;
+    final isSpeechFrame = clampedRms >= activeThreshold;
+
+    // 3. Slowly adapt noise floor when clearly below speech threshold so gradual
+    //    background noise changes (AC / fan) never jam silence detection.
+    if (!isSpeechFrame) {
+      final alpha = clampedRms < _noiseFloor! ? 0.14 : 0.05;
+      _noiseFloor = _noiseFloor! * (1 - alpha) + clampedRms * alpha;
+    }
+
+    // Visual level subtracts the ambient noise floor so bars stay calm in silence.
+    final excess = math.max(0.0, clampedRms - (_noiseFloor! * 1.25));
+    final visualLevel = (excess / 0.14).clamp(0.0, 1.0);
 
     if (isSpeechFrame) {
+      _inActiveSpeech = true;
       _continuousSpeech += frameDuration;
       if (_continuousSpeech >= minSpeechDuration) {
         _speechDetected = true;
       }
       _trailingSilence = Duration.zero;
     } else {
+      _inActiveSpeech = false;
       if (!_speechDetected) {
         _continuousSpeech = Duration.zero;
       } else {
@@ -217,7 +307,7 @@ abstract interface class VoiceRecorder {
 }
 
 /// Native in-memory PCM voice recorder using PipeWire / ALSA / PulseAudio on
-/// Linux with real-time RMS level tracking and trailing-silence auto-stop.
+/// Linux with high-pass noise filtering, adaptive VAD, and trailing-silence auto-stop.
 class LocalVoiceRecorder implements VoiceRecorder {
   static const int _sampleRate = 16000;
   static const int _bytesPerSecond = _sampleRate * 2; // 16-bit mono
@@ -268,6 +358,10 @@ class LocalVoiceRecorder implements VoiceRecorder {
 
     final process = await Process.start(backend, _rawArgsForBackend(backend));
     final pcmBuilder = BytesBuilder(copy: false);
+    final vadFilter = HighPassPcmFilter(
+      cutoffHz: 180,
+      sampleRate: _sampleRate,
+    );
     final tracker = VoiceActivityTracker(
       autoStopEnabled: autoStopOnSilence,
       silenceDelay: silenceDelay,
@@ -288,9 +382,9 @@ class LocalVoiceRecorder implements VoiceRecorder {
           _analysisBuffer.sublist(0, _analysisFrameBytes),
         );
         _analysisBuffer.removeRange(0, _analysisFrameBytes);
-        final rms = computePcm16Rms(frame);
+        final filteredRms = vadFilter.processRms(frame);
         final state = tracker.addFrame(
-          rms: rms,
+          rms: filteredRms,
           frameDuration: const Duration(milliseconds: 50),
         );
         if (!_stateController.isClosed) {
@@ -370,18 +464,16 @@ class LocalVoiceRecorder implements VoiceRecorder {
       );
     }
 
-    // Ensure even byte count for 16-bit PCM samples.
     if (pcmBytes.length.isOdd) {
       pcmBytes = Uint8List.sublistView(pcmBytes, 0, pcmBytes.length - 1);
     }
 
-    // Trim trailing silence while keeping a small natural tail.
     if (trimTrailingSilence > Duration.zero) {
       final trimBytes =
           ((trimTrailingSilence.inMilliseconds / 1000.0) * _bytesPerSecond)
               .round() &
           ~1;
-      const minKeepBytes = _bytesPerSecond ~/ 2; // at least 0.5s
+      const minKeepBytes = _bytesPerSecond ~/ 2;
       if (pcmBytes.length - trimBytes >= minKeepBytes) {
         pcmBytes = Uint8List.sublistView(
           pcmBytes,
@@ -397,7 +489,14 @@ class LocalVoiceRecorder implements VoiceRecorder {
       );
     }
 
-    final wavBytes = encodePcm16MonoToWav(pcmBytes, sampleRate: _sampleRate);
+    // Apply gentle 110Hz high-pass cleanup to remove DC offset and low rumble
+    // before sending the WAV audio to the AI model.
+    final cleanedPcm = HighPassPcmFilter.filterBuffer(
+      pcmBytes,
+      cutoffHz: 110,
+      sampleRate: _sampleRate,
+    );
+    final wavBytes = encodePcm16MonoToWav(cleanedPcm, sampleRate: _sampleRate);
     return RecordedAudio(
       bytes: wavBytes,
       format: 'wav',
@@ -452,6 +551,8 @@ class LocalVoiceRecorder implements VoiceRecorder {
   List<String> _rawArgsForBackend(String backend) => switch (backend) {
     'pw-record' => const [
       '--raw',
+      '--media-category=Capture',
+      '--media-role=Communication',
       '--format=s16',
       '--rate=16000',
       '--channels=1',
