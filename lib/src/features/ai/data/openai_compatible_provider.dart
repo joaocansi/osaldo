@@ -27,7 +27,7 @@ class OpenAICompatibleProvider implements AIProvider {
             'content-type': 'application/json',
             if (settings.provider == 'openrouter') ...{
               'HTTP-Referer': 'https://saldo-sh.local',
-              'X-Title': 'O Saldo',
+              'X-Title': 'OSaldo',
             },
           },
           body: jsonEncode({

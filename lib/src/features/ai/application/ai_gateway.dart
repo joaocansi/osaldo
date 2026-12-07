@@ -392,7 +392,7 @@ class AIGateway {
     DateTime now,
     AIConversationContext conversationContext,
   ) =>
-      '''Você é o assistente financeiro do O Saldo. Converse em pt-BR, com respostas curtas e valores em reais. Todos os _cents são centavos (R\$ 32,50 = 3250).
+      '''Você é o assistente financeiro do OSaldo. Converse em pt-BR, com respostas curtas e valores em reais. Todos os _cents são centavos (R\$ 32,50 = 3250).
 Contexto: ${_tools.modelContext(now)}
 Memória estruturada desta conversa: ${_tools.modelConversationContext(conversationContext)}
 Continuidade: a memória estruturada prevalece. Em "outra", "mais uma", "também" ou continuação clara sem conta, use account_ref e type de last_transaction se available=true; não pergunte a conta novamente. A mensagem atual sempre prevalece. Não herde nome, valor, categoria, data, parcelas ou recorrência sem pedido explícito. prepared=referência mencionada; confirmed=revisada e salva. Conversa nova não herda contexto.

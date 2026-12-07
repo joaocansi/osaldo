@@ -72,7 +72,7 @@ class _VerdeAppState extends State<VerdeApp> {
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
-    title: 'O Saldo',
+    title: 'OSaldo',
     themeMode: _themeMode,
     theme: AppTheme.build(Brightness.light),
     darkTheme: AppTheme.build(Brightness.dark),

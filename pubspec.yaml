@@ -67,7 +67,7 @@ dev_dependencies:
 flutter_launcher_icons:
   android: true
   image_path: "assets/icon/saldo_sh_icon.png"
-  adaptive_icon_background: "#1E4D3A"
+  adaptive_icon_background: "#12151E"
   adaptive_icon_foreground: "assets/icon/saldo_sh_icon_foreground.png"
   adaptive_icon_monochrome: "assets/icon/saldo_sh_icon_monochrome.png"
   windows:

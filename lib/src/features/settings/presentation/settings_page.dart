@@ -712,55 +712,125 @@ class _SettingsPageState extends State<SettingsPage> {
                         SurfacePanel(
                           borderColor: colors.error.withValues(alpha: .42),
                           color: colors.error.withValues(alpha: .05),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 6,
-                          ),
-                          child: ListTile(
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            leading: Icon(
-                              Icons.delete_forever_outlined,
-                              color: colors.error,
-                            ),
-                            title: Text(
-                              'Resetar aplicativo',
-                              style: TextStyle(
-                                color: colors.error,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            subtitle: const Text(
-                              'Apaga todos os dados, configurações e conexões. Se o Drive '
-                              'estiver ligado, o arquivo remoto será resetado primeiro.',
-                              style: TextStyle(fontSize: 13),
-                            ),
-                            trailing: _resettingApp
-                                ? const SizedBox.square(
-                                    dimension: 22,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
+                          padding: const EdgeInsets.all(16),
+                          child: wide
+                              ? Row(
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.delete_forever_outlined,
+                                      color: colors.error,
                                     ),
-                                  )
-                                : OutlinedButton(
-                                    onPressed: _resetApp,
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor: colors.error,
-                                      side: BorderSide(
-                                        color: colors.error.withValues(
-                                          alpha: .55,
-                                        ),
+                                    const SizedBox(width: 14),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'Resetar aplicativo',
+                                            style: TextStyle(
+                                              color: colors.error,
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            'Apaga todos os dados, configurações e conexões. Se o Drive '
+                                            'estiver ligado, o arquivo remoto será resetado primeiro.',
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              color: colors.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                    child: const Text('Resetar'),
-                                  ),
-                          ),
+                                    const SizedBox(width: 14),
+                                    _resettingApp
+                                        ? const SizedBox.square(
+                                            dimension: 22,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                            ),
+                                          )
+                                        : OutlinedButton(
+                                            onPressed: _resetApp,
+                                            style: OutlinedButton.styleFrom(
+                                              foregroundColor: colors.error,
+                                              side: BorderSide(
+                                                color: colors.error.withValues(
+                                                  alpha: .55,
+                                                ),
+                                              ),
+                                            ),
+                                            child: const Text('Resetar'),
+                                          ),
+                                  ],
+                                )
+                              : Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Icon(
+                                          Icons.delete_forever_outlined,
+                                          size: 20,
+                                          color: colors.error,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            'Resetar aplicativo',
+                                            style: TextStyle(
+                                              color: colors.error,
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      'Apaga todos os dados, configurações e conexões. Se o Drive '
+                                      'estiver ligado, o arquivo remoto será resetado primeiro.',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        height: 1.45,
+                                        color: colors.onSurfaceVariant,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 14),
+                                    _resettingApp
+                                        ? const Center(
+                                            child: SizedBox.square(
+                                              dimension: 22,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                              ),
+                                            ),
+                                          )
+                                        : OutlinedButton.icon(
+                                            onPressed: _resetApp,
+                                            style: OutlinedButton.styleFrom(
+                                              foregroundColor: colors.error,
+                                              side: BorderSide(
+                                                color: colors.error.withValues(
+                                                  alpha: .55,
+                                                ),
+                                              ),
+                                            ),
+                                            icon: const Icon(
+                                              Icons.restart_alt_rounded,
+                                              size: 18,
+                                            ),
+                                            label: const Text('Resetar'),
+                                          ),
+                                  ],
+                                ),
                         ),
                       ],
                     ),

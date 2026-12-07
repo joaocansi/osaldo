@@ -1490,13 +1490,12 @@ class _AssistantEmptyState extends StatelessWidget {
                 Text(
                   'Assistente financeiro',
                   style: TextStyle(
-                    fontFamily: 'Georgia',
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -.3,
+                    fontSize: 21,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -.35,
                     color: Theme.of(context).brightness == Brightness.dark
-                        ? SaldoBrandColors.beige50
-                        : SaldoBrandColors.forestDeep,
+                        ? SaldoBrandColors.sageDark
+                        : SaldoBrandColors.ink,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -1589,18 +1588,18 @@ class _AssistantComposerState extends State<_AssistantComposer> {
         focused: _focused,
         hovered: _hovered,
         enabled: widget.enabled,
-        radius: 15,
-        minHeight: 52,
-        padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
+        radius: 24,
+        minHeight: 46,
+        padding: const EdgeInsets.fromLTRB(14, 4, 5, 4),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Padding(
-              padding: const EdgeInsets.only(bottom: 9, right: 8),
+              padding: const EdgeInsets.only(right: 8),
               child: Icon(
                 Icons.auto_awesome_rounded,
-                size: 18,
-                color: _focused ? colors.primary : colors.onSurfaceVariant,
+                size: 16,
+                color: _focused ? context.accentBlue : colors.onSurfaceVariant,
               ),
             ),
             Expanded(
@@ -1624,13 +1623,14 @@ class _AssistantComposerState extends State<_AssistantComposer> {
                       : TextInputAction.newline,
                   onSubmitted: (_) => widget.onSend(),
                   style: TextStyle(
-                    fontSize: 14.5,
+                    fontSize: 13.5,
+                    height: 1.35,
                     color: colors.onSurface,
                   ),
                   decoration: InputDecoration(
-                    hintText: 'Converse sobre gastos, metas ou cadastros…',
+                    hintText: 'Converse com o OSaldo…',
                     hintStyle: TextStyle(
-                      fontSize: 14.5,
+                      fontSize: 13.5,
                       color: colors.onSurfaceVariant.withValues(alpha: .72),
                     ),
                     counterText: '',
@@ -1641,31 +1641,28 @@ class _AssistantComposerState extends State<_AssistantComposer> {
                     focusedBorder: InputBorder.none,
                     errorBorder: InputBorder.none,
                     focusedErrorBorder: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 9),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 8),
                   ),
                 ),
               ),
             ),
-            const SizedBox(width: 8),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 1),
-              child: IconButton.filled(
-                onPressed: widget.sending || !widget.enabled
-                    ? null
-                    : widget.onSend,
-                style: IconButton.styleFrom(
-                  minimumSize: const Size(38, 38),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(11),
-                  ),
-                ),
-                icon: widget.sending
-                    ? const SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.send_rounded, size: 18),
+            const SizedBox(width: 6),
+            IconButton.filled(
+              onPressed: widget.sending || !widget.enabled
+                  ? null
+                  : widget.onSend,
+              style: IconButton.styleFrom(
+                minimumSize: const Size(36, 36),
+                maximumSize: const Size(36, 36),
+                padding: EdgeInsets.zero,
+                shape: const CircleBorder(),
               ),
+              icon: widget.sending
+                  ? const SizedBox.square(
+                      dimension: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.arrow_upward_rounded, size: 18),
             ),
           ],
         ),

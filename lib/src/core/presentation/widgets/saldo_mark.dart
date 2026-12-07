@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-/// Core colors of the O Saldo identity (Matte Obsidian Dark, Architectural
+/// Core colors of the OSaldo identity (Matte Obsidian Dark, Architectural
 /// Stone Light, and restrained Blue/Green semantic accents).
 abstract final class SaldoBrandColors {
   // Primary neutral ink & restrained accents
@@ -47,10 +47,7 @@ abstract final class SaldoBrandColors {
   static const darkMuted = Color(0xff9097A6);
 }
 
-/// Paints the same completed symbol used by [SaldoMark].
-///
-/// Launcher assets use this entry point so the installed icon and the in-app
-/// mark always share the same geometry.
+/// Paints the geometric OSaldo monogram used by [SaldoMark] and launcher icons.
 void paintSaldoMarkAsset(
   Canvas canvas,
   double size, {
@@ -58,27 +55,32 @@ void paintSaldoMarkAsset(
   bool monochrome = false,
 }) {
   if (showBackground) {
+    final rect = Rect.fromLTWH(0, 0, size, size);
+    final rrect = RRect.fromRectAndRadius(rect, Radius.circular(size * .26));
     canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(0, 0, size, size),
-        Radius.circular(size * .22),
-      ),
-      Paint()..color = SaldoBrandColors.forest,
+      rrect,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xff1B202C), Color(0xff0E1117)],
+        ).createShader(rect),
     );
   }
 
   if (monochrome) {
-    canvas.saveLayer(Rect.fromLTWH(0, 0, size, size), Paint());
-    _paintCrescent(canvas, size, Colors.white);
-    _paintCoin(canvas, size, Colors.white);
-    _paintPrompt(canvas, size, Colors.transparent, clear: true);
-    canvas.restore();
+    _paintRing(canvas, size, Colors.white);
+    _paintBalanceBar(canvas, size, Colors.white);
     return;
   }
 
-  _paintCrescent(canvas, size, SaldoBrandColors.sageBorder);
-  _paintCoin(canvas, size, SaldoBrandColors.beige50);
-  _paintPrompt(canvas, size, SaldoBrandColors.forestDeep);
+  const ringColor = Color(0xffF8FAFC);
+  const accentColor = SaldoBrandColors.accentBlueDark;
+  const barColor = Color(0xffF8FAFC);
+
+  _paintRing(canvas, size, ringColor);
+  _paintAccentArc(canvas, size, accentColor);
+  _paintBalanceBar(canvas, size, barColor);
 }
 
 class SaldoMark extends StatelessWidget {
@@ -99,30 +101,37 @@ class SaldoMark extends StatelessWidget {
   Widget build(BuildContext context) {
     final value = progress.clamp(0.0, 1.0);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final bgStart = dark ? const Color(0xffF4F5F7) : const Color(0xff181B22);
-    final bgEnd = dark ? const Color(0xffE4E7EC) : const Color(0xff111318);
-    final crescentColor = showBackground
-        ? (dark ? const Color(0xff94A3B8) : const Color(0xff64748B))
-        : (dark ? SaldoBrandColors.darkMuted : SaldoBrandColors.muted);
-    final coinColor = showBackground
-        ? (dark ? const Color(0xff111318) : const Color(0xffFFFFFF))
-        : (dark ? SaldoBrandColors.sageDark : SaldoBrandColors.ink);
-    final promptColor = showBackground
-        ? (dark ? const Color(0xffFFFFFF) : const Color(0xff111318))
-        : (dark ? SaldoBrandColors.darkCanvas : SaldoBrandColors.white);
+    final ringColor = showBackground
+        ? const Color(0xffF8FAFC)
+        : (dark ? const Color(0xffF8FAFC) : SaldoBrandColors.ink);
+    final accentColor = dark
+        ? SaldoBrandColors.accentBlueDark
+        : SaldoBrandColors.accentBlueLight;
+    final barColor = showBackground
+        ? const Color(0xffF8FAFC)
+        : (dark ? const Color(0xffF8FAFC) : SaldoBrandColors.ink);
+
     return Semantics(
       image: true,
-      label: 'Logo O Saldo',
+      label: 'Logo OSaldo',
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: showBackground
-              ? LinearGradient(
+              ? const LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [bgStart, bgEnd],
+                  colors: [Color(0xff1D2230), Color(0xff10131A)],
                 )
               : null,
-          borderRadius: BorderRadius.circular(size * .24),
+          borderRadius: BorderRadius.circular(size * .26),
+          border: showBackground
+              ? Border.all(
+                  color: dark
+                      ? Colors.white.withValues(alpha: .14)
+                      : Colors.black.withValues(alpha: .08),
+                  width: 1,
+                )
+              : null,
         ),
         child: SizedBox.square(
           dimension: size,
@@ -133,25 +142,25 @@ class SaldoMark extends StatelessWidget {
                 key: const ValueKey('saldo-crescent'),
                 size: size,
                 entrance: _interval(value, 0, .30),
-                startOffset: Offset(-size * 1.2, size * .35),
-                startRotation: -math.pi * .65,
-                painter: _CrescentPainter(crescentColor),
+                startOffset: Offset(-size * .85, 0),
+                startRotation: -math.pi * .45,
+                painter: _RingPainter(ringColor),
               ),
               _AnimatedMarkPart(
                 key: const ValueKey('saldo-coin'),
                 size: size,
                 entrance: _interval(value, .25, .58),
-                startOffset: Offset(size * 1.25, -size * .12),
-                startRotation: math.pi * .55,
-                painter: _CoinPainter(coinColor),
+                startOffset: Offset(size * .85, -size * .18),
+                startRotation: math.pi * .4,
+                painter: _AccentArcPainter(accentColor),
               ),
               _AnimatedMarkPart(
                 key: const ValueKey('saldo-prompt'),
                 size: size,
                 entrance: _interval(value, .56, .78),
-                startOffset: Offset(0, size * .55),
+                startOffset: Offset(0, size * .45),
                 startRotation: 0,
-                painter: _PromptPainter(promptColor),
+                painter: _BalanceBarPainter(barColor),
               ),
             ],
           ),
@@ -165,7 +174,7 @@ class SaldoMark extends StatelessWidget {
       .transform(((value - start) / (end - start)).clamp(0, 1));
 }
 
-/// Editorial text signature used beside or below [SaldoMark].
+/// Clean geometric wordmark used beside or below [SaldoMark].
 class SaldoWordmark extends StatelessWidget {
   const SaldoWordmark({super.key, this.fontSize = 21, this.color});
 
@@ -179,13 +188,13 @@ class SaldoWordmark extends StatelessWidget {
         ? SaldoBrandColors.sageDark
         : SaldoBrandColors.ink;
     return Text(
-      'O Saldo',
+      'OSaldo',
       maxLines: 1,
       style: TextStyle(
         color: color ?? defaultColor,
         fontSize: fontSize,
         fontWeight: FontWeight.w800,
-        letterSpacing: -0.45,
+        letterSpacing: -0.5,
       ),
     );
   }
@@ -213,7 +222,7 @@ class _AnimatedMarkPart extends StatelessWidget {
     child: Transform.rotate(
       angle: startRotation * (1 - entrance),
       child: Transform.scale(
-        scale: .35 + entrance * .65,
+        scale: .45 + entrance * .55,
         child: Opacity(
           opacity: entrance,
           child: CustomPaint(size: Size.square(size), painter: painter),
@@ -223,96 +232,89 @@ class _AnimatedMarkPart extends StatelessWidget {
   );
 }
 
-class _CrescentPainter extends CustomPainter {
-  const _CrescentPainter(this.color);
+class _RingPainter extends CustomPainter {
+  const _RingPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) => _paintRing(canvas, size.width, color);
+
+  @override
+  bool shouldRepaint(covariant _RingPainter oldDelegate) =>
+      oldDelegate.color != color;
+}
+
+class _AccentArcPainter extends CustomPainter {
+  const _AccentArcPainter(this.color);
 
   final Color color;
 
   @override
   void paint(Canvas canvas, Size size) =>
-      _paintCrescent(canvas, size.width, color);
+      _paintAccentArc(canvas, size.width, color);
 
   @override
-  bool shouldRepaint(covariant _CrescentPainter oldDelegate) =>
+  bool shouldRepaint(covariant _AccentArcPainter oldDelegate) =>
       oldDelegate.color != color;
 }
 
-class _CoinPainter extends CustomPainter {
-  const _CoinPainter(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) => _paintCoin(canvas, size.width, color);
-
-  @override
-  bool shouldRepaint(covariant _CoinPainter oldDelegate) =>
-      oldDelegate.color != color;
-}
-
-class _PromptPainter extends CustomPainter {
-  const _PromptPainter(this.color);
+class _BalanceBarPainter extends CustomPainter {
+  const _BalanceBarPainter(this.color);
 
   final Color color;
 
   @override
   void paint(Canvas canvas, Size size) =>
-      _paintPrompt(canvas, size.width, color);
+      _paintBalanceBar(canvas, size.width, color);
 
   @override
-  bool shouldRepaint(covariant _PromptPainter oldDelegate) =>
+  bool shouldRepaint(covariant _BalanceBarPainter oldDelegate) =>
       oldDelegate.color != color;
 }
 
-void _paintCrescent(Canvas canvas, double size, Color color) {
-  final outer = Path()
-    ..addOval(
-      Rect.fromCircle(
-        center: Offset(size * .45, size * .54),
-        radius: size * .30,
-      ),
-    );
-  final inner = Path()
-    ..addOval(
-      Rect.fromCircle(
-        center: Offset(size * .52, size * .46),
-        radius: size * .28,
-      ),
-    );
-  final crescent = Path.combine(PathOperation.difference, outer, inner);
-  canvas.drawPath(crescent, Paint()..color = color);
-}
-
-void _paintCoin(Canvas canvas, double size, Color color) {
-  canvas.drawCircle(
-    Offset(size * .55, size * .45),
-    size * .27,
-    Paint()..color = color,
-  );
-}
-
-void _paintPrompt(
-  Canvas canvas,
-  double size,
-  Color color, {
-  bool clear = false,
-}) {
+/// Crisp geometric "O" outer ring.
+void _paintRing(Canvas canvas, double size, Color color) {
+  final center = Offset(size * .5, size * .5);
+  final radius = size * .275;
+  final stroke = size * .115;
   final paint = Paint()
     ..color = color
     ..style = PaintingStyle.stroke
-    ..strokeWidth = size * .052
-    ..strokeCap = StrokeCap.square
-    ..strokeJoin = StrokeJoin.miter;
-  if (clear) paint.blendMode = BlendMode.clear;
+    ..strokeWidth = stroke
+    ..strokeCap = StrokeCap.round;
+  canvas.drawCircle(center, radius, paint);
+}
 
-  final chevron = Path()
-    ..moveTo(size * .43, size * .36)
-    ..lineTo(size * .52, size * .44)
-    ..lineTo(size * .43, size * .52);
-  canvas.drawPath(chevron, paint);
+/// Sober-blue architectural highlight arc on the upper-right quadrant of the O.
+void _paintAccentArc(Canvas canvas, double size, Color color) {
+  final rect = Rect.fromCircle(
+    center: Offset(size * .5, size * .5),
+    radius: size * .275,
+  );
+  final paint = Paint()
+    ..color = color
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = size * .115
+    ..strokeCap = StrokeCap.round;
+  canvas.drawArc(rect, -math.pi * .42, math.pi * .44, false, paint);
+}
+
+/// Precision centered parallel equilibrium bars ("=" / saldo) inside the O.
+void _paintBalanceBar(Canvas canvas, double size, Color color) {
+  final paint = Paint()
+    ..color = color
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = size * .068
+    ..strokeCap = StrokeCap.round;
   canvas.drawLine(
-    Offset(size * .56, size * .52),
-    Offset(size * .68, size * .52),
+    Offset(size * .40, size * .445),
+    Offset(size * .60, size * .445),
+    paint,
+  );
+  canvas.drawLine(
+    Offset(size * .40, size * .555),
+    Offset(size * .60, size * .555),
     paint,
   );
 }

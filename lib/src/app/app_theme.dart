@@ -202,14 +202,26 @@ abstract final class AppTheme {
             : SaldoBrandColors.darkSurface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        side: BorderSide(color: cardBorderColor),
-        selectedColor: light
-            ? SaldoBrandColors.ink
-            : SaldoBrandColors.sageDark,
-        labelStyle: TextStyle(
-          fontSize: 12.5,
-          fontWeight: FontWeight.w600,
-          color: scheme.onSurface,
+        side: WidgetStateBorderSide.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return BorderSide.none;
+          }
+          return BorderSide(color: cardBorderColor);
+        }),
+        selectedColor: light ? SaldoBrandColors.ink : SaldoBrandColors.sageDark,
+        checkmarkColor: scheme.onPrimary,
+        labelStyle: WidgetStateTextStyle.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return TextStyle(
+            fontSize: 13,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+            color: selected ? scheme.onPrimary : scheme.onSurface,
+          );
+        }),
+        secondaryLabelStyle: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+          color: scheme.onPrimary,
         ),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(

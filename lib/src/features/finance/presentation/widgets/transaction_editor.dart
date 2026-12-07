@@ -315,13 +315,10 @@ class _TransactionEditorState extends State<TransactionEditor> {
           child: Text(
             widget.editing == null ? 'Novo lançamento' : 'Editar lançamento',
             style: TextStyle(
-              fontFamily: 'Georgia',
-              fontSize: 21,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -.3,
-              color: dark
-                  ? SaldoBrandColors.beige50
-                  : SaldoBrandColors.forestDeep,
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -.35,
+              color: dark ? SaldoBrandColors.sageDark : SaldoBrandColors.ink,
             ),
           ),
         ),
@@ -784,6 +781,7 @@ class _TransactionEditorState extends State<TransactionEditor> {
             ('recurring', 'Recorrente'),
           ])
             ChoiceChip(
+              showCheckmark: false,
               label: Text(option.$2),
               selected: _repeatMode == option.$1,
               onSelected: (_) => setState(() => _repeatMode = option.$1),

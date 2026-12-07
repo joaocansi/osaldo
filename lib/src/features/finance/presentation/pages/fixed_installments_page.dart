@@ -780,23 +780,17 @@ class _FixedInstallmentsPageState extends State<FixedInstallmentsPage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 112),
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Agenda & Fixos',
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-            ),
-            MonthSelector(
-              month: widget.month,
-              compact: true,
-              onChanged: (m) {
-                setState(() => _selectedDay = null);
-                widget.onMonth(m);
-              },
-            ),
-          ],
+        Text(
+          'Agenda & Fixos',
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
+        const SizedBox(height: 10),
+        MonthSelector(
+          month: widget.month,
+          onChanged: (m) {
+            setState(() => _selectedDay = null);
+            widget.onMonth(m);
+          },
         ),
         const SizedBox(height: 12),
         SaldoMatteCard(
