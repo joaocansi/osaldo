@@ -24,6 +24,11 @@ abstract final class SaldoBrandColors {
   static const accentAmberDark = Color(0xffFBBF24);
   static const accentAmberLight = Color(0xffB45309);
 
+  // Official 4A Emerald brand ramp
+  static const emeraldDeep = Color(0xff059669);
+  static const emeraldCore = Color(0xff10B981);
+  static const emeraldMint = Color(0xff6EE7B7);
+
   // Architectural stone / zinc light neutrals
   static const beige50 = Color(0xffF1F2F4);
   static const beige100 = Color(0xffE9EBEF);
@@ -47,7 +52,8 @@ abstract final class SaldoBrandColors {
   static const darkMuted = Color(0xff9097A6);
 }
 
-/// Paints the geometric OSaldo monogram used by [SaldoMark] and launcher icons.
+/// Paints the official 4A aerodynamic OSaldo emblem used by [SaldoMark] and
+/// launcher icon assets.
 void paintSaldoMarkAsset(
   Canvas canvas,
   double size, {
@@ -56,31 +62,27 @@ void paintSaldoMarkAsset(
 }) {
   if (showBackground) {
     final rect = Rect.fromLTWH(0, 0, size, size);
-    final rrect = RRect.fromRectAndRadius(rect, Radius.circular(size * .26));
+    final rrect = RRect.fromRectAndRadius(rect, Radius.circular(size * .233));
     canvas.drawRRect(
       rrect,
       Paint()
         ..shader = const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xff1B202C), Color(0xff0E1117)],
+          colors: [Color(0xff191E28), Color(0xff0A0C11)],
         ).createShader(rect),
     );
   }
 
   if (monochrome) {
-    _paintRing(canvas, size, Colors.white);
-    _paintBalanceBar(canvas, size, Colors.white);
+    _paintUpperBlade(canvas, size, monochrome: true, darkMode: true);
+    _paintLowerBlade(canvas, size, monochrome: true);
     return;
   }
 
-  const ringColor = Color(0xffF8FAFC);
-  const accentColor = SaldoBrandColors.accentBlueDark;
-  const barColor = Color(0xffF8FAFC);
-
-  _paintRing(canvas, size, ringColor);
-  _paintAccentArc(canvas, size, accentColor);
-  _paintBalanceBar(canvas, size, barColor);
+  _paintUpperBlade(canvas, size, monochrome: false, darkMode: true);
+  _paintLowerBlade(canvas, size, monochrome: false);
+  _paintUpperFacet(canvas, size);
 }
 
 class SaldoMark extends StatelessWidget {
@@ -101,15 +103,7 @@ class SaldoMark extends StatelessWidget {
   Widget build(BuildContext context) {
     final value = progress.clamp(0.0, 1.0);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final ringColor = showBackground
-        ? const Color(0xffF8FAFC)
-        : (dark ? const Color(0xffF8FAFC) : SaldoBrandColors.ink);
-    final accentColor = dark
-        ? SaldoBrandColors.accentBlueDark
-        : SaldoBrandColors.accentBlueLight;
-    final barColor = showBackground
-        ? const Color(0xffF8FAFC)
-        : (dark ? const Color(0xffF8FAFC) : SaldoBrandColors.ink);
+    final useLightUpperBlade = showBackground || dark;
 
     return Semantics(
       image: true,
@@ -120,14 +114,14 @@ class SaldoMark extends StatelessWidget {
               ? const LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [Color(0xff1D2230), Color(0xff10131A)],
+                  colors: [Color(0xff191E28), Color(0xff0A0C11)],
                 )
               : null,
-          borderRadius: BorderRadius.circular(size * .26),
+          borderRadius: BorderRadius.circular(size * .233),
           border: showBackground
               ? Border.all(
                   color: dark
-                      ? Colors.white.withValues(alpha: .14)
+                      ? Colors.white.withValues(alpha: .13)
                       : Colors.black.withValues(alpha: .08),
                   width: 1,
                 )
@@ -142,25 +136,25 @@ class SaldoMark extends StatelessWidget {
                 key: const ValueKey('saldo-crescent'),
                 size: size,
                 entrance: _interval(value, 0, .30),
-                startOffset: Offset(-size * .85, 0),
+                startOffset: Offset(-size * .85, size * .18),
                 startRotation: -math.pi * .45,
-                painter: _RingPainter(ringColor),
+                painter: _UpperBladePainter(darkMode: useLightUpperBlade),
               ),
               _AnimatedMarkPart(
                 key: const ValueKey('saldo-coin'),
                 size: size,
                 entrance: _interval(value, .25, .58),
                 startOffset: Offset(size * .85, -size * .18),
-                startRotation: math.pi * .4,
-                painter: _AccentArcPainter(accentColor),
+                startRotation: math.pi * .45,
+                painter: const _LowerBladePainter(),
               ),
               _AnimatedMarkPart(
                 key: const ValueKey('saldo-prompt'),
                 size: size,
                 entrance: _interval(value, .56, .78),
-                startOffset: Offset(0, size * .45),
+                startOffset: Offset(0, -size * .25),
                 startRotation: 0,
-                painter: _BalanceBarPainter(barColor),
+                painter: _UpperFacetPainter(visible: useLightUpperBlade),
               ),
             ],
           ),
@@ -232,89 +226,132 @@ class _AnimatedMarkPart extends StatelessWidget {
   );
 }
 
-class _RingPainter extends CustomPainter {
-  const _RingPainter(this.color);
+class _UpperBladePainter extends CustomPainter {
+  const _UpperBladePainter({required this.darkMode});
 
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) => _paintRing(canvas, size.width, color);
+  final bool darkMode;
 
   @override
-  bool shouldRepaint(covariant _RingPainter oldDelegate) =>
-      oldDelegate.color != color;
+  void paint(Canvas canvas, Size size) => _paintUpperBlade(
+    canvas,
+    size.width,
+    monochrome: false,
+    darkMode: darkMode,
+  );
+
+  @override
+  bool shouldRepaint(covariant _UpperBladePainter oldDelegate) =>
+      oldDelegate.darkMode != darkMode;
 }
 
-class _AccentArcPainter extends CustomPainter {
-  const _AccentArcPainter(this.color);
-
-  final Color color;
+class _LowerBladePainter extends CustomPainter {
+  const _LowerBladePainter();
 
   @override
   void paint(Canvas canvas, Size size) =>
-      _paintAccentArc(canvas, size.width, color);
+      _paintLowerBlade(canvas, size.width, monochrome: false);
 
   @override
-  bool shouldRepaint(covariant _AccentArcPainter oldDelegate) =>
-      oldDelegate.color != color;
+  bool shouldRepaint(covariant _LowerBladePainter oldDelegate) => false;
 }
 
-class _BalanceBarPainter extends CustomPainter {
-  const _BalanceBarPainter(this.color);
+class _UpperFacetPainter extends CustomPainter {
+  const _UpperFacetPainter({required this.visible});
 
-  final Color color;
+  final bool visible;
 
   @override
-  void paint(Canvas canvas, Size size) =>
-      _paintBalanceBar(canvas, size.width, color);
+  void paint(Canvas canvas, Size size) {
+    if (!visible) return;
+    _paintUpperFacet(canvas, size.width);
+  }
 
   @override
-  bool shouldRepaint(covariant _BalanceBarPainter oldDelegate) =>
-      oldDelegate.color != color;
+  bool shouldRepaint(covariant _UpperFacetPainter oldDelegate) =>
+      oldDelegate.visible != visible;
 }
 
-/// Crisp geometric "O" outer ring.
-void _paintRing(Canvas canvas, double size, Color color) {
-  final center = Offset(size * .5, size * .5);
-  final radius = size * .275;
-  final stroke = size * .115;
-  final paint = Paint()
-    ..color = color
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = stroke
-    ..strokeCap = StrokeCap.round;
-  canvas.drawCircle(center, radius, paint);
+/// Official 4A upper pearl-white aerodynamic blade (120×120 coordinate space).
+void _paintUpperBlade(
+  Canvas canvas,
+  double size, {
+  required bool monochrome,
+  required bool darkMode,
+}) {
+  final s = size / 120.0;
+  final path = Path()
+    ..moveTo(24 * s, 64 * s)
+    ..cubicTo(22 * s, 36 * s, 44 * s, 17 * s, 72 * s, 21 * s)
+    ..cubicTo(85 * s, 23 * s, 94 * s, 31 * s, 99 * s, 42 * s)
+    ..cubicTo(87 * s, 35 * s, 74 * s, 34 * s, 62 * s, 40 * s)
+    ..cubicTo(51 * s, 45 * s, 45 * s, 55 * s, 44 * s, 68 * s)
+    ..cubicTo(35 * s, 70 * s, 27 * s, 68 * s, 24 * s, 64 * s)
+    ..close();
+
+  final rect = Rect.fromLTWH(0, 0, size, size);
+  final paint = Paint()..style = PaintingStyle.fill;
+  if (monochrome) {
+    paint.color = Colors.white;
+  } else {
+    paint.shader = LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: darkMode
+          ? const [Color(0xffFFFFFF), Color(0xffC8D2E0)]
+          : const [Color(0xff111318), Color(0xff2B313F)],
+    ).createShader(rect);
+  }
+  canvas.drawPath(path, paint);
 }
 
-/// Sober-blue architectural highlight arc on the upper-right quadrant of the O.
-void _paintAccentArc(Canvas canvas, double size, Color color) {
-  final rect = Rect.fromCircle(
-    center: Offset(size * .5, size * .5),
-    radius: size * .275,
-  );
-  final paint = Paint()
-    ..color = color
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = size * .115
-    ..strokeCap = StrokeCap.round;
-  canvas.drawArc(rect, -math.pi * .42, math.pi * .44, false, paint);
+/// Official 4A lower emerald aerodynamic blade (120×120 coordinate space).
+void _paintLowerBlade(
+  Canvas canvas,
+  double size, {
+  required bool monochrome,
+}) {
+  final s = size / 120.0;
+  final path = Path()
+    ..moveTo(96 * s, 56 * s)
+    ..cubicTo(98 * s, 84 * s, 76 * s, 103 * s, 48 * s, 99 * s)
+    ..cubicTo(35 * s, 97 * s, 26 * s, 89 * s, 21 * s, 78 * s)
+    ..cubicTo(33 * s, 85 * s, 46 * s, 86 * s, 58 * s, 80 * s)
+    ..cubicTo(69 * s, 75 * s, 75 * s, 65 * s, 76 * s, 52 * s)
+    ..cubicTo(85 * s, 50 * s, 93 * s, 52 * s, 96 * s, 56 * s)
+    ..close();
+
+  final rect = Rect.fromLTWH(0, 0, size, size);
+  final paint = Paint()..style = PaintingStyle.fill;
+  if (monochrome) {
+    paint.color = Colors.white;
+  } else {
+    paint.shader = const LinearGradient(
+      begin: Alignment.bottomLeft,
+      end: Alignment.topRight,
+      stops: [0.0, 0.55, 1.0],
+      colors: [
+        SaldoBrandColors.emeraldDeep,
+        SaldoBrandColors.emeraldCore,
+        SaldoBrandColors.emeraldMint,
+      ],
+    ).createShader(rect);
+  }
+  canvas.drawPath(path, paint);
 }
 
-/// Precision centered parallel equilibrium bars ("=" / saldo) inside the O.
-void _paintBalanceBar(Canvas canvas, double size, Color color) {
-  final paint = Paint()
-    ..color = color
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = size * .068
-    ..strokeCap = StrokeCap.round;
-  canvas.drawLine(
-    Offset(size * .40, size * .445),
-    Offset(size * .60, size * .445),
-    paint,
-  );
-  canvas.drawLine(
-    Offset(size * .40, size * .555),
-    Offset(size * .60, size * .555),
-    paint,
+/// Subtle inner metallic facet highlight on the 4A upper blade.
+void _paintUpperFacet(Canvas canvas, double size) {
+  final s = size / 120.0;
+  final path = Path()
+    ..moveTo(33 * s, 58 * s)
+    ..cubicTo(35 * s, 40 * s, 50 * s, 28 * s, 69 * s, 29 * s)
+    ..cubicTo(56 * s, 34 * s, 46 * s, 44 * s, 43 * s, 58 * s)
+    ..close();
+
+  canvas.drawPath(
+    path,
+    Paint()
+      ..style = PaintingStyle.fill
+      ..color = Colors.white.withValues(alpha: .42),
   );
 }
