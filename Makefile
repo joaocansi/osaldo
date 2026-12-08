@@ -77,8 +77,8 @@ test-one: ## Example: make test-one TEST=test/widget_test.dart
 	$(if $(TEST),,$(error Set TEST, e.g. make test-one TEST=test/widget_test.dart))
 	$(FLUTTER) test $(TEST) $(DART_DEFINES)
 
-codegen: ## Regenerate files produced by build_runner (for example, Drift).
-	$(FLUTTER) pub run build_runner build --delete-conflicting-outputs
+codegen: ## Regenerate files produced by build_runner (Drift in packages/core).
+	cd packages/core && $(DART) run build_runner build --delete-conflicting-outputs
 
 icons: ## Regenerate launcher icons from assets/icon.
 	$(FLUTTER) pub run flutter_launcher_icons

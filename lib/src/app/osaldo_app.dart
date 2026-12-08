@@ -4,12 +4,12 @@ import 'package:flutter/material.dart';
 
 import '../features/finance/finance_shell.dart';
 import '../features/onboarding/onboarding_page.dart';
-import 'app_dependencies.dart';
 import '../ui/app_theme.dart';
+import 'app_dependencies.dart';
 import 'windows_title_bar.dart';
 
-class VerdeApp extends StatefulWidget {
-  const VerdeApp({
+class OSaldoApp extends StatefulWidget {
+  const OSaldoApp({
     super.key,
     this.initialDark = false,
     required this.initialDisplayName,
@@ -21,10 +21,10 @@ class VerdeApp extends StatefulWidget {
   final AppDependencies dependencies;
 
   @override
-  State<VerdeApp> createState() => _VerdeAppState();
+  State<OSaldoApp> createState() => _OSaldoAppState();
 }
 
-class _VerdeAppState extends State<VerdeApp> {
+class _OSaldoAppState extends State<OSaldoApp> {
   late ThemeMode _themeMode;
   late String? _displayName;
 

@@ -12,7 +12,7 @@ import '../domain/sync_models.dart';
 class GoogleDriveRemoteStore implements DriveRemoteStore {
   GoogleDriveRemoteStore(this._client) : _api = drive.DriveApi(_client);
 
-  static const fileName = 'verde-sync-v1.bin';
+  static const fileName = 'osaldo-sync-v1.bin';
 
   final http.Client _client;
   final drive.DriveApi _api;
@@ -92,7 +92,7 @@ class GoogleDriveRemoteStore implements DriveRemoteStore {
       });
 
   Future<void> _create(Uint8List bytes) async {
-    final boundary = 'verde-${Random.secure().nextInt(1 << 32)}';
+    final boundary = 'osaldo-${Random.secure().nextInt(1 << 32)}';
     final metadata = jsonEncode({
       'name': fileName,
       'parents': ['appDataFolder'],

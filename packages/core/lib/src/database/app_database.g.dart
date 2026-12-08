@@ -8499,10 +8499,11 @@ class $$AIConversationRecordsTableTableManager
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (aIChatMessageRecordsRefs)
-                    await $_getPrefetchedData<
+                    await $_getPrefetchedDataByColumns<
                       AIConversationRecord,
                       $AIConversationRecordsTable,
-                      AIChatMessageRecord
+                      AIChatMessageRecord,
+                      $AIChatMessageRecordsTable
                     >(
                       currentTable: table,
                       referencedTable: $$AIConversationRecordsTableReferences
@@ -8513,10 +8514,8 @@ class $$AIConversationRecordsTableTableManager
                             table,
                             p0,
                           ).aIChatMessageRecordsRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where(
-                            (e) => e.conversationId == item.id,
-                          ),
+                      currentColumn: 'id',
+                      referencedColumn: 'conversation_id',
                       typedResults: items,
                     ),
                 ];

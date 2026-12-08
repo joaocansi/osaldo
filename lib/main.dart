@@ -1,9 +1,9 @@
 import 'package:flutter/widgets.dart';
 
 import 'src/app/app_dependencies.dart';
-import 'src/app/verde_app.dart';
+import 'src/app/osaldo_app.dart';
 
-export 'src/app/verde_app.dart';
+export 'src/app/osaldo_app.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -11,7 +11,7 @@ Future<void> main() async {
   final isDarkTheme = await dependencies.financeRepository.readDarkTheme();
   final displayName = await dependencies.settingsRepository.readDisplayName();
   runApp(
-    VerdeApp(
+    OSaldoApp(
       initialDark: isDarkTheme,
       initialDisplayName: displayName,
       dependencies: dependencies,

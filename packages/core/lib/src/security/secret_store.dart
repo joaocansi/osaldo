@@ -7,9 +7,9 @@ abstract interface class SecretStore {
 class SecretKeys {
   const SecretKeys._();
 
-  static const aiApiKey = 'verde.ai.api_key';
-  static const driveCredentials = 'verde.drive.oauth_credentials';
-  static const driveAndroidAuthorization = 'verde.drive.android_authorization';
-  static const driveAndroidAccountEmail = 'verde.drive.android_account_email';
-  static const syncEncryptionKey = 'verde.sync.encryption_key';
+  static const aiApiKey = 'osaldo.ai.api_key';
+  static const driveCredentials = 'osaldo.drive.oauth_credentials';
+  static const driveAndroidAuthorization = 'osaldo.drive.android_authorization';
+  static const driveAndroidAccountEmail = 'osaldo.drive.android_account_email';
+  static const syncEncryptionKey = 'osaldo.sync.encryption_key';
 }

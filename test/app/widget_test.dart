@@ -24,7 +24,7 @@ void main() {
     await dependencies.settingsRepository.saveDisplayName(profileName);
 
     await tester.pumpWidget(
-      VerdeApp(initialDisplayName: profileName, dependencies: dependencies),
+      OSaldoApp(initialDisplayName: profileName, dependencies: dependencies),
     );
     await tester.pumpAndSettle();
 
@@ -45,7 +45,7 @@ void main() {
     );
 
     await tester.pumpWidget(
-      VerdeApp(initialDisplayName: null, dependencies: dependencies),
+      OSaldoApp(initialDisplayName: null, dependencies: dependencies),
     );
 
     expect(find.byType(OnboardingPage), findsOneWidget);
@@ -75,7 +75,7 @@ void main() {
     await dependencies.settingsRepository.saveDisplayName('Maria');
 
     await tester.pumpWidget(
-      VerdeApp(initialDisplayName: 'Maria', dependencies: dependencies),
+      OSaldoApp(initialDisplayName: 'Maria', dependencies: dependencies),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Assistente'));
@@ -130,7 +130,7 @@ void main() {
     await dependencies.settingsRepository.saveDisplayName('Maria');
 
     await tester.pumpWidget(
-      VerdeApp(initialDisplayName: 'Maria', dependencies: dependencies),
+      OSaldoApp(initialDisplayName: 'Maria', dependencies: dependencies),
     );
     await tester.pumpAndSettle();
 
