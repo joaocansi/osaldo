@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Saldo. — Controle financeiro pessoal, local-first e sem ruído</title>
+  <meta name="description" content="Controle contas, cartões, gastos fixos, parcelas e orçamento mensal em um cockpit rápido, local-first e criptografado ponta a ponta." />
+  <meta property="og:title" content="Saldo. — Seu dinheiro, em foco. Sem ruído." />
+  <meta property="og:description" content="Finanças pessoais local-first com SQLite, Google Drive criptografado (Argon2id + AES-256-GCM) e assistente IA opcional." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="assets/og-banner.png" />
+  <meta name="theme-color" content="#0B0D11" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand" aria-label="Saldo. Início">
+        <img src="assets/favicon.svg" alt="" width="32" height="32" />
+        <span class="brand-wordmark">Saldo<span class="brand-dot">.</span></span>
+      </a>
+
+      <nav class="nav-links" aria-label="Navegação principal">
+        <a href="#recursos">Recursos</a>
+        <a href="#privacidade">Privacidade</a>
+        <a href="#temas">Design</a>
+        <a href="#faq">Dúvidas</a>
+        <a href="privacidade.html">Segurança</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="btn theme-btn" id="themeToggle" title="Alternar tema claro/escuro" aria-label="Alternar tema claro ou escuro">
+          <svg id="themeIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
+        </button>
+        <button class="btn menu-btn" id="menuToggle" title="Abrir menu" aria-label="Abrir menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+        </button>
+        <a href="#download" class="btn btn-primary">Baixar grátis</a>
+      </div>
+    </div>
+    <div class="mobile-drawer" id="mobileDrawer">
+      <a href="#recursos">Recursos</a>
+      <a href="#privacidade">Privacidade</a>
+      <a href="#temas">Design</a>
+      <a href="#faq">Dúvidas</a>
+      <a href="privacidade.html">Arquitetura de Segurança</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO -->
+    <section class="hero">
+      <div class="container">
+        <div class="kicker-pill">
+          <span class="kicker-dot"></span>
+          <span>100% Local-First · Criptografia Argon2id + AES-256-GCM</span>
+        </div>
+
+        <h1>
+          Seu dinheiro, em foco.<br />
+          <span class="accent">Sem ruído.</span>
+        </h1>
+
+        <p class="hero-sub">
+          Controle contas, cartões, gastos fixos, parcelas e orçamento mensal em um cockpit rápido e privado.
+          Seus dados ficam no seu aparelho — ou sincronizados com criptografia ponta a ponta no seu Google Drive.
+        </p>
+
+        <div class="hero-ctas">
+          <a href="#download" class="btn btn-primary btn-lg">Baixar para Android & Desktop</a>
+          <a href="#demo" class="btn btn-secondary btn-lg">Testar demonstração abaixo</a>
+        </div>
+
+        <div class="trust-strip">
+          <span class="trust-item">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            Sem anúncios ou assinatura escondida
+          </span>
+          <span class="trust-item">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            Funciona 100% offline em SQLite
+          </span>
+          <span class="trust-item">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            Android, Linux e Windows
+          </span>
+        </div>
+
+        <!-- INTERACTIVE PRODUCT STAGE -->
+        <div class="stage-wrap" id="demo">
+          <div class="stage-controls">
+            <div class="stage-tabs" role="tablist">
+              <button class="stage-tab active" data-view="overview">Visão Geral</button>
+              <button class="stage-tab" data-view="accounts">Contas & Cartões</button>
+              <button class="stage-tab" data-view="agenda">Agenda & Fixos</button>
+              <button class="stage-tab" data-view="assistant">Assistente IA</button>
+            </div>
+          </div>
+
+          <div class="stage-devices">
+            <div class="app-window">
+              <div class="app-titlebar">
+                <div class="traffic-lights">
+                  <span class="tl"></span>
+                  <span class="tl"></span>
+                  <span class="tl"></span>
+                </div>
+                <span class="app-titlebar-center">Saldo. — Cockpit Financeiro Local</span>
+                <span class="c-signal">● Sincronizado (E2EE)</span>
+              </div>
+
+              <div class="app-shell">
+                <aside class="app-sidebar">
+                  <div>
+                    <div class="sb-brand">
+                      <img src="assets/favicon.svg" alt="" width="24" height="24" />
+                      <span>Saldo<span class="brand-dot">.</span></span>
+                    </div>
+
+                    <div class="sb-group-label">Principal</div>
+                    <button class="sb-item active" data-nav="overview">Início</button>
+                    <button class="sb-item" data-nav="accounts">Contas & Cartões</button>
+                    <button class="sb-item" data-nav="agenda">Agenda & Fixos <span class="sb-badge">4</span></button>
+                    <button class="sb-item" data-nav="assistant">Assistente IA</button>
+
+                    <div class="sb-group-label">Análise</div>
+                    <button class="sb-item" data-nav="ledger">Extrato Tabular</button>
+                    <button class="sb-item" data-nav="budgets">Orçamento Mensal</button>
+                  </div>
+
+                  <div class="sb-vault">
+                    <strong>
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" class="c-signal" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                      Cofre local ativo
+                    </strong>
+                    SQLite local · Drive criptografado
+                  </div>
+                </aside>
+
+                <div class="app-main" id="stageContent"></div>
+              </div>
+            </div>
+
+            <!-- COMPANION MOBILE MOCKUP -->
+            <div class="phone-float" aria-hidden="true">
+              <div class="phone-notch"></div>
+              <div class="phone-head">
+                <span>Saldo<span class="brand-dot">.</span></span>
+                <span id="phoneMonth" style="font-size:11px;color:var(--app-muted);">Dez 2026</span>
+              </div>
+              <div class="phone-card">
+                <div class="phone-card-kicker">Livre no mês</div>
+                <div id="phoneFree" class="phone-card-val tabular c-signal">R$ 7.450,00</div>
+                <div class="phone-card-bar"><div id="phoneFill" class="phone-card-fill"></div></div>
+                <div class="phone-card-foot tabular">
+                  <span id="phoneUsed">Usado: 36%</span>
+                  <span>Meta OK</span>
+                </div>
+              </div>
+              <div class="phone-card" style="padding:11px 13px;">
+                <div class="phone-card-kicker">Cartão Principal</div>
+                <div style="display:flex;justify-content:space-between;align-items:baseline;">
+                  <span style="font-size:12.5px;font-weight:700;">Fatura atual</span>
+                  <span id="phoneInvoice" class="tabular c-cobalt" style="font-size:13.5px;font-weight:700;">R$ 1.890,00</span>
+                </div>
+              </div>
+              <div class="phone-card" style="padding:11px 13px;">
+                <div class="phone-card-kicker">Próximo fixo</div>
+                <div style="display:flex;justify-content:space-between;align-items:baseline;">
+                  <span style="font-size:12.5px;font-weight:700;">Internet · 10/12</span>
+                  <span class="tabular" style="font-size:13px;font-weight:700;">R$ 129,90</span>
+                </div>
+              </div>
+              <div class="phone-nav">
+                <span class="active">Início</span>
+                <span>Extrato</span>
+                <span>Agenda</span>
+                <div class="phone-fab">+</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BENTO FEATURES -->
+    <section class="block" id="recursos">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">Recursos pensados para o dia a dia</div>
+          <h2>Tudo o que importa no seu mês, sem gráficos decorativos.</h2>
+          <p>Cada tela do <strong>Saldo.</strong> foi desenhada com números tabulares alinhados, separação clara entre saldo real e crédito, e zero distração visual.</p>
+        </div>
+
+        <div class="bento">
+          <article class="bento-card span-7">
+            <div>
+              <h3 class="bento-title">Contas bancárias e cartões de crédito finalmente separados</h3>
+              <p class="bento-desc">Nunca mais confunda dinheiro em conta com limite do cartão. Acompanhe saldo disponível, faturas em aberto, datas de fechamento e pagamento parcial com precisão.</p>
+            </div>
+            <div class="mini-split">
+              <div class="mini-box">
+                <span class="mini-pill pill-green">Conta Corrente</span>
+                <div class="mini-amt tabular">R$ 11.240,50</div>
+                <div class="mini-sub">Itaú · Disponível imediato</div>
+              </div>
+              <div class="mini-box">
+                <span class="mini-pill pill-blue">Cartão de Crédito</span>
+                <div class="mini-amt tabular">R$ 1.890,00</div>
+                <div class="mini-sub">Fecha dia 15 · Limite livre 81%</div>
+              </div>
+            </div>
+          </article>
+
+          <article class="bento-card span-5">
+            <div>
+              <h3 class="bento-title">Agenda & Fixos previsíveis</h3>
+              <p class="bento-desc">Veja assinaturas, contas recorrentes e parcelas futuras em lista, por banco ou no calendário mensal.</p>
+            </div>
+            <div class="schedule-list">
+              <div class="sched-row">
+                <div><span class="sched-day tabular">05/12</span><strong>Aluguel</strong></div>
+                <span class="tabular" style="font-weight:700;">R$ 2.400,00</span>
+              </div>
+              <div class="sched-row">
+                <div><span class="sched-day tabular">10/12</span><strong>Internet Fibra</strong></div>
+                <span class="tabular" style="font-weight:700;">R$ 129,90</span>
+              </div>
+              <div class="sched-row">
+                <div><span class="sched-day tabular">15/12</span><strong>Notebook · 4/12</strong></div>
+                <span class="tabular" style="font-weight:700;">R$ 416,66</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="bento-card span-5">
+            <div>
+              <h3 class="bento-title">Assistente IA que prepara, você revisa</h3>
+              <p class="bento-desc">Descreva um lançamento ou pergunte sobre seus gastos em linguagem natural. A IA monta o rascunho — nada é salvo sem sua confirmação.</p>
+            </div>
+            <div class="ai-box">
+              <div class="ai-user">Recebo 5 mil de salário todo dia 5 no Itaú</div>
+              <div class="ai-reply">
+                Preparei o lançamento recorrente <strong>Salário · R$ 5.000,00</strong> na conta <strong>Itaú</strong>. Revise os campos para salvar.
+                <div><span class="ai-draft-badge">✓ Revisar e salvar localmente</span></div>
+              </div>
+            </div>
+          </article>
+
+          <article class="bento-card span-7">
+            <div>
+              <h3 class="bento-title">Extrato Tradicional ou Modo Planilha de alta densidade</h3>
+              <p class="bento-desc">Alterne com um clique entre cartões confortáveis no celular e tabela financeira compacta no desktop, com valores sempre em <code>tabular-nums</code>.</p>
+            </div>
+            <div class="mini-box" style="padding: 8px 12px; overflow-x: auto;">
+              <table class="ledger-table">
+                <thead>
+                  <tr><th>Data</th><th>Descrição</th><th>Conta</th><th class="right">Valor</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td class="tabular">06/12</td><td><strong>Supermercado Zona Sul</strong></td><td>Cartão Black</td><td class="right tabular">-R$ 486,40</td></tr>
+                  <tr><td class="tabular">05/12</td><td><strong>Salário Mensal</strong></td><td>Itaú</td><td class="right tabular c-signal">+R$ 8.500,00</td></tr>
+                  <tr><td class="tabular">04/12</td><td><strong>Academia Smart</strong></td><td>Cartão Black</td><td class="right tabular">-R$ 139,90</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECURITY -->
+    <section class="block section-bordered" id="privacidade">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">Privacidade por arquitetura</div>
+          <h2>Seus dados financeiros não deveriam viver no servidor de outra empresa.</h2>
+          <p>O <strong>Saldo.</strong> nasce local-first. Mesmo quando você ativa a sincronização entre celular e computador, o arquivo sai do seu aparelho já cifrado. <a href="privacidade.html" style="color:var(--emerald);font-weight:600;">Ler detalhes técnicos →</a></p>
+        </div>
+
+        <div class="sec-grid">
+          <div class="sec-card">
+            <div class="sec-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
+            </div>
+            <h3>Banco SQLite 100% local</h3>
+            <p>Abertura instantânea, filtros sem travamentos e funcionamento total mesmo sem internet. Você exporta ou reseta tudo quando quiser.</p>
+            <span class="sec-spec">Drift · SQLite Local</span>
+          </div>
+
+          <div class="sec-card">
+            <div class="sec-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            </div>
+            <h3>Drive criptografado ponta a ponta</h3>
+            <p>A sincronização opcional usa seu próprio Google Drive com derivação de chave moderna e nonce único gerado a cada envio.</p>
+            <span class="sec-spec">Argon2id + AES-256-GCM</span>
+          </div>
+
+          <div class="sec-card">
+            <div class="sec-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            </div>
+            <h3>Segredos isolados no sistema</h3>
+            <p>Chaves de API do assistente, tokens OAuth e segredo de sincronização ficam no cofre nativo do sistema — jamais em SQLite ou logs.</p>
+            <span class="sec-spec">Keystore / Keychain Nativo</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DUAL THEME -->
+    <section class="block" id="temas">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">Sistema Visual Neutro Fosco</div>
+          <h2>Zero neon. Contraste cirúrgico no modo escuro e no modo claro.</h2>
+          <p>Clique em qualquer cartão abaixo para testar o tema ao vivo nesta página e no preview interativo do app.</p>
+        </div>
+
+        <div class="theme-showcase">
+          <div class="theme-card dark-sample" data-set-theme="dark" role="button" tabindex="0">
+            <div class="theme-top">
+              <div>
+                <div style="font-size:12px;text-transform:uppercase;letter-spacing:0.08em;color:#9097A6;font-weight:700;">Modo Escuro · Clique para ativar</div>
+                <strong style="font-size:20px;letter-spacing:-0.02em;">Matte Obsidian</strong>
+              </div>
+              <div class="swatches">
+                <span class="sw" style="background:#0B0D11;"></span>
+                <span class="sw" style="background:#13161E;"></span>
+                <span class="sw" style="background:#10B981;"></span>
+                <span class="sw" style="background:#3B82F6;"></span>
+              </div>
+            </div>
+            <p style="font-size:14px;color:#9097A6;">Fundo grafite profundo com bordas sutis de 1px e acentos contidos apenas onde há significado financeiro.</p>
+            <div class="sample-kpi">
+              <div style="font-size:11px;color:#9097A6;text-transform:uppercase;letter-spacing:0.06em;">Reserva Acumulada</div>
+              <div class="tabular" style="font-size:26px;font-weight:800;margin-top:4px;color:#34D399;">R$ 34.820,00</div>
+            </div>
+          </div>
+
+          <div class="theme-card light-sample" data-set-theme="light" role="button" tabindex="0">
+            <div class="theme-top">
+              <div>
+                <div style="font-size:12px;text-transform:uppercase;letter-spacing:0.08em;color:#565D6D;font-weight:700;">Modo Claro · Clique para ativar</div>
+                <strong style="font-size:20px;letter-spacing:-0.02em;">Architectural Stone</strong>
+              </div>
+              <div class="swatches">
+                <span class="sw" style="background:#F1F2F4;"></span>
+                <span class="sw" style="background:#FFFFFF;"></span>
+                <span class="sw" style="background:#059669;"></span>
+                <span class="sw" style="background:#1D4ED8;"></span>
+              </div>
+            </div>
+            <p style="font-size:14px;color:#565D6D;">Superfícies branco-gelo sobre pedra arquitetônica clara, com contraste nítido para trabalho diurno no desktop ou celular.</p>
+            <div class="sample-kpi">
+              <div style="font-size:11px;color:#565D6D;text-transform:uppercase;letter-spacing:0.06em;">Reserva Acumulada</div>
+              <div class="tabular" style="font-size:26px;font-weight:800;margin-top:4px;color:#15803D;">R$ 34.820,00</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="block section-bordered" id="faq">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">Perguntas frequentes</div>
+          <h2>Direto ao ponto.</h2>
+        </div>
+
+        <div class="faq-list">
+          <div class="faq-item">
+            <h3>Preciso criar conta ou cadastrar meu banco?</h3>
+            <p>Não. O <strong>Saldo.</strong> funciona imediatamente offline sem cadastro, sem senha de banco e sem Open Finance obrigatório.</p>
+          </div>
+          <div class="faq-item">
+            <h3>Como funciona a sincronização entre celular e PC?</h3>
+            <p>Você conecta sua própria conta Google Drive e define uma chave secreta. O app criptografa tudo localmente com Argon2id + AES-256-GCM antes de enviar.</p>
+          </div>
+          <div class="faq-item">
+            <h3>O Assistente IA é obrigatório?</h3>
+            <p>Totalmente opcional. Você só ativa se quiser, usando sua própria chave de API (BYOK), e todo lançamento sugerido exige sua confirmação explícita.</p>
+          </div>
+          <div class="faq-item">
+            <h3>Quais plataformas são suportadas?</h3>
+            <p>Android (mobile nativo), Linux Desktop e Windows Desktop — todos compartilhando a mesma base de dados criptografada.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DOWNLOAD CTA -->
+    <section class="block" id="download">
+      <div class="container">
+        <div class="cta-box">
+          <img src="assets/favicon.svg" alt="Emblema Saldo." width="58" height="58" />
+          <h2>Comece agora com o Saldo<span class="brand-dot">.</span></h2>
+          <p>Gratuito, local-first e feito para quem prefere clareza real em vez de planilhas quebradas ou apps cheios de pop-ups.</p>
+
+          <div class="platform-grid">
+            <a class="platform-card" href="https://github.com/joaocansi/osaldo/releases" target="_blank" rel="noopener noreferrer">
+              <strong>Android <span class="platform-tag">APK</span></strong>
+              <span class="desc">Interface mobile nativa com carteira de cartões e lançamentos rápidos</span>
+            </a>
+            <a class="platform-card" href="https://github.com/joaocansi/osaldo/releases" target="_blank" rel="noopener noreferrer">
+              <strong>Linux <span class="platform-tag">x64</span></strong>
+              <span class="desc">Cockpit desktop completo com inspetor lateral ao vivo</span>
+            </a>
+            <a class="platform-card" href="https://github.com/joaocansi/osaldo/releases" target="_blank" rel="noopener noreferrer">
+              <strong>Windows <span class="platform-tag">x64</span></strong>
+              <span class="desc">Modo planilha, atalhos e sincronização E2EE no Drive</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div class="brand">
+        <span class="brand-wordmark" style="font-size:17px;">Saldo<span class="brand-dot">.</span></span>
+        <span style="color:var(--text-muted);font-size:13px;">— Controle financeiro local-first</span>
+      </div>
+      <div class="footer-links">
+        <a href="#recursos">Recursos</a>
+        <a href="privacidade.html">Segurança & Privacidade</a>
+        <a href="#temas">Design</a>
+        <a href="https://github.com/joaocansi/osaldo" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
