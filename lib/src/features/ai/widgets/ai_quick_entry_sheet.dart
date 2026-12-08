@@ -207,8 +207,7 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
       _pendingCancelAfterStart = false;
       if (!mounted) return;
       setState(() {
-        _errorMessage =
-            'Não foi possível acessar o microfone. Você pode digitar o lançamento abaixo.';
+        _errorMessage = 'Não foi possível acessar o microfone. Você pode digitar o lançamento abaixo.';
       });
     }
   }
@@ -400,8 +399,7 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
       setState(() {
         _busy = false;
         _progressMessage = null;
-        _errorMessage =
-            'Não foi possível falar com a IA agora. Tente novamente ou use o modo Manual.';
+        _errorMessage = 'Não foi possível falar com a IA agora. Tente novamente ou use o modo Manual.';
       });
     }
   }
@@ -656,10 +654,8 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
               children: [
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: () => Navigator.pop(
-                      context,
-                      const AIQuickEntryOpenManual(),
-                    ),
+                    onPressed: () =>
+                        Navigator.pop(context, const AIQuickEntryOpenManual()),
                     child: const Text('Lançar manual'),
                   ),
                 ),
@@ -728,10 +724,7 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
         ] else ...[
           Text(
             'Descreva um ou mais lançamentos em texto natural.',
-            style: TextStyle(
-              fontSize: 14,
-              color: colors.onSurfaceVariant,
-            ),
+            style: TextStyle(fontSize: 14, color: colors.onSurfaceVariant),
           ),
           const SizedBox(height: 12),
           Wrap(
@@ -749,8 +742,9 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
                       ? null
                       : () {
                           _textController.text = example;
-                          _textController.selection =
-                              TextSelection.collapsed(offset: example.length);
+                          _textController.selection = TextSelection.collapsed(
+                            offset: example.length,
+                          );
                         },
                 ),
             ],
@@ -839,8 +833,10 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
     final baseMidRing = dark
         ? SaldoBrandColors.sageDarkContainer
         : SaldoBrandColors.sageBorder.withValues(alpha: .72);
-    final cancelProgress =
-        (-_slideCancelOffset / -_slideCancelThreshold).clamp(0.0, 1.0);
+    final cancelProgress = (-_slideCancelOffset / -_slideCancelThreshold).clamp(
+      0.0,
+      1.0,
+    );
     final activeButtonColor =
         Color.lerp(colors.primary, colors.error, cancelProgress) ??
         colors.primary;
@@ -940,9 +936,7 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
                       GestureRecognizerFactoryWithHandlers<
                         TapGestureRecognizer
                       >(TapGestureRecognizer.new, (instance) {
-                        instance.onTap = _busy
-                            ? null
-                            : _handleHoldModeQuickTap;
+                        instance.onTap = _busy ? null : _handleHoldModeQuickTap;
                       }),
                   LongPressGestureRecognizer:
                       GestureRecognizerFactoryWithHandlers<
@@ -953,9 +947,7 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
                         ),
                         (instance) {
                           instance
-                            ..onLongPressStart = _busy
-                                ? null
-                                : _handleHoldStart
+                            ..onLongPressStart = _busy ? null : _handleHoldStart
                             ..onLongPressMoveUpdate = _busy
                                 ? null
                                 : _handleHoldMoveUpdate
@@ -1038,8 +1030,8 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
             child: AnimatedBuilder(
               animation: _pulseController,
               builder: (context, child) {
-                final nudge = (1 - cancelProgress) *
-                    (_pulseController.value * -5.0);
+                final nudge =
+                    (1 - cancelProgress) * (_pulseController.value * -5.0);
                 return Transform.translate(
                   offset: Offset(nudge, 0),
                   child: child,
@@ -1187,9 +1179,7 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
                     width: 68,
                     height: 68,
                     child: Icon(
-                      _recording
-                          ? Icons.stop_rounded
-                          : Icons.mic_none_rounded,
+                      _recording ? Icons.stop_rounded : Icons.mic_none_rounded,
                       size: 30,
                       color: _recording ? colors.onError : colors.onPrimary,
                     ),
@@ -1675,11 +1665,7 @@ class _DraftConfirmCard extends StatelessWidget {
 }
 
 class _MetaRow extends StatelessWidget {
-  const _MetaRow({
-    required this.label,
-    this.value,
-    this.valueWidget,
-  });
+  const _MetaRow({required this.label, this.value, this.valueWidget});
 
   final String label;
   final String? value;

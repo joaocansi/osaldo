@@ -78,7 +78,11 @@ class _BudgetsPageState extends State<BudgetsPage> {
     final now = DateTime.now();
     final activeMonth = widget.month ?? monthStart(now);
     final isCurrentMonth = sameMonth(activeMonth, now);
-    final daysInMonth = DateTime(activeMonth.year, activeMonth.month + 1, 0).day;
+    final daysInMonth = DateTime(
+      activeMonth.year,
+      activeMonth.month + 1,
+      0,
+    ).day;
     final dayOfMonth = isCurrentMonth ? now.day : daysInMonth;
     final dayRatio = (dayOfMonth / daysInMonth).clamp(0.0, 1.0);
     final remainingDays = (daysInMonth - dayOfMonth + 1).clamp(1, 31);
@@ -592,7 +596,9 @@ class _BudgetInspectorPanel extends StatelessWidget {
                     final acc = accounts
                         .where((a) => a.id == tx.accountId)
                         .firstOrNull;
-                    final share = spent > 0 ? (tx.amount / spent * 100).round() : 0;
+                    final share = spent > 0
+                        ? (tx.amount / spent * 100).round()
+                        : 0;
                     return Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Row(
@@ -698,7 +704,9 @@ class _BudgetPacingSummary extends StatelessWidget {
     final ratio = totalLimit <= 0
         ? 0.0
         : (totalCommitted / totalLimit).clamp(0.0, 1.0);
-    final pct = totalLimit <= 0 ? 0 : (totalCommitted / totalLimit * 100).round();
+    final pct = totalLimit <= 0
+        ? 0
+        : (totalCommitted / totalLimit * 100).round();
     final monthPct = (dayRatio * 100).round();
     final barColor = totalCommitted > totalLimit
         ? financeColors.expense
@@ -747,7 +755,10 @@ class _BudgetPacingSummary extends StatelessWidget {
                 ],
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
                 decoration: BoxDecoration(
                   color: colors.surfaceContainerLow,
                   borderRadius: BorderRadius.circular(999),
@@ -979,9 +990,8 @@ class _BudgetsEmptyState extends StatelessWidget {
             'Defina limites mensais por categoria para acompanhar o que já '
             'saiu e o que ainda está previsto.',
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: colors.onSurfaceVariant),
           ),
           const SizedBox(height: 20),
           FilledButton.icon(

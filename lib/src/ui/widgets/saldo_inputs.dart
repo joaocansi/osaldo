@@ -128,7 +128,7 @@ class SaldoFieldLabel extends StatelessWidget {
 }
 
 /// Tactile white input container with subtle elevation and a diffused focus ring
-/// in O Saldo forest green (Untitled UI / Stripe / Mercury pattern).
+/// in OSaldo forest green (Untitled UI / Stripe / Mercury pattern).
 class SaldoInputSurface extends StatelessWidget {
   const SaldoInputSurface({
     super.key,
@@ -288,8 +288,9 @@ class _SaldoTextFormFieldState extends State<SaldoTextFormField> {
   void didUpdateWidget(covariant SaldoTextFormField oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.focusNode != widget.focusNode) {
-      (oldWidget.focusNode ?? _internalFocusNode)
-          ?.removeListener(_handleFocusChange);
+      (oldWidget.focusNode ?? _internalFocusNode)?.removeListener(
+        _handleFocusChange,
+      );
       if (widget.focusNode == null && _internalFocusNode == null) {
         _internalFocusNode = FocusNode();
       }
@@ -409,7 +410,8 @@ class _SaldoTextFormFieldState extends State<SaldoTextFormField> {
                     fontSize: 14.5,
                     color: colors.onSurfaceVariant.withValues(alpha: .72),
                   ),
-                  prefixIcon: widget.prefixIcon ??
+                  prefixIcon:
+                      widget.prefixIcon ??
                       (widget.prefixText != null
                           ? Padding(
                               padding: const EdgeInsets.only(
@@ -426,8 +428,8 @@ class _SaldoTextFormFieldState extends State<SaldoTextFormField> {
                               ),
                             )
                           : null),
-                  prefixIconConstraints: widget.prefixIcon == null &&
-                          widget.prefixText != null
+                  prefixIconConstraints:
+                      widget.prefixIcon == null && widget.prefixText != null
                       ? const BoxConstraints(minWidth: 0, minHeight: 0)
                       : null,
                   suffixIcon: widget.suffix,
@@ -438,7 +440,9 @@ class _SaldoTextFormFieldState extends State<SaldoTextFormField> {
                   ),
                   border: boxBorder(idleBorderColor),
                   enabledBorder: boxBorder(idleBorderColor),
-                  disabledBorder: boxBorder(idleBorderColor.withValues(alpha: .6)),
+                  disabledBorder: boxBorder(
+                    idleBorderColor.withValues(alpha: .6),
+                  ),
                   focusedBorder: boxBorder(colors.primary, width: 1.5),
                   errorBorder: boxBorder(colors.error, width: 1.4),
                   focusedErrorBorder: boxBorder(colors.error, width: 1.6),
@@ -620,10 +624,7 @@ class _SaldoTextFieldState extends State<SaldoTextField> {
             padding: const EdgeInsets.only(left: 2),
             child: Text(
               widget.helperText!,
-              style: TextStyle(
-                fontSize: 12,
-                color: colors.onSurfaceVariant,
-              ),
+              style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
             ),
           ),
         ],

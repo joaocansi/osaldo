@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
-import 'package:saldo_sh/src/app/app_dependencies.dart';
-import 'package:saldo_sh/src/features/ai/assistant_page.dart';
-import 'package:saldo_sh/src/features/onboarding/onboarding_page.dart';
-import 'package:saldo_sh/main.dart';
+import 'package:osaldo/src/app/app_dependencies.dart';
+import 'package:osaldo/src/features/ai/assistant_page.dart';
+import 'package:osaldo/src/features/onboarding/onboarding_page.dart';
+import 'package:osaldo/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:core/core.dart';
 

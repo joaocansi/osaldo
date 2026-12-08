@@ -191,12 +191,7 @@ class _TransactionEditorState extends State<TransactionEditor> {
             Expanded(
               child: ListView(
                 controller: scrollController,
-                padding: EdgeInsets.fromLTRB(
-                  20,
-                  isWide ? 18 : 10,
-                  20,
-                  16,
-                ),
+                padding: EdgeInsets.fromLTRB(20, isWide ? 18 : 10, 20, 16),
                 children: [
                   if (!isWide) ...[
                     const _SheetHandle(),
@@ -457,9 +452,7 @@ class _TransactionEditorState extends State<TransactionEditor> {
 
   Widget _buildDesktopCategoryGrid(BuildContext context, bool dark) {
     final colors = Theme.of(context).colorScheme;
-    final tileBg = dark
-        ? SaldoBrandColors.darkSurface
-        : SaldoBrandColors.white;
+    final tileBg = dark ? SaldoBrandColors.darkSurface : SaldoBrandColors.white;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -550,9 +543,7 @@ class _TransactionEditorState extends State<TransactionEditor> {
 
   Widget _buildMobileCategoryStrip(BuildContext context, bool dark) {
     final colors = Theme.of(context).colorScheme;
-    final tileBg = dark
-        ? SaldoBrandColors.darkSurface
-        : SaldoBrandColors.white;
+    final tileBg = dark ? SaldoBrandColors.darkSurface : SaldoBrandColors.white;
     return ScrollConfiguration(
       behavior: ScrollConfiguration.of(context).copyWith(
         dragDevices: const {
@@ -663,7 +654,9 @@ class _TransactionEditorState extends State<TransactionEditor> {
             label: 'Conta/cartão *',
             hint: 'Selecionar',
             options: widget.accounts
-                .map((item) => AppSelectOption(value: item.id, label: item.name))
+                .map(
+                  (item) => AppSelectOption(value: item.id, label: item.name),
+                )
                 .toList(),
             onChanged: (value) => setState(() {
               _accountId = value;
@@ -905,7 +898,9 @@ class _QuickDatePill extends StatelessWidget {
     return Material(
       color: selected
           ? colors.primaryContainer
-          : (dark ? SaldoBrandColors.darkSurfaceHigh : SaldoBrandColors.beige100),
+          : (dark
+                ? SaldoBrandColors.darkSurfaceHigh
+                : SaldoBrandColors.beige100),
       borderRadius: BorderRadius.circular(8),
       child: InkWell(
         onTap: onTap,

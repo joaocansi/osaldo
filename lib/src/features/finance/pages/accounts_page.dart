@@ -74,13 +74,13 @@ class _AccountsPageState extends State<AccountsPage> {
     if (updated != null) handler(updated);
   }
 
-  Future<void> _createAccount(BuildContext context, {required bool isCard}) async {
+  Future<void> _createAccount(
+    BuildContext context, {
+    required bool isCard,
+  }) async {
     final created = await showAccountEditor(
       context,
-      initialDraft: AccountDraft(
-        name: '',
-        kind: isCard ? 'card' : 'account',
-      ),
+      initialDraft: AccountDraft(name: '', kind: isCard ? 'card' : 'account'),
     );
     if (created != null) widget.onAdd(created);
   }
@@ -128,7 +128,10 @@ class _AccountsPageState extends State<AccountsPage> {
         : (widget.transactions
               .where(
                 (t) =>
-                    sameMonth(t.isCardPayment ? t.date : t.dueDate, activeMonth) &&
+                    sameMonth(
+                      t.isCardPayment ? t.date : t.dueDate,
+                      activeMonth,
+                    ) &&
                     (t.accountId == selected.id ||
                         t.targetAccountId == selected.id),
               )
@@ -189,8 +192,7 @@ class _AccountsPageState extends State<AccountsPage> {
               if (cashAccounts.isEmpty)
                 _AccountsEmptyState(
                   title: 'Nenhuma conta ou carteira cadastrada',
-                  subtitle:
-                      'Cadastre sua conta corrente, conta digital ou dinheiro em espécie separados dos cartões.',
+                  subtitle: 'Cadastre sua conta corrente, conta digital ou dinheiro em espécie separados dos cartões.',
                   buttonLabel: 'Criar primeira conta',
                   onCreate: () => _createAccount(context, isCard: false),
                 )
@@ -219,7 +221,8 @@ class _AccountsPageState extends State<AccountsPage> {
                                 )
                                 .length,
                             selected: selected?.id == account.id,
-                            onTap: () => setState(() => _selectedId = account.id),
+                            onTap: () =>
+                                setState(() => _selectedId = account.id),
                             onOpen: () => widget.onOpen(account),
                           ),
                       ],
@@ -387,8 +390,7 @@ class _AccountsPageState extends State<AccountsPage> {
               if (cards.isEmpty)
                 _AccountsEmptyState(
                   title: 'Nenhum cartão de crédito cadastrado',
-                  subtitle:
-                      'Adicione seus cartões para acompanhar faturas, limite disponível e parcelas com visual do banco.',
+                  subtitle: 'Adicione seus cartões para acompanhar faturas, limite disponível e parcelas com visual do banco.',
                   buttonLabel: 'Adicionar cartão',
                   onCreate: () => _createAccount(context, isCard: true),
                 )
@@ -409,7 +411,8 @@ class _AccountsPageState extends State<AccountsPage> {
                             ),
                             available: widget.availableFor(card),
                             selected: selected?.id == card.id,
-                            onSelect: () => setState(() => _selectedId = card.id),
+                            onSelect: () =>
+                                setState(() => _selectedId = card.id),
                             onOpen: () => widget.onOpen(card),
                             onEdit: widget.onEdit == null
                                 ? null
@@ -511,8 +514,7 @@ class _AccountsPageState extends State<AccountsPage> {
         if (cards.isEmpty)
           _AccountsEmptyState(
             title: 'Nenhum cartão cadastrado',
-            subtitle:
-                'Adicione seu cartão para acompanhar faturas e limites no baralho.',
+            subtitle: 'Adicione seu cartão para acompanhar faturas e limites no baralho.',
             buttonLabel: 'Adicionar cartão',
             onCreate: () => _createAccount(context, isCard: true),
           )
@@ -559,15 +561,16 @@ class _AccountsPageState extends State<AccountsPage> {
                         1.0,
                       )
                     : 0.0;
-                final charges = widget.transactions
-                    .where(
-                      (t) =>
-                          sameMonth(t.dueDate, activeMonth) &&
-                          t.accountId == selected.id &&
-                          t.isExpense,
-                    )
-                    .toList()
-                  ..sort((a, b) => b.dueDate.compareTo(a.dueDate));
+                final charges =
+                    widget.transactions
+                        .where(
+                          (t) =>
+                              sameMonth(t.dueDate, activeMonth) &&
+                              t.accountId == selected.id &&
+                              t.isExpense,
+                        )
+                        .toList()
+                      ..sort((a, b) => b.dueDate.compareTo(a.dueDate));
 
                 return SaldoMatteCard(
                   padding: const EdgeInsets.all(16),
@@ -1116,12 +1119,16 @@ class _AccountMovementsPanel extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 20),
               child: Text(
                 'Nenhuma movimentação nesta conta em ${monthLabel(month)}.',
-                style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13.5),
+                style: TextStyle(
+                  color: colors.onSurfaceVariant,
+                  fontSize: 13.5,
+                ),
               ),
             )
           else
             for (var i = 0; i < transactions.length; i++) ...[
-              if (i > 0) Divider(height: 1, color: saldoHairlineBorder(context)),
+              if (i > 0)
+                Divider(height: 1, color: saldoHairlineBorder(context)),
               _AccountMovementRow(
                 item: transactions[i],
                 account: account,
@@ -1152,7 +1159,8 @@ class _AccountMovementRow extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final date = item.isCardPayment ? item.date : item.dueDate;
     final isIncoming =
-        item.isIncome || (item.isTransfer && item.targetAccountId == account.id);
+        item.isIncome ||
+        (item.isTransfer && item.targetAccountId == account.id);
     final sign = isIncoming ? '+' : '-';
     final amountColor = isIncoming ? context.accentGreen : colors.onSurface;
     final statusCol = statusColor(context, item.status);
@@ -1285,22 +1293,23 @@ class _AccountInspectorContent extends StatelessWidget {
         SurfacePanel(
           child: Column(
             children: [
-              _InspectorMetricRow(
-                label: 'Saldo atual',
-                value: money(balance),
-              ),
+              _InspectorMetricRow(label: 'Saldo atual', value: money(balance)),
               const SizedBox(height: 8),
               _InspectorMetricRow(
-                label: 'Saídas previstas (${monthLabel(month).substring(0, 3)})',
-                value: plannedOutflow > 0 ? '-${money(plannedOutflow)}' : 'R\$ 0,00',
+                label:
+                    'Saídas previstas (${monthLabel(month).substring(0, 3)})',
+                value: plannedOutflow > 0
+                    ? '-${money(plannedOutflow)}'
+                    : 'R\$ 0,00',
                 valueColor: plannedOutflow > 0 ? context.accentRed : null,
               ),
               const Divider(height: 16),
               _InspectorMetricRow(
                 label: 'Saldo projetado',
                 value: money(projected),
-                valueColor:
-                    projected >= 0 ? context.accentGreen : context.accentRed,
+                valueColor: projected >= 0
+                    ? context.accentGreen
+                    : context.accentRed,
               ),
             ],
           ),
@@ -1463,7 +1472,8 @@ class _CardInspectorContent extends StatelessWidget {
               const Divider(height: 16),
               _InspectorMetricRow(
                 label: 'Ciclo',
-                value: 'Fecha dia ${card.closingDay} · Vence dia ${card.dueDay}',
+                value:
+                    'Fecha dia ${card.closingDay} · Vence dia ${card.dueDay}',
               ),
             ],
           ),
@@ -1537,8 +1547,7 @@ class _CardInspectorContent extends StatelessWidget {
                   child: const Text('Editar'),
                 ),
               ),
-            if (onEdit != null && onNewCharge != null)
-              const SizedBox(width: 8),
+            if (onEdit != null && onNewCharge != null) const SizedBox(width: 8),
             if (onNewCharge != null)
               Expanded(
                 child: OutlinedButton(
@@ -2501,8 +2510,7 @@ class _AccountsEmptyState extends StatelessWidget {
   const _AccountsEmptyState({
     required this.onCreate,
     this.title = 'Comece organizando seu dinheiro',
-    this.subtitle =
-        'Adicione sua primeira conta, carteira ou cartão para acompanhar saldos, gastos e faturas em um só lugar.',
+    this.subtitle = 'Adicione sua primeira conta, carteira ou cartão para acompanhar saldos, gastos e faturas em um só lugar.',
     this.buttonLabel = 'Criar conta ou cartão',
   });
 

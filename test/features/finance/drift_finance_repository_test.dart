@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:drift/native.dart';
-import 'package:saldo_sh/src/platform/legacy_finance_migrator.dart';
+import 'package:osaldo/src/platform/legacy_finance_migrator.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:core/core.dart';

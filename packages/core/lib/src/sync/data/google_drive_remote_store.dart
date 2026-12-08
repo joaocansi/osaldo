@@ -29,7 +29,7 @@ class GoogleDriveRemoteStore implements DriveRemoteStore {
         .timeout(const Duration(seconds: 30));
     if ((files.files?.length ?? 0) > 1) {
       throw const DriveRemoteException(
-        'Há mais de um snapshot do saldo.sh no Drive.',
+        'Há mais de um snapshot do OSaldo no Drive.',
       );
     }
     final file = files.files?.firstOrNull;

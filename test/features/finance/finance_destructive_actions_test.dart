@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:saldo_sh/src/ui/app_theme.dart';
-import 'package:saldo_sh/src/features/finance/pages/accounts_page.dart';
-import 'package:saldo_sh/src/features/finance/pages/transactions_page.dart';
+import 'package:osaldo/src/ui/app_theme.dart';
+import 'package:osaldo/src/features/finance/pages/accounts_page.dart';
+import 'package:osaldo/src/features/finance/pages/transactions_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:core/core.dart';
 

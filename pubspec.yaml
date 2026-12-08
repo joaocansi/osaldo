@@ -1,5 +1,5 @@
-name: saldo_sh
-description: "O Saldo — finanças pessoais local-first."
+name: osaldo
+description: "OSaldo — finanças pessoais local-first."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -70,13 +70,13 @@ dev_dependencies:
 
 flutter_launcher_icons:
   android: true
-  image_path: "assets/icon/saldo_sh_icon.png"
+  image_path: "assets/icon/osaldo_icon.png"
   adaptive_icon_background: "#12151E"
-  adaptive_icon_foreground: "assets/icon/saldo_sh_icon_foreground.png"
-  adaptive_icon_monochrome: "assets/icon/saldo_sh_icon_monochrome.png"
+  adaptive_icon_foreground: "assets/icon/osaldo_icon_foreground.png"
+  adaptive_icon_monochrome: "assets/icon/osaldo_icon_monochrome.png"
   windows:
     generate: true
-    image_path: "assets/icon/saldo_sh_icon.png"
+    image_path: "assets/icon/osaldo_icon.png"
     icon_size: 256
 
 # For information on the generic Dart part of this file, see the

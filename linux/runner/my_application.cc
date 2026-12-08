@@ -60,8 +60,8 @@ static void my_application_activate(GApplication* application) {
 
   FlView* view = fl_view_new(project);
   GdkRGBA background_color;
-  // Match the O Saldo warm beige canvas before the first frame renders.
-  gdk_rgba_parse(&background_color, "#F7F4EC");
+  // Match the OSaldo dark canvas before the first frame renders.
+  gdk_rgba_parse(&background_color, "#0B0D11");
   fl_view_set_background_color(view, &background_color);
   gtk_widget_show(GTK_WIDGET(view));
   gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));

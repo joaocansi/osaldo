@@ -1,5 +1,5 @@
 name: core
-description: "Pure Dart core for Saldo (database, finance domain, AI, sync, security, settings)."
+description: "Pure Dart core for OSaldo (database, finance domain, AI, sync, security, settings)."
 publish_to: 'none'
 version: 1.0.0
 

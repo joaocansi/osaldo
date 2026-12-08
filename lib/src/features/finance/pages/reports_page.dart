@@ -198,7 +198,8 @@ class _ReportsPageState extends State<ReportsPage> {
     }
 
     // Top merchants
-    final merchantTotals = <String, ({double total, int count, String category})>{};
+    final merchantTotals =
+        <String, ({double total, int count, String category})>{};
     for (final tx in expenses) {
       final key = tx.name.trim();
       final prev = merchantTotals[key];
@@ -276,10 +277,7 @@ class _ReportsPageState extends State<ReportsPage> {
                             onPressed: periodItems.isEmpty
                                 ? null
                                 : () => _exportCsv(periodItems),
-                            icon: const Icon(
-                              Icons.download_rounded,
-                              size: 16,
-                            ),
+                            icon: const Icon(Icons.download_rounded, size: 16),
                             label: const Text('Exportar CSV'),
                           ),
                         ],
@@ -358,9 +356,7 @@ class _ReportsPageState extends State<ReportsPage> {
                   else ...[
                     _WeekdaySpendCard(totals: weekdayTotals),
                     const SizedBox(height: 12),
-                    _TopMerchantsCard(
-                      merchants: topMerchants.take(5).toList(),
-                    ),
+                    _TopMerchantsCard(merchants: topMerchants.take(5).toList()),
                     const SizedBox(height: 12),
                     _SavingsRateSixMonthsCard(
                       transactions: widget.transactions,
@@ -462,7 +458,9 @@ class _AnalyticsKpiStrip extends StatelessWidget {
       (
         label: 'Concentração em cartões',
         value: '$cardPct%',
-        sub: cardPct > 65 ? 'alta concentração no crédito' : 'das despesas totais',
+        sub: cardPct > 65
+            ? 'alta concentração no crédito'
+            : 'das despesas totais',
         color: context.accentBlue,
       ),
     ];
@@ -782,7 +780,10 @@ class _XRayPill extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 label,
-                style: TextStyle(fontSize: 11.5, color: colors.onSurfaceVariant),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: colors.onSurfaceVariant,
+                ),
               ),
             ],
           ),
@@ -827,7 +828,10 @@ class _CategoryDeviationCard extends StatelessWidget {
               ),
               Text(
                 'Desvios automáticos',
-                style: TextStyle(fontSize: 11.5, color: colors.onSurfaceVariant),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: colors.onSurfaceVariant,
+                ),
               ),
             ],
           ),
@@ -842,7 +846,8 @@ class _CategoryDeviationCard extends StatelessWidget {
             )
           else
             for (var i = 0; i < deviations.take(5).length; i++) ...[
-              if (i > 0) Divider(height: 14, color: saldoHairlineBorder(context)),
+              if (i > 0)
+                Divider(height: 14, color: saldoHairlineBorder(context)),
               Builder(
                 builder: (context) {
                   final d = deviations[i];
@@ -1046,7 +1051,10 @@ class _TopMerchantsCard extends StatelessWidget {
               ),
               Text(
                 'Top estabelecimentos',
-                style: TextStyle(fontSize: 11.5, color: colors.onSurfaceVariant),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: colors.onSurfaceVariant,
+                ),
               ),
             ],
           ),
@@ -1061,7 +1069,8 @@ class _TopMerchantsCard extends StatelessWidget {
             )
           else
             for (var i = 0; i < merchants.length; i++) ...[
-              if (i > 0) Divider(height: 14, color: saldoHairlineBorder(context)),
+              if (i > 0)
+                Divider(height: 14, color: saldoHairlineBorder(context)),
               Row(
                 children: [
                   Expanded(
@@ -1148,7 +1157,10 @@ class _SavingsRateSixMonthsCard extends StatelessWidget {
               ),
               Text(
                 'Meta: 30%',
-                style: TextStyle(fontSize: 11.5, color: colors.onSurfaceVariant),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: colors.onSurfaceVariant,
+                ),
               ),
             ],
           ),

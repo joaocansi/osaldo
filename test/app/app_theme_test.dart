@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:saldo_sh/src/ui/app_theme.dart';
+import 'package:osaldo/src/ui/app_theme.dart';
 
 void main() {
-  test('uses the O Saldo Windows architectural light palette', () {
+  test('uses the OSaldo Windows architectural light palette', () {
     final theme = AppTheme.build(
       Brightness.light,
       platform: TargetPlatform.windows,
@@ -44,7 +44,7 @@ void main() {
     );
   });
 
-  test('uses the O Saldo Windows matte obsidian dark palette', () {
+  test('uses the OSaldo Windows matte obsidian dark palette', () {
     final theme = AppTheme.build(
       Brightness.dark,
       platform: TargetPlatform.windows,
@@ -61,7 +61,7 @@ void main() {
     expect(theme.colorScheme.surfaceContainerHigh, const Color(0xff1F2430));
   });
 
-  test('uses the O Saldo matte neutral palette on Android', () {
+  test('uses the OSaldo matte neutral palette on Android', () {
     final theme = AppTheme.build(
       Brightness.light,
       platform: TargetPlatform.android,

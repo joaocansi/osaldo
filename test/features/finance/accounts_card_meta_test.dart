@@ -1,12 +1,12 @@
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:saldo_sh/src/ui/app_theme.dart';
-import 'package:saldo_sh/src/ui/widgets/design_system.dart';
-import 'package:saldo_sh/src/ui/widgets/saldo_inputs.dart';
-import 'package:saldo_sh/src/features/finance/pages/accounts_page.dart';
-import 'package:saldo_sh/src/features/finance/widgets/account_editor.dart';
-import 'package:saldo_sh/src/features/finance/widgets/card_visual_themes.dart';
+import 'package:osaldo/src/ui/app_theme.dart';
+import 'package:osaldo/src/ui/widgets/design_system.dart';
+import 'package:osaldo/src/ui/widgets/saldo_inputs.dart';
+import 'package:osaldo/src/features/finance/pages/accounts_page.dart';
+import 'package:osaldo/src/features/finance/widgets/account_editor.dart';
+import 'package:osaldo/src/features/finance/widgets/card_visual_themes.dart';
 import 'package:core/core.dart';
 
 void main() {
@@ -234,7 +234,9 @@ void main() {
       expect(find.text('•••• 7788'), findsOneWidget);
 
       // Select explicit Black style swatch.
-      await tester.ensureVisible(find.byKey(const ValueKey('card-style-black')));
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('card-style-black')),
+      );
       await tester.tap(find.byKey(const ValueKey('card-style-black')));
       await tester.pump();
       expect(find.text('BLACK'), findsOneWidget);
@@ -250,35 +252,38 @@ void main() {
     },
   );
 
-  test('BrCurrencyInputFormatter formats digits right-to-left as BRL cents', () {
-    const formatter = BrCurrencyInputFormatter();
-    TextEditingValue apply(String oldText, String newText) =>
-        formatter.formatEditUpdate(
-          TextEditingValue(text: oldText),
-          TextEditingValue(text: newText),
-        );
+  test(
+    'BrCurrencyInputFormatter formats digits right-to-left as BRL cents',
+    () {
+      const formatter = BrCurrencyInputFormatter();
+      TextEditingValue apply(String oldText, String newText) =>
+          formatter.formatEditUpdate(
+            TextEditingValue(text: oldText),
+            TextEditingValue(text: newText),
+          );
 
-    expect(apply('', '2').text, '0,02');
-    expect(apply('0,02', '0,023').text, '0,23');
-    expect(apply('0,23', '0,230').text, '2,30');
-    expect(apply('2,30', '2,300').text, '23,00');
-    expect(apply('', '230050').text, '2.300,50');
-    expect(apply('0,23', '0,23abc').text, '0,23');
-    expect(apply('2,30', '2,3').text, '0,23');
-    expect(apply('0,02', '0,0').text, '');
-    expect(apply('', '-230').text, '2,30');
+      expect(apply('', '2').text, '0,02');
+      expect(apply('0,02', '0,023').text, '0,23');
+      expect(apply('0,23', '0,230').text, '2,30');
+      expect(apply('2,30', '2,300').text, '23,00');
+      expect(apply('', '230050').text, '2.300,50');
+      expect(apply('0,23', '0,23abc').text, '0,23');
+      expect(apply('2,30', '2,3').text, '0,23');
+      expect(apply('0,02', '0,0').text, '');
+      expect(apply('', '-230').text, '2,30');
 
-    const signedFormatter = BrCurrencyInputFormatter(allowNegative: true);
-    expect(
-      signedFormatter
-          .formatEditUpdate(
-            const TextEditingValue(text: ''),
-            const TextEditingValue(text: '-230'),
-          )
-          .text,
-      '-2,30',
-    );
-  });
+      const signedFormatter = BrCurrencyInputFormatter(allowNegative: true);
+      expect(
+        signedFormatter
+            .formatEditUpdate(
+              const TextEditingValue(text: ''),
+              const TextEditingValue(text: '-230'),
+            )
+            .text,
+        '-2,30',
+      );
+    },
+  );
 
   testWidgets(
     'AccountEditor shows R\$ prefix before focus and masks limit input as cents',

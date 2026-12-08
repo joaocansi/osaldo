@@ -1,4 +1,4 @@
-# O Saldo — Roadmap de Ideias e Evolução
+# OSaldo — Roadmap de Ideias e Evolução
 
 Documento vivo com ideias mapeadas a partir da análise do código-fonte atual.
 
@@ -63,7 +63,7 @@ Documento vivo com ideias mapeadas a partir da análise do código-fonte atual.
 ## 4. Ideias voltadas ao público jovem (sem IA, mantendo a estética editorial)
 
 - [ ] **"Quanto posso gastar hoje?" (Safe-to-Spend diário dinâmico):** cálculo automático diário baseado na renda, fixos, faturas e meta de economia — ajusta sozinho se você gastou mais ou menos nos dias anteriores.
-- [ ] **O Saldo Wrapped (Retrospectiva mensal/anual compartilhável):** card editorial em verde/bege com resumo visual do mês/ano e toggle *"Ocultar valores (mostrar só percentuais)"* para exportar imagem.
+- [ ] **OSaldo Wrapped (Retrospectiva mensal/anual compartilhável):** card editorial em verde/bege com resumo visual do mês/ano e toggle *"Ocultar valores (mostrar só percentuais)"* para exportar imagem.
 - [ ] **Custo em horas de trabalho:** conversão opcional e discreta (`R$ 450 ≈ 14h de trabalho`) baseada na renda/carga horária informada pelo usuário.
 - [ ] **Wishlist anti-impulso (Regra das 48h / 7 dias):** salvar desejos com contagem regressiva antes de comprar + contador de *"Economizado evitando impulso"* quando desiste.
 - [ ] **Modo "Rolê / Viagem" + Racha-conta (Splitwise leve):** envelope temporário para viagens, festivais ou churrascos com orçamento próprio e resumo de quem deve Pix para quem pronto para copiar no WhatsApp.

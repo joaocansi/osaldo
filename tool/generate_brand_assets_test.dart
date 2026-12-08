@@ -2,25 +2,25 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:saldo_sh/src/ui/widgets/saldo_mark.dart';
+import 'package:osaldo/src/ui/widgets/saldo_mark.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('generate launcher assets from the in-app saldo.sh mark', (
+  testWidgets('generate launcher assets from the in-app OSaldo mark', (
     tester,
   ) async {
     await tester.runAsync(() async {
       final directory = Directory('assets/icon')..createSync(recursive: true);
       await _writeIcon(
-        File('${directory.path}/saldo_sh_icon.png'),
+        File('${directory.path}/osaldo_icon.png'),
         showBackground: true,
       );
       await _writeIcon(
-        File('${directory.path}/saldo_sh_icon_foreground.png'),
+        File('${directory.path}/osaldo_icon_foreground.png'),
         showBackground: false,
       );
       await _writeIcon(
-        File('${directory.path}/saldo_sh_icon_monochrome.png'),
+        File('${directory.path}/osaldo_icon_monochrome.png'),
         showBackground: false,
         monochrome: true,
       );

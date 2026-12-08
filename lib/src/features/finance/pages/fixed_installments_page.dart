@@ -86,18 +86,23 @@ class _FixedInstallmentsPageState extends State<FixedInstallmentsPage> {
       (sum, t) => sum + t.amount,
     );
 
-    final filtered = monthCommitted.where((t) {
-      if (_kindFilter == 'recurring') return t.isRecurring && !t.isInstallment;
-      if (_kindFilter == 'installment') return t.isInstallment;
-      if (_kindFilter == 'pending') return t.status != 'paid';
-      return true;
-    }).toList(growable: false);
+    final filtered = monthCommitted
+        .where((t) {
+          if (_kindFilter == 'recurring') {
+            return t.isRecurring && !t.isInstallment;
+          }
+          if (_kindFilter == 'installment') return t.isInstallment;
+          if (_kindFilter == 'pending') return t.status != 'paid';
+          return true;
+        })
+        .toList(growable: false);
 
     final selected = monthCommitted.isEmpty
         ? null
         : monthCommitted.firstWhere(
             (item) => item.id == _selectedId,
-            orElse: () => (filtered.isNotEmpty ? filtered : monthCommitted).first,
+            orElse: () =>
+                (filtered.isNotEmpty ? filtered : monthCommitted).first,
           );
 
     if (isMobile) {
@@ -210,7 +215,12 @@ class _FixedInstallmentsPageState extends State<FixedInstallmentsPage> {
               else if (mode == _FixedViewMode.list)
                 _buildListMode(context, filtered, selected)
               else if (mode == _FixedViewMode.byBank)
-                _buildByBankMode(context, monthCommitted, totalCommitted, selected)
+                _buildByBankMode(
+                  context,
+                  monthCommitted,
+                  totalCommitted,
+                  selected,
+                )
               else
                 _buildDesktopAgendaMode(context, monthCommitted, selected),
             ],
@@ -292,28 +302,40 @@ class _FixedInstallmentsPageState extends State<FixedInstallmentsPage> {
                       flex: 4,
                       child: Text(
                         'CONTA / SERVIÇO',
-                        style: SaldoTextStyles.monoMeta(context, fontSize: 11.5),
+                        style: SaldoTextStyles.monoMeta(
+                          context,
+                          fontSize: 11.5,
+                        ),
                       ),
                     ),
                     Expanded(
                       flex: 3,
                       child: Text(
                         'ONDE COBRA',
-                        style: SaldoTextStyles.monoMeta(context, fontSize: 11.5),
+                        style: SaldoTextStyles.monoMeta(
+                          context,
+                          fontSize: 11.5,
+                        ),
                       ),
                     ),
                     SizedBox(
                       width: 82,
                       child: Text(
                         'VENC.',
-                        style: SaldoTextStyles.monoMeta(context, fontSize: 11.5),
+                        style: SaldoTextStyles.monoMeta(
+                          context,
+                          fontSize: 11.5,
+                        ),
                       ),
                     ),
                     SizedBox(
                       width: 96,
                       child: Text(
                         'STATUS',
-                        style: SaldoTextStyles.monoMeta(context, fontSize: 11.5),
+                        style: SaldoTextStyles.monoMeta(
+                          context,
+                          fontSize: 11.5,
+                        ),
                       ),
                     ),
                     SizedBox(
@@ -321,7 +343,10 @@ class _FixedInstallmentsPageState extends State<FixedInstallmentsPage> {
                       child: Text(
                         'VALOR',
                         textAlign: TextAlign.right,
-                        style: SaldoTextStyles.monoMeta(context, fontSize: 11.5),
+                        style: SaldoTextStyles.monoMeta(
+                          context,
+                          fontSize: 11.5,
+                        ),
                       ),
                     ),
                   ],
@@ -535,8 +560,8 @@ class _FixedInstallmentsPageState extends State<FixedInstallmentsPage> {
       widget.month.month + 1,
       0,
     ).day;
-    final firstWeekday = DateTime(widget.month.year, widget.month.month, 1)
-        .weekday %
+    final firstWeekday =
+        DateTime(widget.month.year, widget.month.month, 1).weekday %
         7; // 0 = Sun
     final today = DateTime.now();
     final isCurrentMonth =
@@ -609,7 +634,9 @@ class _FixedInstallmentsPageState extends State<FixedInstallmentsPage> {
                                 padding: const EdgeInsets.all(6),
                                 decoration: BoxDecoration(
                                   color: isSelected
-                                      ? context.accentBlue.withValues(alpha: .12)
+                                      ? context.accentBlue.withValues(
+                                          alpha: .12,
+                                        )
                                       : colors.surfaceContainerLow,
                                   borderRadius: BorderRadius.circular(8),
                                   border: Border.all(
@@ -661,7 +688,9 @@ class _FixedInstallmentsPageState extends State<FixedInstallmentsPage> {
                                     const SizedBox(height: 4),
                                     for (final e in entries.take(2))
                                       Container(
-                                        margin: const EdgeInsets.only(bottom: 2),
+                                        margin: const EdgeInsets.only(
+                                          bottom: 2,
+                                        ),
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 4,
                                           vertical: 1.5,
@@ -671,7 +700,9 @@ class _FixedInstallmentsPageState extends State<FixedInstallmentsPage> {
                                             context,
                                             e.status,
                                           ).withValues(alpha: .14),
-                                          borderRadius: BorderRadius.circular(4),
+                                          borderRadius: BorderRadius.circular(
+                                            4,
+                                          ),
                                         ),
                                         child: Text(
                                           e.name,
@@ -877,7 +908,11 @@ class _FixedInstallmentsPageState extends State<FixedInstallmentsPage> {
                 separatorBuilder: (_, _) => const SizedBox(width: 6),
                 itemBuilder: (context, index) {
                   final day = index + 1;
-                  final date = DateTime(widget.month.year, widget.month.month, day);
+                  final date = DateTime(
+                    widget.month.year,
+                    widget.month.month,
+                    day,
+                  );
                   const wd = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
                   final weekdayLetter = wd[date.weekday - 1];
                   final hasItems = byDay.containsKey(day);
@@ -885,9 +920,8 @@ class _FixedInstallmentsPageState extends State<FixedInstallmentsPage> {
                   final isSelected = _selectedDay == day;
 
                   return InkWell(
-                    onTap: () => setState(
-                      () => _selectedDay = isSelected ? null : day,
-                    ),
+                    onTap: () =>
+                        setState(() => _selectedDay = isSelected ? null : day),
                     borderRadius: BorderRadius.circular(14),
                     child: Container(
                       width: 46,
@@ -1049,7 +1083,8 @@ class _FixedKpiStrip extends StatelessWidget {
       (
         label: 'PARCELAS NO MÊS',
         value: money(installmentTotal),
-        sub: '$installmentCount ${installmentCount == 1 ? 'parcela ativa' : 'parcelas ativas'}',
+        sub:
+            '$installmentCount ${installmentCount == 1 ? 'parcela ativa' : 'parcelas ativas'}',
         color: context.accentBlue,
       ),
       (
@@ -1063,9 +1098,7 @@ class _FixedKpiStrip extends StatelessWidget {
         value: freeingSoonAmount > 0
             ? '+${money(freeingSoonAmount)}/mês'
             : money(annualFixedCost),
-        sub: freeingSoonAmount > 0
-            ? 'últimas parcelas'
-            : 'projeção 12 meses',
+        sub: freeingSoonAmount > 0 ? 'últimas parcelas' : 'projeção 12 meses',
         color: freeingSoonAmount > 0
             ? context.accentGreen
             : colors.onSurfaceVariant,
@@ -1368,10 +1401,7 @@ class _FixedInspectorPanel extends StatelessWidget {
             children: [
               _InspectorRow('Valor mensal', money(item.amount)),
               const SizedBox(height: 8),
-              _InspectorRow(
-                'Onde cobra',
-                account?.name ?? 'Não vinculada',
-              ),
+              _InspectorRow('Onde cobra', account?.name ?? 'Não vinculada'),
               const SizedBox(height: 8),
               _InspectorRow('Vencimento', shortDate(item.dueDate)),
               const Divider(height: 16),
@@ -1405,10 +1435,7 @@ class _FixedInspectorPanel extends StatelessWidget {
                   ),
                 ],
               ] else
-                _InspectorRow(
-                  'Custo anual (12m)',
-                  money(item.amount * 12),
-                ),
+                _InspectorRow('Custo anual (12m)', money(item.amount * 12)),
             ],
           ),
         ),
@@ -1629,9 +1656,7 @@ class _MobileSwipeableFixedTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: context.accentGreen.withValues(alpha: .16),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: context.accentGreen.withValues(alpha: .4),
-          ),
+          border: Border.all(color: context.accentGreen.withValues(alpha: .4)),
         ),
         child: Row(
           children: [

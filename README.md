@@ -1,8 +1,8 @@
-# O Saldo
+# OSaldo
 
 Gerenciador financeiro pessoal **local-first**, gratuito e configurável para
-Linux, Windows e Android — baseado na arquitetura do `saldo.sh` com a
-identidade visual editorial em verde, bege e branco do **O Saldo**.
+Linux, Windows e Android — baseado na arquitetura do `OSaldo` com a
+identidade visual editorial em verde, bege e branco do **OSaldo**.
 
 > A versão web anterior com integração Open Finance (Pluggy + Next.js + Turso)
 > continua preservada na branch `open-finance`.
@@ -13,7 +13,7 @@ identidade visual editorial em verde, bege e branco do **O Saldo**.
 > documentação e testes foram produzidos por IA, sob minha direção, testes e
 > feedback contínuo.
 
-O saldo.sh é um projeto pessoal e experimental. Ele prioriza controle dos
+O OSaldo é um projeto pessoal e experimental. Ele prioriza controle dos
 dados, funcionamento offline e liberdade para configurar as integrações que
 você realmente quer usar.
 
@@ -134,7 +134,7 @@ make build-apk DART_DEFINES_FILE=path/to/defines.json
 `make release` gera os artefatos Android e Windows após validar o projeto. A
 publicação na Play Store requer configurar uma chave de assinatura de produção
 no Android; atualmente o projeto usa a chave de depuração para builds release.
-O APK gerado é `saldo-sh-android-release.apk`.
+O APK gerado é `osaldo-android-release.apk`.
 
 ## CI/CD
 
@@ -158,7 +158,7 @@ teste, mas não para publicação na Play Store.
 ## Site público
 
 O site estático em `site/dist` é publicado pelo workflow de GitHub Pages em
-`https://joaocansi.github.io/saldo-sh/` sempre que houver uma alteração em
+`https://joaocansi.github.io/osaldo/` sempre que houver uma alteração em
 `site/` na branch `main`. Para ativá-lo uma única vez, acesse **Settings →
 Pages** no GitHub e escolha **GitHub Actions** como fonte de publicação.
 

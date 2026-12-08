@@ -68,7 +68,10 @@ class DashboardPage extends StatelessWidget {
         .fold(0.0, (sum, item) => sum + balanceFor(item));
     final openInvoices = accounts
         .where((item) => item.isCard)
-        .fold(0.0, (sum, card) => sum + invoiceSummaryFor(card, month).remaining);
+        .fold(
+          0.0,
+          (sum, card) => sum + invoiceSummaryFor(card, month).remaining,
+        );
     final pendingCashExpenses = monthItems
         .where(
           (item) =>
@@ -80,10 +83,11 @@ class DashboardPage extends StatelessWidget {
         )
         .fold(0.0, (sum, item) => sum + item.amount);
     final freeToSpend = cashBalance - pendingCashExpenses - openInvoices;
-    final upcomingPending = monthItems
-        .where((item) => item.isExpense && item.status != 'paid')
-        .toList()
-      ..sort((a, b) => a.dueDate.compareTo(b.dueDate));
+    final upcomingPending =
+        monthItems
+            .where((item) => item.isExpense && item.status != 'paid')
+            .toList()
+          ..sort((a, b) => a.dueDate.compareTo(b.dueDate));
 
     final firstName = displayName.split(RegExp(r'\s+')).first;
     final netMonth = income - expense;
@@ -981,10 +985,7 @@ class _CompactRecentTransactionsCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Text(
                 'Nenhum lançamento registrado neste mês.',
-                style: TextStyle(
-                  color: colors.onSurfaceVariant,
-                  fontSize: 13,
-                ),
+                style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13),
               ),
             )
           else

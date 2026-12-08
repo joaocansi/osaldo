@@ -342,11 +342,6 @@ class LocalVoiceRecorder implements VoiceRecorder {
       '-t',
       'raw',
     ],
-    _ => const [
-      '--raw',
-      '--format=s16le',
-      '--rate=16000',
-      '--channels=1',
-    ],
+    _ => const ['--raw', '--format=s16le', '--rate=16000', '--channels=1'],
   };
 }

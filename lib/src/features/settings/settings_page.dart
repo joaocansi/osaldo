@@ -300,13 +300,10 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                     _Section(
                       title: 'Botão central de lançamento',
-                      subtitle:
-                          'Escolha o que abre ao tocar no botão principal (o outro modo continua a 1 clique)',
+                      subtitle: 'Escolha o que abre ao tocar no botão principal (o outro modo continua a 1 clique)',
                       icon: Icons.bolt_rounded,
                       trailing: StatusPill(
-                        widget.controller.ai.isAIQuickEntry
-                            ? 'IA'
-                            : 'Manual',
+                        widget.controller.ai.isAIQuickEntry ? 'IA' : 'Manual',
                         widget.controller.ai.isAIQuickEntry
                             ? colors.primary
                             : colors.onSurfaceVariant,
@@ -318,9 +315,7 @@ class _SettingsPageState extends State<SettingsPage> {
                             children: [
                               Expanded(
                                 child: _QuickEntryOptionCard(
-                                  key: const ValueKey(
-                                    'quick-entry-option-ai',
-                                  ),
+                                  key: const ValueKey('quick-entry-option-ai'),
                                   icon: widget.controller.ai.voiceEnabled
                                       ? Icons.mic_none_rounded
                                       : Icons.auto_awesome_rounded,
@@ -328,8 +323,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                   subtitle: widget.controller.ai.voiceEnabled
                                       ? 'Fale ou digite naturalmente. Atalho manual sempre disponível.'
                                       : 'Digite naturalmente no chat rápido. Atalho manual sempre disponível.',
-                                  selected:
-                                      widget.controller.ai.isAIQuickEntry,
+                                  selected: widget.controller.ai.isAIQuickEntry,
                                   onTap: () => _updateQuickEntry(mode: 'ai'),
                                 ),
                               ),
@@ -369,8 +363,7 @@ class _SettingsPageState extends State<SettingsPage> {
                             key: const ValueKey('quick-entry-option-manual'),
                             icon: Icons.add_rounded,
                             title: 'Lançamento manual',
-                            subtitle:
-                                'Abre o formulário completo diretamente.',
+                            subtitle: 'Abre o formulário completo diretamente.',
                             selected: !widget.controller.ai.isAIQuickEntry,
                             onTap: () => _updateQuickEntry(mode: 'manual'),
                           ),
@@ -1257,10 +1250,7 @@ class _QuickEntryOptionCard extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: borderColor,
-              width: selected ? 1.5 : 1,
-            ),
+            border: Border.all(color: borderColor, width: selected ? 1.5 : 1),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:saldo_sh/src/ui/app_theme.dart';
-import 'package:saldo_sh/src/features/finance/pages/budgets_page.dart';
+import 'package:osaldo/src/ui/app_theme.dart';
+import 'package:osaldo/src/features/finance/pages/budgets_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:saldo_sh/src/features/finance/widgets/invoice_payment_sheet.dart';
+import 'package:osaldo/src/features/finance/widgets/invoice_payment_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:core/core.dart';
 

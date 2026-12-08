@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:saldo_sh/src/features/finance/widgets/navigation.dart';
+import 'package:osaldo/src/features/finance/widgets/navigation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

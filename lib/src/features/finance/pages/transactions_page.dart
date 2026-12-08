@@ -183,9 +183,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        const Expanded(
-                          child: PageHeading('Transações', ''),
-                        ),
+                        const Expanded(child: PageHeading('Transações', '')),
                         viewToggle,
                         const SizedBox(width: 10),
                         MonthSelector(
@@ -754,7 +752,8 @@ class _TabularTransactionsLedger extends StatelessWidget {
                             width: 88,
                             child: Align(
                               alignment: Alignment.centerLeft,
-                              child: item.status != 'paid' && !item.isCardPayment
+                              child:
+                                  item.status != 'paid' && !item.isCardPayment
                                   ? InkWell(
                                       onTap: () => onPaid(item),
                                       borderRadius: BorderRadius.circular(20),

@@ -551,7 +551,9 @@ class DriftFinanceRepository
   Future<Map<String, (String?, String?, String?)>> _readCardMetaMap() async {
     final rows = await database.select(database.preferenceRecords).get();
     final result = <String, (String?, String?, String?)>{};
-    for (final row in rows.where((item) => item.key.startsWith(cardMetaPrefix))) {
+    for (final row in rows.where(
+      (item) => item.key.startsWith(cardMetaPrefix),
+    )) {
       try {
         final decoded = jsonDecode(row.valueJson);
         if (decoded is! Map) continue;

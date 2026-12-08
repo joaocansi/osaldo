@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "saldo.sh contributors" "\0"
-            VALUE "FileDescription", "saldo.sh" "\0"
+            VALUE "CompanyName", "OSaldo contributors" "\0"
+            VALUE "FileDescription", "OSaldo" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "saldo_sh" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 saldo.sh contributors." "\0"
-            VALUE "OriginalFilename", "saldo_sh.exe" "\0"
-            VALUE "ProductName", "saldo.sh" "\0"
+            VALUE "InternalName", "osaldo" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 OSaldo contributors." "\0"
+            VALUE "OriginalFilename", "osaldo.exe" "\0"
+            VALUE "ProductName", "OSaldo" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

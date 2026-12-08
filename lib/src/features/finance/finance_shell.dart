@@ -680,11 +680,8 @@ class _FinanceShellState extends State<FinanceShell>
           control: true,
           shift: true,
         ): _openAlternativeQuickEntry,
-        const SingleActivator(
-          LogicalKeyboardKey.keyN,
-          meta: true,
-          shift: true,
-        ): _openAlternativeQuickEntry,
+        const SingleActivator(LogicalKeyboardKey.keyN, meta: true, shift: true):
+            _openAlternativeQuickEntry,
         const SingleActivator(LogicalKeyboardKey.digit1, alt: true): () =>
             _selectPage(FinancePageIndex.dashboard),
         const SingleActivator(LogicalKeyboardKey.digit2, alt: true): () =>
@@ -766,8 +763,7 @@ class _FinanceShellState extends State<FinanceShell>
                   onRegister: _openPrimaryQuickEntry,
                   aiQuickEntry: _settings.ai.isAIQuickEntry,
                   voiceEnabled: _settings.ai.voiceEnabled,
-                  onRegisterLongPress:
-                      _settings.ai.longPressSwitchesQuickEntry
+                  onRegisterLongPress: _settings.ai.longPressSwitchesQuickEntry
                       ? _openAlternativeQuickEntry
                       : null,
                 ),

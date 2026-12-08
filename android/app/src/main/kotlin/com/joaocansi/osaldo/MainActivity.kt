@@ -1,4 +1,4 @@
-package com.joaocansi.saldosh
+package com.joaocansi.osaldo
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -150,9 +150,8 @@ class _FinanceSidebarState extends State<FinanceSidebar> {
               radius: const Radius.circular(4),
               thickness: 5,
               child: ScrollConfiguration(
-                behavior: ScrollConfiguration.of(
-                  context,
-                ).copyWith(scrollbars: false),
+                behavior: ScrollConfiguration.of(context)
+                    .copyWith(scrollbars: false),
                 child: SingleChildScrollView(
                   controller: _scrollController,
                   child: ConstrainedBox(
@@ -168,12 +167,7 @@ class _FinanceSidebarState extends State<FinanceSidebar> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  4,
-                                  2,
-                                  2,
-                                  14,
-                                ),
+                                padding: const EdgeInsets.fromLTRB(4, 2, 2, 14),
                                 child: Row(
                                   children: [
                                     const Expanded(
@@ -847,9 +841,8 @@ class SaldoMobileBottomBar extends StatelessWidget {
                       ? null
                       : [
                           BoxShadow(
-                            color: const Color(0xff0F172A).withValues(
-                              alpha: .08,
-                            ),
+                            color: const Color(0xff0F172A)
+                                .withValues(alpha: .08),
                             blurRadius: 16,
                             offset: const Offset(0, 4),
                           ),

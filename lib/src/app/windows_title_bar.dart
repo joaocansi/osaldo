@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 
 /// Keeps the native Windows frame visually aligned with the Flutter theme.
 abstract final class WindowsTitleBar {
-  static const MethodChannel _channel = MethodChannel('saldo.sh/window');
+  static const MethodChannel _channel = MethodChannel('osaldo/window');
 
   static Future<void> apply({required bool dark}) async {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.windows) return;

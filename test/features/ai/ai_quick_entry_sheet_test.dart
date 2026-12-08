@@ -4,9 +4,9 @@ import 'dart:typed_data';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:saldo_sh/src/ui/app_theme.dart';
-import 'package:saldo_sh/src/features/ai/widgets/ai_quick_entry_sheet.dart';
-import 'package:saldo_sh/src/features/finance/widgets/navigation.dart';
+import 'package:osaldo/src/ui/app_theme.dart';
+import 'package:osaldo/src/features/ai/widgets/ai_quick_entry_sheet.dart';
+import 'package:osaldo/src/features/finance/widgets/navigation.dart';
 import 'package:core/core.dart';
 
 void main() {
@@ -346,7 +346,10 @@ void main() {
       await tester.tap(find.text('Abrir'));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const ValueKey('ai-quick-entry-mic-btn')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('ai-quick-entry-mic-btn')),
+        findsNothing,
+      );
       expect(
         find.textContaining('voz desativada em Configurações'),
         findsOneWidget,
@@ -476,8 +479,7 @@ class _DraftingAIProvider implements AIProvider {
               'type': 'function',
               'function': {
                 'name': 'prepare_transaction',
-                'arguments':
-                    '{"name":"Padaria","amount_cents":4850,"type":"expense","category":"Alimentação","account_ref":"Cartão Inter","status":"paid"}',
+                'arguments': '{"name":"Padaria","amount_cents":4850,"type":"expense","category":"Alimentação","account_ref":"Cartão Inter","status":"paid"}',
               },
             },
           ],

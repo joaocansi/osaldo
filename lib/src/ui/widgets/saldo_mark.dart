@@ -305,11 +305,7 @@ void _paintUpperBlade(
 }
 
 /// Official 4A lower emerald aerodynamic blade (120×120 coordinate space).
-void _paintLowerBlade(
-  Canvas canvas,
-  double size, {
-  required bool monochrome,
-}) {
+void _paintLowerBlade(Canvas canvas, double size, {required bool monochrome}) {
   final s = size / 120.0;
   final path = Path()
     ..moveTo(96 * s, 56 * s)

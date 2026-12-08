@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'saldo_mark.dart';
 
-/// Shared typography and layout tokens for the O Saldo UI.
+/// Shared typography and layout tokens for the OSaldo UI.
 abstract final class SaldoTextStyles {
   static const tabularFeatures = [FontFeature.tabularFigures()];
 
@@ -128,10 +128,7 @@ class SaldoMatteCard extends StatelessWidget {
     final decoration = BoxDecoration(
       color: bg,
       borderRadius: BorderRadius.circular(radius),
-      border: Border.all(
-        color: effectiveBorder,
-        width: selected ? 1.4 : 1.0,
-      ),
+      border: Border.all(color: effectiveBorder, width: selected ? 1.4 : 1.0),
       boxShadow: dark
           ? null
           : [

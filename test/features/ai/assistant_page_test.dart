@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter/services.dart';
-import 'package:saldo_sh/src/features/ai/assistant_page.dart';
-import 'package:saldo_sh/src/features/ai/widgets/ai_chart_card.dart';
-import 'package:saldo_sh/src/features/finance/widgets/account_editor.dart';
+import 'package:osaldo/src/features/ai/assistant_page.dart';
+import 'package:osaldo/src/features/ai/widgets/ai_chart_card.dart';
+import 'package:osaldo/src/features/finance/widgets/account_editor.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:core/core.dart';
 

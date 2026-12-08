@@ -21,6 +21,7 @@ String compactMoney(double value) {
   }
   return '$sign${money(abs)}';
 }
+
 String shortDate(DateTime value) =>
     '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';
 String monthLabel(DateTime value) {

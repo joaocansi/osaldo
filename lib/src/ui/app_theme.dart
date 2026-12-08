@@ -111,10 +111,7 @@ abstract final class AppTheme {
             color: scheme.onSurfaceVariant,
           ),
         )
-        .apply(
-          bodyColor: scheme.onSurface,
-          displayColor: headingColor,
-        );
+        .apply(bodyColor: scheme.onSurface, displayColor: headingColor);
 
     return ThemeData(
       useMaterial3: true,
@@ -266,9 +263,7 @@ abstract final class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: ButtonStyle(
           foregroundColor: WidgetStatePropertyAll(scheme.onSurface),
-          side: WidgetStatePropertyAll(
-            BorderSide(color: cardBorderColor),
-          ),
+          side: WidgetStatePropertyAll(BorderSide(color: cardBorderColor)),
           minimumSize: const WidgetStatePropertyAll(Size(0, 44)),
           padding: const WidgetStatePropertyAll(
             EdgeInsets.symmetric(horizontal: 16, vertical: 11),

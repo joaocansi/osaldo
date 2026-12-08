@@ -29,7 +29,7 @@ class OpenAICompatibleProvider implements AIProvider {
             'authorization': 'Bearer $apiKey',
             'content-type': 'application/json',
             if (settings.provider == 'openrouter') ...{
-              'HTTP-Referer': 'https://saldo-sh.local',
+              'HTTP-Referer': 'https://osaldo.local',
               'X-Title': 'OSaldo',
             },
           },

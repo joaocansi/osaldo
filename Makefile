@@ -9,14 +9,14 @@ DEVICE ?=
 DART_DEFINES_FILE ?= dart_defines.local.json
 DART_DEFINES := --dart-define-from-file=$(DART_DEFINES_FILE)
 APK_SOURCE := build/app/outputs/flutter-apk/app-release.apk
-APK_OUTPUT := build/app/outputs/flutter-apk/saldo-sh-android-release.apk
+APK_OUTPUT := build/app/outputs/flutter-apk/osaldo-android-release.apk
 
 .PHONY: help doctor devices get clean format format-check analyze test coverage \
 	test-one codegen icons run-android run-windows build-apk build-aab \
 	build-windows build-android quality release
 
 help: ## Show the available commands.
-	@echo "saldo.sh - Flutter commands"
+	@echo "OSaldo - Flutter commands"
 	@echo ""
 	@echo "Setup and quality:"
 	@echo "  make get              Fetch project dependencies"
@@ -37,7 +37,7 @@ help: ## Show the available commands.
 	@echo "  make clean                         Remove generated build files"
 	@echo ""
 	@echo "Release artifacts:"
-	@echo "  make build-apk       Create saldo-sh-android-release.apk"
+	@echo "  make build-apk       Create osaldo-android-release.apk"
 	@echo "  make build-aab       Create an Android App Bundle for Play Store"
 	@echo "  make build-windows   Create the Windows release bundle"
 	@echo "  make release         Run quality checks and create all artifacts"
@@ -57,15 +57,17 @@ clean: ## Remove generated build files and fetch dependencies again.
 	$(FLUTTER) pub get
 
 format: ## Apply the standard Dart formatter.
-	$(DART) format lib test tool
+	$(DART) format lib test tool packages/core/lib packages/core/test
 
 format-check: ## Check formatting without modifying files.
-	$(DART) format --output=none --set-exit-if-changed lib test tool
+	$(DART) format --output=none --set-exit-if-changed lib test tool packages/core/lib packages/core/test
 
-analyze: ## Run the Flutter analyzer.
-	$(FLUTTER) analyze
+analyze: ## Run the Flutter and core Dart analyzers.
+	$(FLUTTER) analyze lib test tool
+	cd packages/core && $(DART) analyze
 
-test: ## Run all unit and widget tests.
+test: ## Run all core and Flutter tests.
+	cd packages/core && $(DART) test
 	$(FLUTTER) test $(DART_DEFINES)
 
 coverage: ## Run tests and write coverage/lcov.info.
@@ -87,7 +89,7 @@ run-android: ## Run on Android; set DEVICE when more than one is connected.
 run-windows: ## Run the Windows desktop app.
 	$(FLUTTER) run -d windows $(DART_DEFINES)
 
-build-apk: ## Build build/app/outputs/flutter-apk/saldo-sh-android-release.apk.
+build-apk: ## Build build/app/outputs/flutter-apk/osaldo-android-release.apk.
 	$(FLUTTER) build apk --release $(DART_DEFINES)
 	mv -f $(APK_SOURCE) $(APK_OUTPUT)
 

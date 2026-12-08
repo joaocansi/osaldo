@@ -31,12 +31,20 @@ jobs:
         run: flutter pub get
 
       - name: Check formatting
-        run: dart format --output=none --set-exit-if-changed lib test tool
+        run: dart format --output=none --set-exit-if-changed lib test tool packages/core/lib packages/core/test
 
-      - name: Analyze
-        run: flutter analyze
+      - name: Analyze Flutter app
+        run: flutter analyze lib test tool
 
-      - name: Test
+      - name: Analyze core package
+        working-directory: packages/core
+        run: dart analyze
+
+      - name: Test core package
+        working-directory: packages/core
+        run: dart test
+
+      - name: Test Flutter app
         run: flutter test
 
   build-android:
@@ -70,13 +78,13 @@ jobs:
       - name: Name the APK for distribution
         run: >-
           mv build/app/outputs/flutter-apk/app-release.apk
-          build/app/outputs/flutter-apk/saldo-sh-android-release.apk
+          build/app/outputs/flutter-apk/osaldo-android-release.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: saldo-sh-android-apk
-          path: build/app/outputs/flutter-apk/saldo-sh-android-release.apk
+          name: osaldo-android-apk
+          path: build/app/outputs/flutter-apk/osaldo-android-release.apk
           if-no-files-found: error
           retention-days: 14
 
@@ -106,13 +114,13 @@ jobs:
         shell: pwsh
         run: >-
           Compress-Archive -Path build/windows/x64/runner/Release/*
-          -DestinationPath build/windows/saldo-sh-windows-x64.zip
+          -DestinationPath build/windows/osaldo-windows-x64.zip
 
       - name: Upload Windows bundle
         uses: actions/upload-artifact@v4
         with:
-          name: saldo-sh-windows-x64
-          path: build/windows/saldo-sh-windows-x64.zip
+          name: osaldo-windows-x64
+          path: build/windows/osaldo-windows-x64.zip
           if-no-files-found: error
           retention-days: 14
 
@@ -135,5 +143,5 @@ jobs:
         with:
           generate_release_notes: true
           files: |
-            release/saldo-sh-android-apk/saldo-sh-android-release.apk
-            release/saldo-sh-windows-x64/saldo-sh-windows-x64.zip
+            release/osaldo-android-apk/osaldo-android-release.apk
+            release/osaldo-windows-x64/osaldo-windows-x64.zip
