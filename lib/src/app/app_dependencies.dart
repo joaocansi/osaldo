@@ -1,26 +1,10 @@
-import '../core/database/app_database.dart';
-import '../core/database/device_identity.dart';
-import '../core/security/secret_store.dart';
-import '../features/ai/data/openai_compatible_provider.dart';
-import '../features/ai/data/drift_ai_tool_audit.dart';
-import '../features/ai/data/drift_ai_conversation_repository.dart';
-import '../features/ai/domain/ai_conversation.dart';
-import '../features/ai/domain/ai_provider.dart';
-import '../features/ai/domain/ai_tool_audit.dart';
-import '../features/finance/application/finance_controller.dart';
-import '../features/finance/data/local/drift_finance_repository.dart';
-import '../features/finance/data/local/legacy_finance_migrator.dart';
-import '../features/finance/domain/repositories/finance_repository.dart';
-import '../features/settings/data/drift_settings_repository.dart';
-import '../features/settings/application/factory_reset_service.dart';
-import '../features/settings/domain/settings_repository.dart';
-import '../features/sync/application/drive_sync_controller.dart';
-import '../features/sync/application/sync_engine.dart';
-import '../features/sync/data/sync_snapshot_store.dart';
-import '../features/sync/oauth/drive_auth_service.dart';
-import '../features/sync/oauth/google_drive_auth_service.dart';
-import '../features/sync/security/sync_cipher.dart';
-import '../features/sync/security/sync_key_manager.dart';
+import 'package:core/core.dart';
+import 'package:flutter/foundation.dart';
+
+import '../platform/flutter_database.dart';
+import '../platform/google_drive_auth_service.dart';
+import '../platform/legacy_finance_migrator.dart';
+import '../platform/platform_secret_store.dart';
 
 class AppDependencies {
   AppDependencies._({
@@ -58,7 +42,7 @@ class AppDependencies {
     AIProvider? aiProvider,
     bool migrateLegacyData = true,
   }) async {
-    final db = database ?? AppDatabase();
+    final db = database ?? openFlutterDatabase();
     final secrets = secretStore ?? PlatformSecretStore();
     final identity = DeviceIdentity(db);
     final finance = DriftFinanceRepository(db, identity);
@@ -92,5 +76,6 @@ class AppDependencies {
     SyncEngine(syncSnapshotStore, syncCipher),
     syncSnapshotStore,
     onRemoteDataChanged: onRemoteDataChanged ?? finance.reload,
+    log: kDebugMode ? debugPrint : null,
   );
 }

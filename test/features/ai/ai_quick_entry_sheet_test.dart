@@ -4,24 +4,10 @@ import 'dart:typed_data';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:saldo_sh/src/app/app_theme.dart';
-import 'package:saldo_sh/src/core/database/app_database.dart';
-import 'package:saldo_sh/src/core/database/device_identity.dart';
-import 'package:saldo_sh/src/core/security/secret_store.dart';
-import 'package:saldo_sh/src/features/ai/application/ai_gateway.dart';
-import 'package:saldo_sh/src/features/ai/application/assistant_service.dart';
-import 'package:saldo_sh/src/features/ai/application/finance_tool_registry.dart';
-import 'package:saldo_sh/src/features/ai/data/voice_recorder.dart';
-import 'package:saldo_sh/src/features/ai/domain/ai_provider.dart';
-import 'package:saldo_sh/src/features/ai/presentation/widgets/ai_quick_entry_sheet.dart';
-import 'package:saldo_sh/src/features/finance/application/finance_controller.dart';
-import 'package:saldo_sh/src/features/finance/application/transaction_builder.dart';
-import 'package:saldo_sh/src/features/finance/data/local/drift_finance_repository.dart';
-import 'package:saldo_sh/src/features/finance/domain/models.dart';
-import 'package:saldo_sh/src/features/finance/presentation/widgets/navigation.dart';
-import 'package:saldo_sh/src/features/settings/application/settings_controller.dart';
-import 'package:saldo_sh/src/features/settings/data/drift_settings_repository.dart';
-import 'package:saldo_sh/src/features/settings/domain/app_settings.dart';
+import 'package:saldo_sh/src/ui/app_theme.dart';
+import 'package:saldo_sh/src/features/ai/widgets/ai_quick_entry_sheet.dart';
+import 'package:saldo_sh/src/features/finance/widgets/navigation.dart';
+import 'package:core/core.dart';
 
 void main() {
   test(

@@ -3,14 +3,11 @@ import 'dart:async';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:saldo_sh/src/app/app_dependencies.dart';
-import 'package:saldo_sh/src/core/database/app_database.dart';
-import 'package:saldo_sh/src/core/security/secret_store.dart';
-import 'package:saldo_sh/src/features/ai/domain/ai_provider.dart';
-import 'package:saldo_sh/src/features/ai/presentation/assistant_page.dart';
-import 'package:saldo_sh/src/features/settings/domain/app_settings.dart';
-import 'package:saldo_sh/src/features/onboarding/presentation/onboarding_page.dart';
+import 'package:saldo_sh/src/features/ai/assistant_page.dart';
+import 'package:saldo_sh/src/features/onboarding/onboarding_page.dart';
 import 'package:saldo_sh/main.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:core/core.dart';
 
 void main() {
   testWidgets('renders the finance dashboard without an animated app loader', (

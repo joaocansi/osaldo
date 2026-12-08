@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:saldo_sh/src/app/app_theme.dart';
+import 'package:saldo_sh/src/ui/app_theme.dart';
 
 void main() {
   test('uses the O Saldo Windows architectural light palette', () {

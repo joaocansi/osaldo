@@ -1,17 +1,13 @@
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:saldo_sh/src/app/app_theme.dart';
-import 'package:saldo_sh/src/core/database/app_database.dart';
-import 'package:saldo_sh/src/core/database/device_identity.dart';
-import 'package:saldo_sh/src/core/presentation/widgets/design_system.dart';
-import 'package:saldo_sh/src/core/presentation/widgets/saldo_inputs.dart';
-import 'package:saldo_sh/src/features/finance/application/finance_controller.dart';
-import 'package:saldo_sh/src/features/finance/data/local/drift_finance_repository.dart';
-import 'package:saldo_sh/src/features/finance/domain/models.dart';
-import 'package:saldo_sh/src/features/finance/presentation/pages/accounts_page.dart';
-import 'package:saldo_sh/src/features/finance/presentation/widgets/account_editor.dart';
-import 'package:saldo_sh/src/features/finance/presentation/widgets/card_visual_themes.dart';
+import 'package:saldo_sh/src/ui/app_theme.dart';
+import 'package:saldo_sh/src/ui/widgets/design_system.dart';
+import 'package:saldo_sh/src/ui/widgets/saldo_inputs.dart';
+import 'package:saldo_sh/src/features/finance/pages/accounts_page.dart';
+import 'package:saldo_sh/src/features/finance/widgets/account_editor.dart';
+import 'package:saldo_sh/src/features/finance/widgets/card_visual_themes.dart';
+import 'package:core/core.dart';
 
 void main() {
   test('resolves bank colors automatically and prioritizes Black tier', () {

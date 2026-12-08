@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:saldo_sh/src/app/app_theme.dart';
-import 'package:saldo_sh/src/features/finance/domain/models.dart';
-import 'package:saldo_sh/src/features/finance/presentation/pages/accounts_page.dart';
-import 'package:saldo_sh/src/features/finance/presentation/pages/budgets_page.dart';
-import 'package:saldo_sh/src/features/finance/presentation/pages/fixed_installments_page.dart';
-import 'package:saldo_sh/src/features/finance/presentation/pages/reports_page.dart';
-import 'package:saldo_sh/src/features/finance/presentation/pages/transactions_page.dart';
+import 'package:saldo_sh/src/ui/app_theme.dart';
+import 'package:saldo_sh/src/features/finance/pages/accounts_page.dart';
+import 'package:saldo_sh/src/features/finance/pages/budgets_page.dart';
+import 'package:saldo_sh/src/features/finance/pages/fixed_installments_page.dart';
+import 'package:saldo_sh/src/features/finance/pages/reports_page.dart';
+import 'package:saldo_sh/src/features/finance/pages/transactions_page.dart';
+import 'package:core/core.dart';
 
 void main() {
   final month = DateTime(2026, 12);

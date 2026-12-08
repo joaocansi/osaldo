@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../features/finance/presentation/finance_shell.dart';
-import '../features/onboarding/presentation/onboarding_page.dart';
+import '../features/finance/finance_shell.dart';
+import '../features/onboarding/onboarding_page.dart';
 import 'app_dependencies.dart';
-import 'app_theme.dart';
+import '../ui/app_theme.dart';
 import 'windows_title_bar.dart';
 
 class VerdeApp extends StatefulWidget {

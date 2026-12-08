@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:saldo_sh/src/app/app_theme.dart';
-import 'package:saldo_sh/src/features/onboarding/presentation/onboarding_page.dart';
+import 'package:saldo_sh/src/ui/app_theme.dart';
+import 'package:saldo_sh/src/features/onboarding/onboarding_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

@@ -3,24 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter/services.dart';
-import 'package:saldo_sh/src/core/security/secret_store.dart';
-import 'package:saldo_sh/src/features/ai/application/ai_gateway.dart';
-import 'package:saldo_sh/src/features/ai/application/assistant_service.dart';
-import 'package:saldo_sh/src/features/ai/application/finance_tool_registry.dart';
-import 'package:saldo_sh/src/features/ai/domain/ai_chart.dart';
-import 'package:saldo_sh/src/features/ai/domain/ai_provider.dart';
-import 'package:saldo_sh/src/features/ai/domain/ai_conversation.dart';
-import 'package:saldo_sh/src/features/ai/presentation/assistant_page.dart';
-import 'package:saldo_sh/src/features/ai/presentation/widgets/ai_chart_card.dart';
-import 'package:saldo_sh/src/features/finance/application/finance_controller.dart';
-import 'package:saldo_sh/src/features/finance/application/transaction_builder.dart';
-import 'package:saldo_sh/src/features/finance/domain/models.dart';
-import 'package:saldo_sh/src/features/finance/domain/repositories/finance_repository.dart';
-import 'package:saldo_sh/src/features/finance/presentation/widgets/account_editor.dart';
-import 'package:saldo_sh/src/features/settings/application/settings_controller.dart';
-import 'package:saldo_sh/src/features/settings/domain/app_settings.dart';
-import 'package:saldo_sh/src/features/settings/domain/settings_repository.dart';
+import 'package:saldo_sh/src/features/ai/assistant_page.dart';
+import 'package:saldo_sh/src/features/ai/widgets/ai_chart_card.dart';
+import 'package:saldo_sh/src/features/finance/widgets/account_editor.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:core/core.dart';
 
 void main() {
   testWidgets('Enter sends once and Shift+Enter keeps editing', (tester) async {

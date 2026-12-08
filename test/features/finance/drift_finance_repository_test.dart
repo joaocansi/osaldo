@@ -1,13 +1,10 @@
 import 'dart:convert';
 
 import 'package:drift/native.dart';
-import 'package:saldo_sh/src/core/database/app_database.dart';
-import 'package:saldo_sh/src/core/database/device_identity.dart';
-import 'package:saldo_sh/src/features/finance/data/local/drift_finance_repository.dart';
-import 'package:saldo_sh/src/features/finance/data/local/legacy_finance_migrator.dart';
-import 'package:saldo_sh/src/features/finance/domain/models.dart';
+import 'package:saldo_sh/src/platform/legacy_finance_migrator.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:core/core.dart';
 
 void main() {
   late AppDatabase database;

@@ -1,9 +1,9 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:saldo_sh/src/app/app_theme.dart';
-import 'package:saldo_sh/src/features/ai/domain/ai_chart.dart';
-import 'package:saldo_sh/src/features/ai/presentation/widgets/ai_chart_card.dart';
+import 'package:saldo_sh/src/ui/app_theme.dart';
+import 'package:saldo_sh/src/features/ai/widgets/ai_chart_card.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:core/core.dart';
 
 void main() {
   testWidgets('renders every controlled chart without overflowing on mobile', (
