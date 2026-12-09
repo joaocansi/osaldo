@@ -198,6 +198,44 @@ void main() {
       expect(find.text('Toque no baralho para alternar'), findsOneWidget);
       expect(find.text('Itaú Black'), findsOneWidget);
       expect(find.text('Nubank'), findsOneWidget);
+      expect(find.text('Fecha 6 · Vence 14'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // Mobile rich self-contained account cards on separated Contas section
+      FinanceAccount? openedAccount;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.build(Brightness.dark),
+          home: Scaffold(
+            body: AccountsPage(
+              section: AccountsViewSection.accounts,
+              accounts: [itauAccount, itauBlack],
+              transactions: [recurringRent, salary],
+              month: month,
+              balanceFor: (a) => a.openingBalance,
+              invoiceSummaryFor: invoiceFor,
+              availableFor: (_) => 10160,
+              onAdd: (_) {},
+              onDelete: (_) {},
+              onOpen: (account) => openedAccount = account,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Contas e Carteiras'), findsOneWidget);
+      expect(
+        find.text('Toque em uma conta para ver transações'),
+        findsOneWidget,
+      );
+      expect(find.text('INSPETOR · CONTA'), findsNothing);
+      expect(find.text('Ver transações (2) →'), findsOneWidget);
+      expect(find.text('1 débito fixo · R\$ 1800,00'), findsOneWidget);
+
+      await tester.tap(find.text('Itaú Corrente'));
+      await tester.pumpAndSettle();
+      expect(openedAccount, same(itauAccount));
       expect(tester.takeException(), isNull);
     },
   );

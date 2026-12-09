@@ -47,7 +47,8 @@ class _AccountDetailsPageState extends State<AccountDetailsPage> {
         monthTransactions
             .where(
               (item) =>
-                  item.accountId == widget.account.id &&
+                  (item.accountId == widget.account.id ||
+                      item.targetAccountId == widget.account.id) &&
                   sameMonth(
                     item.isCardPayment ? item.date : item.dueDate,
                     month,

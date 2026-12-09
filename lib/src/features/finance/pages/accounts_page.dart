@@ -10,6 +10,7 @@ import 'accounts/account_movements_panel.dart';
 import 'accounts/accounts_shared_widgets.dart';
 import 'accounts/cash_account_widgets.dart';
 import 'accounts/credit_card_view.dart';
+import 'accounts/mobile_accounts_view.dart';
 import 'accounts/mobile_wallet_cards_view.dart';
 
 export 'accounts/account_details_page.dart';
@@ -115,6 +116,31 @@ class _AccountsPageState extends State<AccountsPage> {
     List<FinanceAccount> cashAccounts,
     DateTime activeMonth,
   ) {
+    final isMobile = MediaQuery.sizeOf(context).width < 760;
+    if (isMobile) {
+      final summary = CashAccountsSummary.compute(
+        cashAccounts: cashAccounts,
+        transactions: widget.transactions,
+        month: activeMonth,
+        balanceFor: widget.balanceFor,
+      );
+      return MobileAccountsView(
+        summary: summary,
+        activeMonth: activeMonth,
+        onCreateAccount: () => _createAccount(context, isCard: false),
+        onOpenAccount: widget.onOpen,
+        onDeleteAccount: widget.onDelete,
+        onEditAccount: widget.onEdit == null
+            ? null
+            : (account) => _editAccount(context, account),
+        onNewTransaction: widget.onNewTransaction == null
+            ? null
+            : (account) => widget.onNewTransaction!(
+                TransactionDraft.template(accountId: account.id),
+              ),
+      );
+    }
+
     final totalBalance = cashAccounts.fold(
       0.0,
       (sum, acc) => sum + widget.balanceFor(acc),

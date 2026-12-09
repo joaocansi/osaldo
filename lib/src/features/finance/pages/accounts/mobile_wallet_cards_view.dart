@@ -86,18 +86,26 @@ class MobileWalletCardsView extends StatelessWidget {
           )
         else ...[
           SizedBox(
-            height: 204 + (ordered.length - 1) * 46.0,
+            height: 226 + (ordered.length - 1) * 48.0,
             child: Stack(
               children: [
                 for (var i = 0; i < ordered.length; i++)
                   Positioned(
-                    top: i * 46.0,
+                    top: i * 48.0,
                     left: 0,
                     right: 0,
                     child: WalletStackedCard(
                       account: ordered[i],
                       invoice: invoiceSummaryFor(ordered[i], activeMonth),
                       available: availableFor(ordered[i]),
+                      chargesCount: transactions
+                          .where(
+                            (t) =>
+                                sameMonth(t.dueDate, activeMonth) &&
+                                t.accountId == ordered[i].id &&
+                                t.isExpense,
+                          )
+                          .length,
                       isFront: i == ordered.length - 1,
                       onTap: () {
                         if (i == ordered.length - 1) {
@@ -358,6 +366,7 @@ class WalletStackedCard extends StatelessWidget {
     required this.available,
     required this.isFront,
     required this.onTap,
+    this.chargesCount = 0,
   });
 
   final FinanceAccount account;
@@ -365,6 +374,16 @@ class WalletStackedCard extends StatelessWidget {
   final double available;
   final bool isFront;
   final VoidCallback onTap;
+  final int chargesCount;
+
+  String _invoiceStatusLabel(CardInvoiceStatus status) => switch (status) {
+    CardInvoiceStatus.paid => 'Paga',
+    CardInvoiceStatus.partiallyPaid => 'Parcial',
+    CardInvoiceStatus.closed => 'Fechada',
+    CardInvoiceStatus.overdue => 'Vencida',
+    CardInvoiceStatus.open => 'Aberta',
+    CardInvoiceStatus.untracked => 'Aberta',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -372,17 +391,32 @@ class WalletStackedCard extends StatelessWidget {
       name: account.name,
       cardStyle: account.cardStyle,
     );
+    final brand = account.cardBrandDisplay;
     final digits = account.lastFourDigits != null
         ? '•••• ${account.lastFourDigits}'
         : '';
+    final brandAndDigits = [
+      if (brand.isNotEmpty) brand,
+      if (digits.isNotEmpty) digits,
+    ].join(' ');
+    final usedRatio = account.limit > 0
+        ? ((account.limit - available) / account.limit).clamp(0.0, 1.0)
+        : 0.0;
+    final usedPercent = (usedRatio * 100).round();
+    final subtleCircle = cardTheme.isLightSurface
+        ? Colors.black.withValues(alpha: .06)
+        : Colors.white.withValues(alpha: cardTheme.isBlackTier ? .07 : .09);
+    final badgeBg = cardTheme.isLightSurface
+        ? Colors.black.withValues(alpha: .10)
+        : Colors.white.withValues(alpha: .14);
 
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 220),
         curve: Curves.easeOutCubic,
-        height: 192,
-        padding: const EdgeInsets.all(18),
+        height: 214,
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
@@ -403,108 +437,238 @@ class WalletStackedCard extends StatelessWidget {
             ),
           ],
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: Stack(
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Row(
+            Positioned(
+              right: -26,
+              top: -30,
+              child: Container(
+                width: 120,
+                height: 120,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: subtleCircle,
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    spacing: 8,
                     children: [
-                      Flexible(
-                        child: Text(
-                          account.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: cardTheme.foregroundColor,
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.w800,
-                          ),
+                      Expanded(
+                        child: Row(
+                          spacing: 6,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                account.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: cardTheme.foregroundColor,
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                            if (cardTheme.isBlackTier)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: .12),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: const Text(
+                                  'BLACK',
+                                  style: TextStyle(
+                                    color: Color(0xffE2E8F0),
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 1,
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
-                      if (cardTheme.isBlackTier) ...[
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: .12),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: const Text(
-                            'BLACK',
-                            style: TextStyle(
-                              color: Color(0xffE2E8F0),
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 1,
+                      Flexible(
+                        child: Text(
+                          isFront ? brandAndDigits : money(invoice.remaining),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: SaldoTextStyles.money(
+                            context,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: cardTheme.foregroundColor.withValues(
+                              alpha: .92,
                             ),
                           ),
                         ),
-                      ],
+                      ),
                     ],
                   ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  isFront ? digits : money(invoice.remaining),
-                  style: SaldoTextStyles.money(
-                    context,
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: cardTheme.foregroundColor.withValues(alpha: .9),
-                  ),
-                ),
-              ],
-            ),
-            const Spacer(),
-            Text(
-              'Fatura atual',
-              style: TextStyle(
-                color: cardTheme.secondaryForegroundColor,
-                fontSize: 12,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(
-                  child: Text(
-                    money(invoice.remaining),
-                    style: SaldoTextStyles.money(
-                      context,
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
-                      color: cardTheme.foregroundColor,
-                    ),
-                  ),
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      'Disponível',
-                      style: TextStyle(
-                        color: cardTheme.secondaryForegroundColor,
-                        fontSize: 11,
+                  const SizedBox(height: 12),
+                  Row(
+                    spacing: 8,
+                    children: [
+                      Container(
+                        width: 28,
+                        height: 20,
+                        decoration: BoxDecoration(
+                          color: cardTheme.chipColor,
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(
+                            color: cardTheme.foregroundColor.withValues(
+                              alpha: .30,
+                            ),
+                            width: .8,
+                          ),
+                        ),
                       ),
-                    ),
-                    Text(
-                      money(available),
-                      style: SaldoTextStyles.money(
-                        context,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: cardTheme.foregroundColor,
+                      Icon(
+                        Icons.wifi_rounded,
+                        size: 14,
+                        color: cardTheme.foregroundColor.withValues(alpha: .72),
                       ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: badgeBg,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          _invoiceStatusLabel(invoice.status),
+                          style: TextStyle(
+                            color: cardTheme.foregroundColor,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          'Fecha ${account.closingDay} · Vence ${account.dueDay}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.right,
+                          style: TextStyle(
+                            color: cardTheme.secondaryForegroundColor,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            fontFeatures: SaldoTextStyles.tabularFeatures,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const Spacer(),
+                  if (account.limit > 0) ...[
+                    Row(
+                      spacing: 8,
+                      children: [
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(99),
+                            child: LinearProgressIndicator(
+                              value: usedRatio,
+                              minHeight: 4,
+                              backgroundColor: cardTheme.foregroundColor
+                                  .withValues(alpha: .16),
+                              color: usedRatio > .85
+                                  ? const Color(0xffFCA5A5)
+                                  : (cardTheme.accentColor ??
+                                        cardTheme.foregroundColor),
+                            ),
+                          ),
+                        ),
+                        Text(
+                          chargesCount > 0
+                              ? '$usedPercent% · $chargesCount ${chargesCount == 1 ? 'compra' : 'compras'}'
+                              : '$usedPercent% usado',
+                          style: TextStyle(
+                            color: cardTheme.secondaryForegroundColor,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                            fontFeatures: SaldoTextStyles.tabularFeatures,
+                          ),
+                        ),
+                      ],
                     ),
+                    const SizedBox(height: 10),
                   ],
-                ),
-              ],
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    spacing: 10,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 1,
+                          children: [
+                            Text(
+                              invoice.paidCents > 0
+                                  ? 'Restante da fatura'
+                                  : 'Fatura atual',
+                              style: TextStyle(
+                                color: cardTheme.secondaryForegroundColor,
+                                fontSize: 11.5,
+                              ),
+                            ),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                money(invoice.remaining),
+                                style: SaldoTextStyles.money(
+                                  context,
+                                  fontSize: 23,
+                                  fontWeight: FontWeight.w800,
+                                  color: cardTheme.foregroundColor,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        spacing: 1,
+                        children: [
+                          Text(
+                            account.limit > 0
+                                ? 'Livre de ${compactMoney(account.limit)}'
+                                : 'Disponível',
+                            style: TextStyle(
+                              color: cardTheme.secondaryForegroundColor,
+                              fontSize: 10.5,
+                            ),
+                          ),
+                          Text(
+                            money(available),
+                            style: SaldoTextStyles.money(
+                              context,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: cardTheme.foregroundColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ],
         ),
