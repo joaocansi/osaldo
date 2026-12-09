@@ -91,6 +91,47 @@ void main() {
     },
   );
 
+  testWidgets(
+    'ActionChip and ChoiceChip labels resolve readable colors in light and dark themes',
+    (tester) async {
+      for (final brightness in [Brightness.light, Brightness.dark]) {
+        final theme = AppTheme.build(brightness);
+        await tester.pumpWidget(
+          MaterialApp(
+            key: ValueKey(brightness),
+            theme: theme,
+            home: Scaffold(
+              body: Column(
+                children: [
+                  ActionChip(label: const Text('Sugestão'), onPressed: () {}),
+                  ChoiceChip(
+                    label: const Text('Selecionado'),
+                    selected: true,
+                    onSelected: (_) {},
+                  ),
+                  ChoiceChip(
+                    label: const Text('Normal'),
+                    selected: false,
+                    onSelected: (_) {},
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+
+        Color resolvedColor(String label) {
+          final textElement = tester.element(find.text(label));
+          return DefaultTextStyle.of(textElement).style.color!;
+        }
+
+        expect(resolvedColor('Sugestão'), theme.colorScheme.onSurface);
+        expect(resolvedColor('Normal'), theme.colorScheme.onSurface);
+        expect(resolvedColor('Selecionado'), theme.colorScheme.onPrimary);
+      }
+    },
+  );
+
   testWidgets('SaldoTextStyles.monoMeta does not force monospace font family', (
     tester,
   ) async {

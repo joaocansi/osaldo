@@ -207,14 +207,16 @@ abstract final class AppTheme {
         }),
         selectedColor: light ? SaldoBrandColors.ink : SaldoBrandColors.sageDark,
         checkmarkColor: scheme.onPrimary,
-        labelStyle: WidgetStateTextStyle.resolveWith((states) {
-          final selected = states.contains(WidgetState.selected);
-          return TextStyle(
-            fontSize: 13,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-            color: selected ? scheme.onPrimary : scheme.onSurface,
-          );
-        }),
+        labelStyle: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: WidgetStateColor.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) {
+              return scheme.onPrimary;
+            }
+            return scheme.onSurface;
+          }),
+        ),
         secondaryLabelStyle: TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w700,
