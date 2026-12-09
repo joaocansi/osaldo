@@ -18,6 +18,7 @@ export 'src/finance/application/finance_intent_guards.dart';
 export 'src/finance/application/financial_planning_service.dart';
 export 'src/finance/application/recurrence_service.dart';
 export 'src/finance/application/transaction_builder.dart';
+export 'src/finance/application/transactions_summary.dart';
 export 'src/finance/data/drift_finance_repository.dart';
 export 'src/finance/domain/constants/finance_categories.dart';
 export 'src/finance/domain/entities/card_invoice.dart';

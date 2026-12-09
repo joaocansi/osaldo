@@ -131,10 +131,12 @@ class SaldoDividedList extends StatelessWidget {
     super.key,
     required this.children,
     this.dividerHeight = 12,
+    this.dividerIndent = 0,
   });
 
   final List<Widget> children;
   final double dividerHeight;
+  final double dividerIndent;
 
   @override
   Widget build(BuildContext context) {
@@ -143,10 +145,62 @@ class SaldoDividedList extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (var i = 0; i < children.length; i++) ...[
-          if (i > 0) Divider(height: dividerHeight, color: border),
+          if (i > 0)
+            Divider(
+              height: dividerHeight,
+              indent: dividerIndent,
+              color: border,
+            ),
           children[i],
         ],
       ],
+    );
+  }
+}
+
+/// Selectable rounded matte filter chip (use inside `Row(spacing: 8)`).
+class SaldoFilterPill extends StatelessWidget {
+  const SaldoFilterPill({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final activeBg = colors.primary;
+    final activeFg = colors.onPrimary;
+
+    return Material(
+      color: selected ? activeBg : colors.surface,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: selected ? activeBg : saldoHairlineBorder(context),
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              color: selected ? activeFg : colors.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
