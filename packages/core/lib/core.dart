@@ -12,6 +12,7 @@ export 'src/utils/finance_formatters.dart';
 // Finance
 export 'src/finance/application/account_draft.dart';
 export 'src/finance/application/account_reference_resolver.dart';
+export 'src/finance/application/dashboard_summary.dart';
 export 'src/finance/application/finance_controller.dart';
 export 'src/finance/application/finance_intent_guards.dart';
 export 'src/finance/application/financial_planning_service.dart';

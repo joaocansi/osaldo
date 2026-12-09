@@ -24,6 +24,25 @@ String compactMoney(double value) {
 
 String shortDate(DateTime value) =>
     '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';
+
+String shortDayMonth(DateTime value) {
+  const shortMonths = [
+    'Jan',
+    'Fev',
+    'Mar',
+    'Abr',
+    'Mai',
+    'Jun',
+    'Jul',
+    'Ago',
+    'Set',
+    'Out',
+    'Nov',
+    'Dez',
+  ];
+  return '${value.day.toString().padLeft(2, '0')} ${shortMonths[value.month - 1]}';
+}
+
 String monthLabel(DateTime value) {
   final name = const [
     'Janeiro',

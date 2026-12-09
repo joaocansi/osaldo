@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:core/core.dart';
+import 'package:flutter/material.dart';
 
 import '../../../ui/app_theme.dart';
 import '../../../ui/widgets/design_system.dart';
+import '../../../ui/widgets/primitives.dart';
 import '../../../ui/widgets/saldo_mark.dart';
 import '../widgets/card_visual_themes.dart';
 import '../widgets/finance_widgets.dart';
@@ -56,48 +57,15 @@ class DashboardPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final financeColors = FinanceColors.of(context);
-    final monthItems = transactions
-        .where((item) => sameMonth(item.dueDate, month))
-        .toList();
-    final income = monthItems
-        .where((item) => item.isIncome)
-        .fold(0.0, (sum, item) => sum + item.amount);
-    final expense = monthItems
-        .where((item) => item.isExpense)
-        .fold(0.0, (sum, item) => sum + item.amount);
-    final cashBalance = accounts
-        .where((item) => !item.isCard)
-        .fold(0.0, (sum, item) => sum + balanceFor(item));
-    final openInvoices = accounts
-        .where((item) => item.isCard)
-        .fold(
-          0.0,
-          (sum, card) => sum + invoiceSummaryFor(card, month).remaining,
-        );
-    final pendingCashExpenses = monthItems
-        .where(
-          (item) =>
-              item.isExpense &&
-              item.status != 'paid' &&
-              accounts
-                  .where((a) => a.id == item.accountId && !a.isCard)
-                  .isNotEmpty,
-        )
-        .fold(0.0, (sum, item) => sum + item.amount);
-    final freeToSpend = cashBalance - pendingCashExpenses - openInvoices;
-    final upcomingPending =
-        monthItems
-            .where((item) => item.isExpense && item.status != 'paid')
-            .toList()
-          ..sort((a, b) => a.dueDate.compareTo(b.dueDate));
-
-    final firstName = displayName.split(RegExp(r'\s+')).first;
-    final netMonth = income - expense;
-    final badgeText = _balanceBadgeText(cashBalance, netMonth, income, expense);
-    final badgeColor = netMonth >= 0
-        ? financeColors.income
-        : financeColors.expense;
+    final summary = DashboardSummary.compute(
+      displayName: displayName,
+      month: month,
+      transactions: transactions,
+      accounts: accounts,
+      balanceFor: balanceFor,
+      invoiceSummaryFor: invoiceSummaryFor,
+      availableFor: availableFor,
+    );
 
     final listContent = ListView(
       padding: EdgeInsets.zero,
@@ -108,11 +76,14 @@ class DashboardPage extends StatelessWidget {
             builder: (context, box) {
               final wide = box.maxWidth >= 820;
               final medium = box.maxWidth >= 640;
+              final gap = medium ? 14.0 : 12.0;
+
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: gap,
                 children: [
                   _DashboardHeader(
-                    firstName: firstName,
+                    firstName: summary.firstName,
                     month: month,
                     onMonth: onMonth,
                     onNewTransaction: onNewTransaction,
@@ -121,165 +92,31 @@ class DashboardPage extends StatelessWidget {
                     voiceEnabled: voiceEnabled,
                     wide: medium,
                   ),
-                  SizedBox(height: medium ? 16 : 12),
                   if (medium)
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          flex: 5,
-                          child: SummaryCard(
-                            label: 'Livre para gastar',
-                            value: money(freeToSpend),
-                            icon: Icons.account_balance_wallet_rounded,
-                            color: financeColors.income,
-                            footer:
-                                'Contas ${compactMoney(cashBalance)} − Pendentes ${compactMoney(pendingCashExpenses)} − Faturas ${compactMoney(openInvoices)}',
-                            highlighted: true,
-                            badgeText: badgeText,
-                            badgeColor: badgeColor,
-                            showFooter: true,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          flex: 3,
-                          child: SummaryCard(
-                            label: 'Entradas',
-                            value: money(income),
-                            icon: Icons.south_west_rounded,
-                            color: financeColors.income,
-                            valueColor: financeColors.income,
-                            footer: 'no mês',
-                            showFooter: true,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          flex: 3,
-                          child: SummaryCard(
-                            label: 'Saídas',
-                            value: money(expense),
-                            icon: Icons.north_east_rounded,
-                            color: financeColors.expense,
-                            valueColor: financeColors.expense,
-                            footer: 'no mês',
-                            showFooter: true,
-                          ),
-                        ),
-                      ],
-                    )
+                    _DesktopSummaryRow(summary: summary)
                   else
-                    _MobileHeroBalanceCard(
-                      freeToSpend: freeToSpend,
-                      cashBalance: cashBalance,
-                      income: income,
-                      expense: expense,
-                      pendingTotal: pendingCashExpenses + openInvoices,
-                    ),
-                  SizedBox(height: medium ? 14 : 12),
-                  if (upcomingPending.isNotEmpty) ...[
+                    _MobileHeroBalanceCard(summary: summary),
+                  if (summary.upcomingPending.isNotEmpty)
                     _UpcomingBillsCard(
-                      items: upcomingPending.take(4).toList(),
-                      accounts: accounts,
+                      summary: summary,
                       onMarkPaid: onMarkPaid,
                       onOpenAll: onOpenFixed ?? onTransactions,
                     ),
-                    SizedBox(height: medium ? 14 : 12),
-                  ],
-                  if (wide) ...[
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          flex: 5,
-                          child: CashFlowProjectionCard(
-                            projections: cashFlowProjections,
-                            title: 'Evolução do caixa',
-                            chartHeight: 270,
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          flex: 5,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              _AccountsBentoCard(
-                                accounts: accounts,
-                                month: month,
-                                balanceFor: balanceFor,
-                                invoiceSummaryFor: invoiceSummaryFor,
-                                availableFor: availableFor,
-                                onAccount: onAccount,
-                              ),
-                              const SizedBox(height: 14),
-                              _CompactRecentTransactionsCard(
-                                items: monthItems,
-                                onTransactions: onTransactions,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    CategorySummary(transactions: monthItems),
-                  ] else ...[
-                    CashFlowProjectionCard(
-                      projections: cashFlowProjections,
-                      title: 'Fluxo de caixa',
-                      chartHeight: 148,
-                      compact: true,
-                    ),
-                    const SizedBox(height: 12),
-                    if (accounts.isNotEmpty)
-                      SizedBox(
-                        height: 92,
-                        child: ListView(
-                          scrollDirection: Axis.horizontal,
-                          children: accounts.map((account) {
-                            final invoice = account.isCard
-                                ? invoiceSummaryFor(account, month)
-                                : null;
-                            final value =
-                                invoice?.remaining ?? balanceFor(account);
-                            final available = account.isCard
-                                ? availableFor(account)
-                                : value;
-                            return Padding(
-                              padding: const EdgeInsets.only(right: 10),
-                              child: AccountMiniCard(
-                                account: account,
-                                value: value,
-                                available: available,
-                                onTap: () => onAccount(account),
-                              ),
-                            );
-                          }).toList(),
-                        ),
-                      )
-                    else
-                      SaldoMatteCard(
-                        padding: const EdgeInsets.all(14),
-                        child: Text(
-                          'Nenhuma conta ou cartão de crédito registrado.',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    const SizedBox(height: 12),
-                    _CompactRecentTransactionsCard(
-                      items: monthItems,
+                  if (wide)
+                    _WideBentoSection(
+                      summary: summary,
+                      cashFlowProjections: cashFlowProjections,
+                      onAccount: onAccount,
+                      onTransactions: onTransactions,
+                    )
+                  else
+                    _CompactBentoSection(
+                      summary: summary,
+                      cashFlowProjections: cashFlowProjections,
+                      onAccount: onAccount,
                       onTransactions: onTransactions,
                     ),
-                    const SizedBox(height: 12),
-                    CategorySummary(transactions: monthItems),
-                  ],
+                  CategorySummary(transactions: summary.monthItems),
                 ],
               );
             },
@@ -305,25 +142,176 @@ class DashboardPage extends StatelessWidget {
     }
     return listContent;
   }
+}
 
-  String? _balanceBadgeText(
-    double balance,
-    double netMonth,
-    double income,
-    double expense,
-  ) {
-    if (income == 0 && expense == 0) return null;
-    if (balance.abs() > 1) {
-      final base = balance - netMonth;
-      if (base.abs() > 1) {
-        final pct = (netMonth / base.abs()) * 100;
-        if (pct.abs() <= 999) {
-          final sign = pct >= 0 ? '+' : '';
-          return '$sign${pct.toStringAsFixed(1).replaceAll('.', ',')}% este mês';
-        }
-      }
-    }
-    final sign = netMonth >= 0 ? '+' : '-';
-    return '$sign${money(netMonth.abs())} este mês';
+class _DesktopSummaryRow extends StatelessWidget {
+  const _DesktopSummaryRow({required this.summary});
+
+  final DashboardSummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final financeColors = FinanceColors.of(context);
+    final badgeColor = summary.isPositiveMonth
+        ? financeColors.income
+        : financeColors.expense;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 12,
+      children: [
+        Expanded(
+          flex: 5,
+          child: SummaryCard(
+            label: 'Livre para gastar',
+            value: money(summary.freeToSpend),
+            icon: Icons.account_balance_wallet_rounded,
+            color: financeColors.income,
+            footer:
+                'Contas ${compactMoney(summary.cashBalance)} − Pendentes ${compactMoney(summary.pendingCashExpenses)} − Faturas ${compactMoney(summary.openInvoices)}',
+            highlighted: true,
+            badgeText: summary.balanceBadgeText,
+            badgeColor: badgeColor,
+            showFooter: true,
+          ),
+        ),
+        Expanded(
+          flex: 3,
+          child: SummaryCard(
+            label: 'Entradas',
+            value: money(summary.income),
+            icon: Icons.south_west_rounded,
+            color: financeColors.income,
+            valueColor: financeColors.income,
+            footer: 'no mês',
+            showFooter: true,
+          ),
+        ),
+        Expanded(
+          flex: 3,
+          child: SummaryCard(
+            label: 'Saídas',
+            value: money(summary.expense),
+            icon: Icons.north_east_rounded,
+            color: financeColors.expense,
+            valueColor: financeColors.expense,
+            footer: 'no mês',
+            showFooter: true,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _WideBentoSection extends StatelessWidget {
+  const _WideBentoSection({
+    required this.summary,
+    required this.cashFlowProjections,
+    required this.onAccount,
+    required this.onTransactions,
+  });
+
+  final DashboardSummary summary;
+  final List<CashFlowProjection> cashFlowProjections;
+  final ValueChanged<FinanceAccount> onAccount;
+  final VoidCallback onTransactions;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 14,
+      children: [
+        Expanded(
+          flex: 5,
+          child: CashFlowProjectionCard(
+            projections: cashFlowProjections,
+            title: 'Evolução do caixa',
+            chartHeight: 270,
+          ),
+        ),
+        Expanded(
+          flex: 5,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 14,
+            children: [
+              _AccountsBentoCard(
+                snapshots: summary.accountSnapshots,
+                onAccount: onAccount,
+              ),
+              _CompactRecentTransactionsCard(
+                items: summary.recentItems,
+                onTransactions: onTransactions,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CompactBentoSection extends StatelessWidget {
+  const _CompactBentoSection({
+    required this.summary,
+    required this.cashFlowProjections,
+    required this.onAccount,
+    required this.onTransactions,
+  });
+
+  final DashboardSummary summary;
+  final List<CashFlowProjection> cashFlowProjections;
+  final ValueChanged<FinanceAccount> onAccount;
+  final VoidCallback onTransactions;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        CashFlowProjectionCard(
+          projections: cashFlowProjections,
+          title: 'Fluxo de caixa',
+          chartHeight: 148,
+          compact: true,
+        ),
+        if (summary.accountSnapshots.isNotEmpty)
+          SizedBox(
+            height: 92,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: summary.accountSnapshots.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 10),
+              itemBuilder: (_, index) {
+                final snapshot = summary.accountSnapshots[index];
+                return AccountMiniCard(
+                  account: snapshot.account,
+                  value: snapshot.value,
+                  available: snapshot.available,
+                  onTap: () => onAccount(snapshot.account),
+                );
+              },
+            ),
+          )
+        else
+          SaldoMatteCard(
+            padding: const EdgeInsets.all(14),
+            child: Text(
+              'Nenhuma conta ou cartão de crédito registrado.',
+              style: TextStyle(
+                fontSize: 13,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        _CompactRecentTransactionsCard(
+          items: summary.recentItems,
+          onTransactions: onTransactions,
+        ),
+      ],
+    );
   }
 }
