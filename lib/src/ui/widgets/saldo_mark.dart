@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 /// Core colors of the OSaldo identity (Matte Obsidian Dark, Architectural
-/// Stone Light, and restrained Blue/Green semantic accents).
+/// Stone Light, Brushed Titanium 5C mark, and restrained semantic accents).
 abstract final class SaldoBrandColors {
   // Primary neutral ink & restrained accents
   static const forestDeep = Color(0xff111318);
@@ -24,10 +24,12 @@ abstract final class SaldoBrandColors {
   static const accentAmberDark = Color(0xffFBBF24);
   static const accentAmberLight = Color(0xffB45309);
 
-  // Official 4A Emerald brand ramp
-  static const emeraldDeep = Color(0xff059669);
-  static const emeraldCore = Color(0xff10B981);
-  static const emeraldMint = Color(0xff6EE7B7);
+  // Official 5C Brushed Titanium & Platinum brand ramp
+  static const platinumTop = Color(0xffFFFFFF);
+  static const platinumSoft = Color(0xffD4DBE6);
+  static const titaniumLight = Color(0xff94A3B8);
+  static const titaniumCore = Color(0xff64748B);
+  static const titaniumDeep = Color(0xff334155);
 
   // Architectural stone / zinc light neutrals
   static const beige50 = Color(0xffF1F2F4);
@@ -52,8 +54,10 @@ abstract final class SaldoBrandColors {
   static const darkMuted = Color(0xff9097A6);
 }
 
-/// Paints the official 4A aerodynamic OSaldo emblem used by [SaldoMark] and
-/// launcher icon assets.
+const double _capsuleTiltRadians = -24 * math.pi / 180;
+
+/// Paints the official 5C Titanium stacked-capsules OSaldo emblem used by
+/// [SaldoMark] and launcher icon assets.
 void paintSaldoMarkAsset(
   Canvas canvas,
   double size, {
@@ -69,20 +73,31 @@ void paintSaldoMarkAsset(
         ..shader = const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xff191E28), Color(0xff0A0C11)],
+          colors: [Color(0xff1B1F28), Color(0xff090B0F)],
         ).createShader(rect),
     );
   }
 
+  canvas.save();
+  // Keep adaptive icon foreground/monochrome safely inside Android's 66% mask.
+  if (!showBackground) {
+    final half = size / 2;
+    canvas.translate(half, half);
+    canvas.scale(0.76);
+    canvas.translate(-half, -half);
+  }
+
   if (monochrome) {
-    _paintUpperBlade(canvas, size, monochrome: true, darkMode: true);
-    _paintLowerBlade(canvas, size, monochrome: true);
+    _paintLowerCapsule(canvas, size, monochrome: true, darkMode: true);
+    _paintUpperCapsule(canvas, size, monochrome: true, darkMode: true);
+    canvas.restore();
     return;
   }
 
-  _paintUpperBlade(canvas, size, monochrome: false, darkMode: true);
-  _paintLowerBlade(canvas, size, monochrome: false);
-  _paintUpperFacet(canvas, size);
+  _paintLowerCapsule(canvas, size, monochrome: false, darkMode: true);
+  _paintUpperCapsule(canvas, size, monochrome: false, darkMode: true);
+  _paintUpperSheen(canvas, size);
+  canvas.restore();
 }
 
 class SaldoMark extends StatelessWidget {
@@ -103,7 +118,7 @@ class SaldoMark extends StatelessWidget {
   Widget build(BuildContext context) {
     final value = progress.clamp(0.0, 1.0);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final useLightUpperBlade = showBackground || dark;
+    final useLightUpper = showBackground || dark;
 
     return Semantics(
       image: true,
@@ -114,14 +129,14 @@ class SaldoMark extends StatelessWidget {
               ? const LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [Color(0xff191E28), Color(0xff0A0C11)],
+                  colors: [Color(0xff1B1F28), Color(0xff090B0F)],
                 )
               : null,
           borderRadius: BorderRadius.circular(size * .233),
           border: showBackground
               ? Border.all(
                   color: dark
-                      ? Colors.white.withValues(alpha: .13)
+                      ? Colors.white.withValues(alpha: .12)
                       : Colors.black.withValues(alpha: .08),
                   width: 1,
                 )
@@ -133,28 +148,28 @@ class SaldoMark extends StatelessWidget {
             clipBehavior: showEntrancePath ? Clip.none : Clip.hardEdge,
             children: [
               _AnimatedMarkPart(
-                key: const ValueKey('saldo-crescent'),
-                size: size,
-                entrance: _interval(value, 0, .30),
-                startOffset: Offset(-size * .85, size * .18),
-                startRotation: -math.pi * .45,
-                painter: _UpperBladePainter(darkMode: useLightUpperBlade),
-              ),
-              _AnimatedMarkPart(
                 key: const ValueKey('saldo-coin'),
                 size: size,
                 entrance: _interval(value, .25, .58),
                 startOffset: Offset(size * .85, -size * .18),
-                startRotation: math.pi * .45,
-                painter: const _LowerBladePainter(),
+                startRotation: math.pi * .28,
+                painter: _LowerCapsulePainter(darkMode: useLightUpper),
+              ),
+              _AnimatedMarkPart(
+                key: const ValueKey('saldo-crescent'),
+                size: size,
+                entrance: _interval(value, 0, .30),
+                startOffset: Offset(-size * .85, size * .18),
+                startRotation: -math.pi * .28,
+                painter: _UpperCapsulePainter(darkMode: useLightUpper),
               ),
               _AnimatedMarkPart(
                 key: const ValueKey('saldo-prompt'),
                 size: size,
                 entrance: _interval(value, .56, .78),
-                startOffset: Offset(0, -size * .25),
+                startOffset: Offset(0, -size * .20),
                 startRotation: 0,
-                painter: _UpperFacetPainter(visible: useLightUpperBlade),
+                painter: _UpperSheenPainter(visible: useLightUpper),
               ),
             ],
           ),
@@ -226,13 +241,13 @@ class _AnimatedMarkPart extends StatelessWidget {
   );
 }
 
-class _UpperBladePainter extends CustomPainter {
-  const _UpperBladePainter({required this.darkMode});
+class _UpperCapsulePainter extends CustomPainter {
+  const _UpperCapsulePainter({required this.darkMode});
 
   final bool darkMode;
 
   @override
-  void paint(Canvas canvas, Size size) => _paintUpperBlade(
+  void paint(Canvas canvas, Size size) => _paintUpperCapsule(
     canvas,
     size.width,
     monochrome: false,
@@ -240,55 +255,60 @@ class _UpperBladePainter extends CustomPainter {
   );
 
   @override
-  bool shouldRepaint(covariant _UpperBladePainter oldDelegate) =>
+  bool shouldRepaint(covariant _UpperCapsulePainter oldDelegate) =>
       oldDelegate.darkMode != darkMode;
 }
 
-class _LowerBladePainter extends CustomPainter {
-  const _LowerBladePainter();
+class _LowerCapsulePainter extends CustomPainter {
+  const _LowerCapsulePainter({required this.darkMode});
+
+  final bool darkMode;
 
   @override
-  void paint(Canvas canvas, Size size) =>
-      _paintLowerBlade(canvas, size.width, monochrome: false);
+  void paint(Canvas canvas, Size size) => _paintLowerCapsule(
+    canvas,
+    size.width,
+    monochrome: false,
+    darkMode: darkMode,
+  );
 
   @override
-  bool shouldRepaint(covariant _LowerBladePainter oldDelegate) => false;
+  bool shouldRepaint(covariant _LowerCapsulePainter oldDelegate) =>
+      oldDelegate.darkMode != darkMode;
 }
 
-class _UpperFacetPainter extends CustomPainter {
-  const _UpperFacetPainter({required this.visible});
+class _UpperSheenPainter extends CustomPainter {
+  const _UpperSheenPainter({required this.visible});
 
   final bool visible;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (!visible) return;
-    _paintUpperFacet(canvas, size.width);
+    _paintUpperSheen(canvas, size.width);
   }
 
   @override
-  bool shouldRepaint(covariant _UpperFacetPainter oldDelegate) =>
+  bool shouldRepaint(covariant _UpperSheenPainter oldDelegate) =>
       oldDelegate.visible != visible;
 }
 
-/// Official 4A upper pearl-white aerodynamic blade (120×120 coordinate space).
-void _paintUpperBlade(
+/// Official 5C upper platinum capsule (120×120 coordinate space, tilted -24°).
+void _paintUpperCapsule(
   Canvas canvas,
   double size, {
   required bool monochrome,
   required bool darkMode,
 }) {
   final s = size / 120.0;
-  final path = Path()
-    ..moveTo(24 * s, 64 * s)
-    ..cubicTo(22 * s, 36 * s, 44 * s, 17 * s, 72 * s, 21 * s)
-    ..cubicTo(85 * s, 23 * s, 94 * s, 31 * s, 99 * s, 42 * s)
-    ..cubicTo(87 * s, 35 * s, 74 * s, 34 * s, 62 * s, 40 * s)
-    ..cubicTo(51 * s, 45 * s, 45 * s, 55 * s, 44 * s, 68 * s)
-    ..cubicTo(35 * s, 70 * s, 27 * s, 68 * s, 24 * s, 64 * s)
-    ..close();
+  final rect = Rect.fromLTWH(26 * s, 30 * s, 60 * s, 26 * s);
+  final rrect = RRect.fromRectAndRadius(rect, Radius.circular(13 * s));
 
-  final rect = Rect.fromLTWH(0, 0, size, size);
+  canvas.save();
+  canvas.translate(56 * s, 43 * s);
+  canvas.rotate(_capsuleTiltRadians);
+  canvas.translate(-56 * s, -43 * s);
+
   final paint = Paint()..style = PaintingStyle.fill;
   if (monochrome) {
     paint.color = Colors.white;
@@ -297,57 +317,71 @@ void _paintUpperBlade(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
       colors: darkMode
-          ? const [Color(0xffFFFFFF), Color(0xffC8D2E0)]
+          ? const [SaldoBrandColors.platinumTop, SaldoBrandColors.platinumSoft]
           : const [Color(0xff111318), Color(0xff2B313F)],
     ).createShader(rect);
   }
-  canvas.drawPath(path, paint);
+  canvas.drawRRect(rrect, paint);
+  canvas.restore();
 }
 
-/// Official 4A lower emerald aerodynamic blade (120×120 coordinate space).
-void _paintLowerBlade(Canvas canvas, double size, {required bool monochrome}) {
+/// Official 5C lower brushed-titanium capsule (120×120 space, tilted -24°).
+void _paintLowerCapsule(
+  Canvas canvas,
+  double size, {
+  required bool monochrome,
+  required bool darkMode,
+}) {
   final s = size / 120.0;
-  final path = Path()
-    ..moveTo(96 * s, 56 * s)
-    ..cubicTo(98 * s, 84 * s, 76 * s, 103 * s, 48 * s, 99 * s)
-    ..cubicTo(35 * s, 97 * s, 26 * s, 89 * s, 21 * s, 78 * s)
-    ..cubicTo(33 * s, 85 * s, 46 * s, 86 * s, 58 * s, 80 * s)
-    ..cubicTo(69 * s, 75 * s, 75 * s, 65 * s, 76 * s, 52 * s)
-    ..cubicTo(85 * s, 50 * s, 93 * s, 52 * s, 96 * s, 56 * s)
-    ..close();
+  final rect = Rect.fromLTWH(34 * s, 64 * s, 60 * s, 26 * s);
+  final rrect = RRect.fromRectAndRadius(rect, Radius.circular(13 * s));
 
-  final rect = Rect.fromLTWH(0, 0, size, size);
+  canvas.save();
+  canvas.translate(64 * s, 77 * s);
+  canvas.rotate(_capsuleTiltRadians);
+  canvas.translate(-64 * s, -77 * s);
+
   final paint = Paint()..style = PaintingStyle.fill;
   if (monochrome) {
     paint.color = Colors.white;
   } else {
-    paint.shader = const LinearGradient(
-      begin: Alignment.bottomLeft,
-      end: Alignment.topRight,
-      stops: [0.0, 0.55, 1.0],
-      colors: [
-        SaldoBrandColors.emeraldDeep,
-        SaldoBrandColors.emeraldCore,
-        SaldoBrandColors.emeraldMint,
-      ],
+    paint.shader = LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      stops: const [0.0, 0.55, 1.0],
+      colors: darkMode
+          ? const [
+              SaldoBrandColors.titaniumLight,
+              SaldoBrandColors.titaniumCore,
+              SaldoBrandColors.titaniumDeep,
+            ]
+          : const [
+              SaldoBrandColors.titaniumCore,
+              Color(0xff475569),
+              SaldoBrandColors.titaniumDeep,
+            ],
     ).createShader(rect);
   }
-  canvas.drawPath(path, paint);
+  canvas.drawRRect(rrect, paint);
+  canvas.restore();
 }
 
-/// Subtle inner metallic facet highlight on the 4A upper blade.
-void _paintUpperFacet(Canvas canvas, double size) {
+/// Subtle machined-metal specular edge highlight on the 5C upper capsule.
+void _paintUpperSheen(Canvas canvas, double size) {
   final s = size / 120.0;
-  final path = Path()
-    ..moveTo(33 * s, 58 * s)
-    ..cubicTo(35 * s, 40 * s, 50 * s, 28 * s, 69 * s, 29 * s)
-    ..cubicTo(56 * s, 34 * s, 46 * s, 44 * s, 43 * s, 58 * s)
-    ..close();
+  final rect = Rect.fromLTWH(32 * s, 32.5 * s, 48 * s, 5 * s);
+  final rrect = RRect.fromRectAndRadius(rect, Radius.circular(2.5 * s));
 
-  canvas.drawPath(
-    path,
+  canvas.save();
+  canvas.translate(56 * s, 43 * s);
+  canvas.rotate(_capsuleTiltRadians);
+  canvas.translate(-56 * s, -43 * s);
+
+  canvas.drawRRect(
+    rrect,
     Paint()
       ..style = PaintingStyle.fill
-      ..color = Colors.white.withValues(alpha: .42),
+      ..color = Colors.white.withValues(alpha: .35),
   );
+  canvas.restore();
 }

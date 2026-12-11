@@ -1,20 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
   <defs>
-    <linearGradient id="bg" x1="15%" y1="10%" x2="85%" y2="90%">
-      <stop offset="0%" stop-color="#191E28" />
-      <stop offset="100%" stop-color="#0A0C11" />
+    <linearGradient id="bg" x1="10" y1="6" x2="110" y2="114" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1B1F28" />
+      <stop offset="100%" stop-color="#090B0F" />
     </linearGradient>
-    <linearGradient id="topBlade" x1="0%" y1="0%" x2="100%" y2="100%">
+    <linearGradient id="upper" x1="22" y1="24" x2="90" y2="62" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#FFFFFF" />
-      <stop offset="100%" stop-color="#C8D2E0" />
+      <stop offset="100%" stop-color="#D4DBE6" />
     </linearGradient>
-    <linearGradient id="botBlade" x1="0%" y1="100%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#059669" />
-      <stop offset="55%" stop-color="#10B981" />
-      <stop offset="100%" stop-color="#6EE7B7" />
+    <linearGradient id="lower" x1="32" y1="60" x2="96" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#94A3B8" />
+      <stop offset="55%" stop-color="#64748B" />
+      <stop offset="100%" stop-color="#334155" />
     </linearGradient>
   </defs>
-  <rect x="2" y="2" width="96" height="96" rx="22" fill="url(#bg)" stroke="#2A3142" stroke-width="2" />
-  <path d="M 80 34 C 73 18 52 14 35 22 C 20 30 17 48 24 62 C 26 48 35 37 50 35 C 62 34 72 37 80 34 Z" fill="url(#topBlade)" />
-  <path d="M 20 66 C 27 82 48 86 65 78 C 80 70 83 52 76 38 C 74 52 65 63 50 65 C 38 66 28 63 20 66 Z" fill="url(#botBlade)" />
+  <rect x="2" y="2" width="116" height="116" rx="28" fill="url(#bg)" stroke="#29303D" stroke-width="2" />
+  <rect x="34" y="64" width="60" height="26" rx="13" transform="rotate(-24 64 77)" fill="url(#lower)" />
+  <rect x="26" y="30" width="60" height="26" rx="13" transform="rotate(-24 56 43)" fill="url(#upper)" />
 </svg>
