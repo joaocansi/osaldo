@@ -6,12 +6,26 @@ class _AssistantComposer extends StatefulWidget {
     required this.enabled,
     required this.sending,
     required this.onSend,
+    required this.voiceEnabled,
+    required this.recording,
+    required this.recordSeconds,
+    required this.voiceLevel,
+    required this.onStartVoice,
+    required this.onStopVoice,
+    required this.onCancelVoice,
   });
 
   final TextEditingController controller;
   final bool enabled;
   final bool sending;
   final VoidCallback onSend;
+  final bool voiceEnabled;
+  final bool recording;
+  final int recordSeconds;
+  final double voiceLevel;
+  final VoidCallback onStartVoice;
+  final VoidCallback onStopVoice;
+  final VoidCallback onCancelVoice;
 
   @override
   State<_AssistantComposer> createState() => _AssistantComposerState();
@@ -42,9 +56,81 @@ class _AssistantComposerState extends State<_AssistantComposer> {
     if (_focused != next) setState(() => _focused = next);
   }
 
+  String _formatTimer(int seconds) {
+    final m = (seconds ~/ 60).toString().padLeft(2, '0');
+    final s = (seconds % 60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    if (widget.recording) {
+      return SaldoInputSurface(
+        focused: true,
+        hovered: false,
+        enabled: true,
+        radius: 24,
+        minHeight: 46,
+        padding: const EdgeInsets.fromLTRB(6, 4, 5, 4),
+        child: Row(
+          spacing: 8,
+          children: [
+            IconButton(
+              key: const ValueKey('assistant-voice-cancel-btn'),
+              onPressed: widget.onCancelVoice,
+              tooltip: 'Cancelar áudio',
+              style: IconButton.styleFrom(
+                minimumSize: const Size(36, 36),
+                maximumSize: const Size(36, 36),
+                padding: EdgeInsets.zero,
+              ),
+              icon: Icon(
+                Icons.close_rounded,
+                size: 18,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+            Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: colors.error,
+                shape: BoxShape.circle,
+              ),
+            ),
+            Text(
+              _formatTimer(widget.recordSeconds),
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+                color: colors.error,
+                fontFeatures: SaldoTextStyles.tabularFeatures,
+              ),
+            ),
+            Expanded(
+              child: _AssistantVoiceMeter(
+                level: widget.voiceLevel,
+                color: colors.error,
+              ),
+            ),
+            IconButton.filled(
+              key: const ValueKey('assistant-voice-send-btn'),
+              onPressed: widget.onStopVoice,
+              tooltip: 'Enviar áudio',
+              style: IconButton.styleFrom(
+                minimumSize: const Size(36, 36),
+                maximumSize: const Size(36, 36),
+                padding: EdgeInsets.zero,
+                shape: const CircleBorder(),
+              ),
+              icon: const Icon(Icons.arrow_upward_rounded, size: 18),
+            ),
+          ],
+        ),
+      );
+    }
+
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
@@ -110,7 +196,27 @@ class _AssistantComposerState extends State<_AssistantComposer> {
                 ),
               ),
             ),
-            const SizedBox(width: 6),
+            if (widget.voiceEnabled) ...[
+              const SizedBox(width: 4),
+              IconButton(
+                key: const ValueKey('assistant-mic-btn'),
+                onPressed: widget.sending || !widget.enabled
+                    ? null
+                    : widget.onStartVoice,
+                tooltip: 'Falar com a IA',
+                style: IconButton.styleFrom(
+                  minimumSize: const Size(36, 36),
+                  maximumSize: const Size(36, 36),
+                  padding: EdgeInsets.zero,
+                ),
+                icon: Icon(
+                  Icons.mic_none_rounded,
+                  size: 19,
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ],
+            const SizedBox(width: 4),
             IconButton.filled(
               onPressed: widget.sending || !widget.enabled
                   ? null
@@ -131,6 +237,36 @@ class _AssistantComposerState extends State<_AssistantComposer> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _AssistantVoiceMeter extends StatelessWidget {
+  const _AssistantVoiceMeter({required this.level, required this.color});
+
+  final double level;
+  final Color color;
+
+  static const _weights = [0.42, 0.72, 1.0, 0.85, 0.95, 0.68, 0.45];
+
+  @override
+  Widget build(BuildContext context) {
+    final boosted = (0.22 + level * 0.78).clamp(0.22, 1.0);
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      spacing: 4,
+      children: [
+        for (final weight in _weights)
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 90),
+            width: 3,
+            height: 6 + (16 * weight * boosted),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.55 + (0.45 * weight)),
+              borderRadius: BorderRadius.circular(999),
+            ),
+          ),
+      ],
     );
   }
 }

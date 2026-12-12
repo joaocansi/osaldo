@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:core/core.dart';
 
+import '../../../platform/platform_voice_recorder.dart';
 import '../../../ui/app_theme.dart';
 import '../../../ui/widgets/design_system.dart';
 import '../../../ui/widgets/saldo_inputs.dart';
@@ -103,7 +104,7 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
   void initState() {
     super.initState();
     _ownsRecorder = widget.recorder == null;
-    _recorder = widget.recorder ?? LocalVoiceRecorder();
+    _recorder = widget.recorder ?? PlatformVoiceRecorder();
     _pulseController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1100),
@@ -162,6 +163,7 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
       _tapHint = null;
       _voiceLevel = 0;
     });
+    final startClock = Stopwatch()..start();
     try {
       await _levelSub?.cancel();
       _levelSub = null;
@@ -175,6 +177,11 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
         _pendingCancelAfterStart = false;
         _pendingStopAfterStart = false;
         await _recorder.cancel();
+        if (mounted &&
+            !_slideCancelled &&
+            startClock.elapsedMilliseconds > 400) {
+          _showTapHint('Microfone liberado! Segure novamente para falar.');
+        }
         return;
       }
       if (_pendingStopAfterStart) {
@@ -199,6 +206,12 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
         if (!mounted || !_recording) return;
         setState(() => _recordSeconds++);
       });
+    } on VoicePermissionJustGrantedException catch (error) {
+      _startingVoice = false;
+      _pendingStopAfterStart = false;
+      _pendingCancelAfterStart = false;
+      if (!mounted) return;
+      _showTapHint(error.message);
     } on VoiceRecorderException catch (error) {
       _startingVoice = false;
       _pendingStopAfterStart = false;
