@@ -361,6 +361,7 @@ class _FinanceShellState extends State<FinanceShell>
       onEdit: _updateAccount,
       onDelete: _deleteAccount,
       onOpen: _openAccount,
+      onPayCard: (_, invoice) => _openInvoicePayment(invoice),
       onNewTransaction: (draft) => _openTransaction(null, draft),
       onEditTransaction: _openTransaction,
     ),

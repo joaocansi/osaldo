@@ -92,5 +92,17 @@ void main() {
     expect(cash.monthExpense, 0.0);
     expect(cash.projectedBalance, 300.0);
     expect(cash.movementCount, 1);
+    expect(itau.pendingCount, 1);
+    expect(summary.availableKinds, ['account', 'cash']);
+    expect(summary.filteredByKind('cash').single.account.id, 'acc-2');
+  });
+
+  test('canonicalAccountKind maps all account categories cleanly', () {
+    expect(canonicalAccountKind('Conta digital'), 'digital');
+    expect(canonicalAccountKind('Reserva de emergência'), 'savings');
+    expect(canonicalAccountKind('Investimentos'), 'investment');
+    expect(canonicalAccountKind('VR'), 'benefit');
+    expect(accountKindLabel('savings'), 'Poupança / Reserva');
+    expect(accountKindLabel('digital'), 'Conta digital');
   });
 }

@@ -33,6 +33,17 @@ abstract final class SaldoTextStyles {
     letterSpacing: letterSpacing,
     fontFeatures: tabularFeatures,
   );
+
+  static TextStyle kicker(
+    BuildContext context, {
+    double fontSize = 10.5,
+    Color? color,
+  }) => TextStyle(
+    fontSize: fontSize,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0.65,
+    color: color ?? Theme.of(context).colorScheme.onSurfaceVariant,
+  );
 }
 
 /// Convenience semantic accents from the matte neutral system.

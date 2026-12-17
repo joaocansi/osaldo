@@ -175,7 +175,7 @@ void main() {
     expect(find.text('Nova conta'), findsOneWidget);
     expect(find.byIcon(Icons.account_balance_rounded), findsOneWidget);
 
-    await tester.tap(find.text('Conta'));
+    await tester.tap(find.text('Conta corrente'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cartão de crédito'));
     await tester.pumpAndSettle();

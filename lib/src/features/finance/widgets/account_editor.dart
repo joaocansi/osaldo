@@ -117,12 +117,19 @@ class _AccountEditorState extends State<AccountEditor> {
   IconData get _kindIcon => switch (_kind) {
     'card' => Icons.credit_card_rounded,
     'cash' => Icons.account_balance_wallet_rounded,
+    'digital' => Icons.smartphone_rounded,
+    'savings' => Icons.savings_rounded,
+    'investment' => Icons.trending_up_rounded,
+    'benefit' => Icons.card_giftcard_rounded,
     _ => Icons.account_balance_rounded,
   };
 
   String get _kindLabel => switch (_kind) {
     'card' => 'cartão',
     'cash' => 'carteira',
+    'savings' => 'reserva',
+    'investment' => 'investimento',
+    'benefit' => 'benefício',
     _ => 'conta',
   };
 
@@ -132,6 +139,9 @@ class _AccountEditorState extends State<AccountEditor> {
     return switch (_kind) {
       'card' => 'Novo cartão',
       'cash' => 'Nova carteira',
+      'savings' => 'Nova reserva',
+      'investment' => 'Novo investimento',
+      'benefit' => 'Novo benefício',
       _ => 'Nova conta',
     };
   }
@@ -208,11 +218,14 @@ class _AccountEditorState extends State<AccountEditor> {
                 const SizedBox(height: 14),
                 AppSelectField<String>(
                   value: _kind,
-                  label: 'Tipo',
-                  options: const [
-                    AppSelectOption(value: 'account', label: 'Conta'),
-                    AppSelectOption(value: 'cash', label: 'Carteira/dinheiro'),
-                    AppSelectOption(value: 'card', label: 'Cartão de crédito'),
+                  label: 'Categoria',
+                  options: [
+                    for (final entry in cashAccountKindOptions.entries)
+                      AppSelectOption(value: entry.key, label: entry.value),
+                    const AppSelectOption(
+                      value: 'card',
+                      label: 'Cartão de crédito',
+                    ),
                   ],
                   onChanged: (kind) => setState(() => _kind = kind),
                 ),

@@ -17,12 +17,14 @@ extension _FinanceToolDrafts on FinanceToolRegistry {
       );
     }
     final name = args['name'];
-    final kind = args['kind'];
+    final rawKind = args['kind'];
+    final kind = rawKind is String ? canonicalAccountKind(rawKind) : null;
     if (name is! String ||
         name.trim().isEmpty ||
         name.length > 160 ||
         RegExp(r'[\x00-\x1f\x7f]').hasMatch(name) ||
-        !{'account', 'cash', 'card'}.contains(kind)) {
+        kind == null ||
+        (kind != 'card' && !cashAccountKindOptions.containsKey(kind))) {
       throw const ToolInputException(
         'invalid_account',
         'Informe nome e tipo válidos para a conta.',
@@ -49,7 +51,7 @@ extension _FinanceToolDrafts on FinanceToolRegistry {
     }
     final draft = AccountDraft(
       name: name.trim(),
-      kind: kind as String,
+      kind: kind,
       openingBalanceCents: kind == 'card'
           ? 0
           : _integer(
