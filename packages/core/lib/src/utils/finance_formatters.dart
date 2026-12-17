@@ -8,8 +8,19 @@ DateTime addMonths(DateTime date, int months) {
 int mathMin(int a, int b) => a < b ? a : b;
 bool sameMonth(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month;
-String money(double value) =>
-    'R\$ ${value.toStringAsFixed(2).replaceAll('.', ',')}';
+String money(double value) {
+  final negative = value < -0.004;
+  final fixed = value.abs().toStringAsFixed(2);
+  final dot = fixed.indexOf('.');
+  final integerPart = fixed.substring(0, dot);
+  final decimalPart = fixed.substring(dot + 1);
+  final grouped = integerPart.replaceAllMapped(
+    RegExp(r'\B(?=(\d{3})+(?!\d))'),
+    (_) => '.',
+  );
+  return '${negative ? '-' : ''}R\$ $grouped,$decimalPart';
+}
+
 String compactMoney(double value) {
   final sign = value < 0 ? '-' : '';
   final abs = value.abs();

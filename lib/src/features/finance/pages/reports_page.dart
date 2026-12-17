@@ -105,10 +105,7 @@ class _ReportsPageState extends State<ReportsPage> {
         .where((t) => t.isIncome)
         .fold(0.0, (s, t) => s + t.amount);
     final totalExpense = expenses.fold(0.0, (s, t) => s + t.amount);
-    final savedAmount = totalIncome - totalExpense;
-    final savingsRate = totalIncome > 0
-        ? (savedAmount / totalIncome * 100)
-        : 0.0;
+    final netResult = totalIncome - totalExpense;
 
     // Net worth (cash accounts - open invoices)
     final totalCash = widget.balanceFor == null
@@ -291,8 +288,8 @@ class _ReportsPageState extends State<ReportsPage> {
                   const SizedBox(height: 16),
                   _AnalyticsKpiStrip(
                     wide: medium,
-                    savingsRate: savingsRate,
-                    savedAmount: savedAmount,
+                    netResult: netResult,
+                    totalIncome: totalIncome,
                     hasNetWorth: hasNetWorth,
                     netWorth: netWorth,
                     totalCash: totalCash,
@@ -303,25 +300,29 @@ class _ReportsPageState extends State<ReportsPage> {
                   ),
                   const SizedBox(height: 14),
                   if (wide)
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          flex: 6,
-                          child: _SpendingXRayCard(
-                            fixed: fixedSpend,
-                            installment: installmentSpend,
-                            variable: variableSpend,
-                            transactions: widget.transactions,
-                            month: _month,
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            flex: 6,
+                            child: _SpendingXRayCard(
+                              fixed: fixedSpend,
+                              installment: installmentSpend,
+                              variable: variableSpend,
+                              transactions: widget.transactions,
+                              month: _month,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          flex: 5,
-                          child: _CategoryDeviationCard(deviations: deviations),
-                        ),
-                      ],
+                          const SizedBox(width: 14),
+                          Expanded(
+                            flex: 5,
+                            child: _CategoryDeviationCard(
+                              deviations: deviations,
+                            ),
+                          ),
+                        ],
+                      ),
                     )
                   else ...[
                     _SpendingXRayCard(
@@ -336,36 +337,26 @@ class _ReportsPageState extends State<ReportsPage> {
                   ],
                   const SizedBox(height: 14),
                   if (wide)
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: _WeekdaySpendCard(totals: weekdayTotals),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: _TopMerchantsCard(
-                            merchants: topMerchants.take(5).toList(),
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            child: _WeekdaySpendCard(totals: weekdayTotals),
                           ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: _SavingsRateSixMonthsCard(
-                            transactions: widget.transactions,
-                            month: _month,
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: _TopMerchantsCard(
+                              merchants: topMerchants.take(5).toList(),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     )
                   else ...[
                     _WeekdaySpendCard(totals: weekdayTotals),
                     const SizedBox(height: 12),
                     _TopMerchantsCard(merchants: topMerchants.take(5).toList()),
-                    const SizedBox(height: 12),
-                    _SavingsRateSixMonthsCard(
-                      transactions: widget.transactions,
-                      month: _month,
-                    ),
                   ],
                   const SizedBox(height: 14),
                   MonthlyEvolution(
