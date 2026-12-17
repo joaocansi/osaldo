@@ -1,24 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 120" width="840" height="240" fill="none">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#1B1F28"/>
-      <stop offset="100%" stop-color="#090B0F"/>
-    </linearGradient>
-    <linearGradient id="upper" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="100%" stop-color="#D4DBE6"/>
-    </linearGradient>
-    <linearGradient id="lower" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#94A3B8"/>
-      <stop offset="55%" stop-color="#64748B"/>
-      <stop offset="100%" stop-color="#334155"/>
-    </linearGradient>
-  </defs>
-  <rect x="8" y="10" width="100" height="100" rx="23" fill="url(#bg)"/>
+  <rect x="8" y="10" width="100" height="100" rx="23" fill="#13171C"/>
   <g transform="translate(8,10) scale(0.8333)">
-    <rect x="34" y="64" width="60" height="26" rx="13" transform="rotate(-24 64 77)" fill="url(#lower)"/>
-    <rect x="26" y="30" width="60" height="26" rx="13" transform="rotate(-24 56 43)" fill="url(#upper)"/>
-    <rect x="32" y="32.5" width="48" height="5" rx="2.5" transform="rotate(-24 56 43)" fill="#FFFFFF" opacity="0.35"/>
+    <rect x="56.2" y="14.5" width="7.6" height="91" fill="#C4B090"/>
+    <path d="M 39 73.5 C 39 86.2 48.2 92.4 60 92.4 C 72.6 92.4 79.8 84.8 79.8 75 C 79.8 64.5 70.6 62 60 59.2 C 48.8 56.2 40.4 52.8 40.4 42.2 C 40.4 32 48.6 26.4 60 26.4 C 68.2 26.4 74.6 29.8 78.6 36.2 L 90.5 25" stroke="#EBE8E0" stroke-width="10.6" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="6"/>
+    <path d="M 99.5 17.5 L 81.5 21.8 L 94.6 36.2 Z" fill="#EBE8E0"/>
+    <rect x="56.2" y="14.5" width="7.6" height="30" fill="#C4B090"/>
+    <rect x="56.2" y="76" width="7.6" height="29.5" fill="#C4B090"/>
   </g>
   <text x="130" y="79" fill="#111318" font-family="-apple-system, BlinkMacSystemFont, Inter, Segoe UI, sans-serif" font-size="60" font-weight="800" letter-spacing="-2.2">OSaldo</text>
 </svg>

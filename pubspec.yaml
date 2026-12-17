@@ -71,7 +71,7 @@ dev_dependencies:
 flutter_launcher_icons:
   android: true
   image_path: "assets/icon/osaldo_icon.png"
-  adaptive_icon_background: "#12151E"
+  adaptive_icon_background: "#13171C"
   adaptive_icon_foreground: "assets/icon/osaldo_icon_foreground.png"
   adaptive_icon_monochrome: "assets/icon/osaldo_icon_monochrome.png"
   windows:

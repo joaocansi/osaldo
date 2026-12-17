@@ -1,14 +1,14 @@
 # OSaldo — Manual da Marca (Brand Book)
 
-Identidade visual oficial da marca **OSaldo**, construída ao redor do emblema **5C (Cápsulas em Titânio Fosco)** e do sistema visual **Neutro Fosco + Acentos Contidos**.
+Identidade visual oficial da marca **OSaldo**, construída ao redor do emblema **S Entrelaçado com Seta de Crescimento** (Marfim Quente + Areia Fosca sobre Obsidiana) e do sistema visual **Neutro Fosco + Acentos Contidos**.
 
 ---
 
 ## 1. Conceito da Marca
 
-O símbolo **OSaldo (5C)** é formado por **duas cápsulas inclinadas (-24°) em camadas**:
-- Remete a **cartões empilhados**, **fluxo contínuo** e **equilíbrio de saldo** com leitura limpa até em `18px`.
-- A cápsula superior em **Platina Alabastro** (`#FFFFFF → #D4DBE6`) traduz clareza e transparência; a cápsula inferior em **Titânio Grafite Escovado** (`#94A3B8 → #64748B → #334155`) ancora a marca na estética dark-first Matte Obsidian sem depender de cores saturadas.
+O símbolo oficial do **OSaldo** combina um **“S” geométrico que se transforma em seta ascendente** entrelaçado por uma **haste vertical em areia fosca** (evocando o cifrão `$` e evolução patrimonial):
+- O entrelaçamento (por cima no arco superior, por baixo no centro, por cima no arco inferior) cria profundidade tátil sem efeitos artificiais.
+- Paleta da marca: **Obsidiana Carvão** (`#13171C`), **Marfim Quente** (`#EBE8E0`) e **Areia Champagne Fosca** (`#C4B090`).
 
 ---
 
@@ -36,11 +36,9 @@ O símbolo **OSaldo (5C)** é formado por **duas cápsulas inclinadas (-24°) em
 ### Acentos de Marca & Semântica
 | Nome | HEX | RGB | Uso |
 |---|---|---|---|
-| **Platinum Top** | `#FFFFFF` | `255, 255, 255` | Topo luminoso da cápsula superior da logo |
-| **Platinum Soft** | `#D4DBE6` | `212, 219, 230` | Base fria da cápsula superior da logo |
-| **Titanium Light** | `#94A3B8` | `148, 163, 184` | Topo metálico da cápsula inferior da logo |
-| **Titanium Core** | `#64748B` | `100, 116, 139` | Núcleo grafite da cápsula inferior da logo |
-| **Titanium Deep** | `#334155` | `51, 65, 85` | Sombra escovada da cápsula inferior da logo |
+| **Mark Canvas** | `#13171C` | `19, 23, 28` | Fundo fosco oficial do ícone OSaldo |
+| **Warm Ivory** | `#EBE8E0` | `235, 232, 224` | Traço do “S” e seta de crescimento |
+| **Matte Sand** | `#C4B090` | `196, 176, 144` | Haste vertical entrelaçada da logo |
 | **Signal Green (Dark / Light)** | `#34D399` / `#15803D` | `52, 211, 153` / `21, 128, 61` | Receitas, poupança, livre para gastar |
 | **Cobalt Blue (Dark / Light)** | `#3B82F6` / `#1D4ED8` | `59, 130, 246` / `29, 78, 216` | Seleção ativa, parcelas, foco |
 | **Alert Red (Dark / Light)** | `#F87171` / `#C83E3B` | `248, 113, 113` / `200, 62, 59` | Alertas, estourado, ações destrutivas |
