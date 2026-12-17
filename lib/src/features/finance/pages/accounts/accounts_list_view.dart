@@ -5,24 +5,29 @@ import '../../../../ui/app_theme.dart';
 import '../../../../ui/widgets/design_system.dart';
 import '../../../../ui/widgets/primitives.dart';
 import '../../widgets/card_visual_themes.dart';
+import '../../widgets/finance_widgets.dart';
 import 'accounts_shared_widgets.dart';
 
 /// Clean Option 3 refined accounts view for Desktop and Mobile.
 /// Shows account name + category, current balance, inflows, outflows, and
 /// projected balance without per-row "+ Lançar" buttons or artificial grouping,
-/// plus optional category filter pills when multiple categories exist.
+/// plus month navigation and optional category filter pills.
 class AccountsListView extends StatefulWidget {
   const AccountsListView({
     super.key,
     required this.summary,
+    required this.month,
     required this.onCreateAccount,
     required this.onOpenAccount,
     required this.onDeleteAccount,
+    this.onMonth,
     this.onEditAccount,
     this.onTransfer,
   });
 
   final CashAccountsSummary summary;
+  final DateTime month;
+  final ValueChanged<DateTime>? onMonth;
   final VoidCallback onCreateAccount;
   final ValueChanged<FinanceAccount> onOpenAccount;
   final ValueChanged<FinanceAccount> onDeleteAccount;
@@ -63,28 +68,15 @@ class _AccountsListViewState extends State<AccountsListView> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: wide ? 14 : 12,
                 children: [
-                  Row(
-                    spacing: 8,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Contas',
-                          style: Theme.of(context).textTheme.headlineSmall,
-                        ),
-                      ),
-                      if (widget.onTransfer != null &&
-                          summary.overviews.length >= 2)
-                        OutlinedButton.icon(
-                          onPressed: widget.onTransfer,
-                          icon: const Icon(Icons.swap_horiz_rounded, size: 17),
-                          label: Text(wide ? 'Transferir' : 'Transf.'),
-                        ),
-                      FilledButton.icon(
-                        onPressed: widget.onCreateAccount,
-                        icon: const Icon(Icons.add_rounded, size: 18),
-                        label: Text(wide ? 'Nova conta' : 'Nova'),
-                      ),
-                    ],
+                  _AccountsHeaderBar(
+                    wide: wide,
+                    month: widget.month,
+                    onMonth: widget.onMonth,
+                    canTransfer:
+                        widget.onTransfer != null &&
+                        summary.overviews.length >= 2,
+                    onTransfer: widget.onTransfer,
+                    onCreateAccount: widget.onCreateAccount,
                   ),
                   if (summary.overviews.isEmpty)
                     AccountsEmptyState(
@@ -194,6 +186,94 @@ class _AccountsListViewState extends State<AccountsListView> {
   }
 }
 
+class _AccountsHeaderBar extends StatelessWidget {
+  const _AccountsHeaderBar({
+    required this.wide,
+    required this.month,
+    required this.canTransfer,
+    required this.onCreateAccount,
+    this.onMonth,
+    this.onTransfer,
+  });
+
+  final bool wide;
+  final DateTime month;
+  final ValueChanged<DateTime>? onMonth;
+  final bool canTransfer;
+  final VoidCallback? onTransfer;
+  final VoidCallback onCreateAccount;
+
+  @override
+  Widget build(BuildContext context) {
+    if (wide) {
+      return Row(
+        spacing: 10,
+        children: [
+          Expanded(
+            child: Text(
+              'Contas',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+          ),
+          if (onMonth != null)
+            MonthSelector(month: month, compact: true, onChanged: onMonth!),
+          if (canTransfer)
+            OutlinedButton.icon(
+              onPressed: onTransfer,
+              icon: const Icon(Icons.swap_horiz_rounded, size: 17),
+              label: const Text('Transferir'),
+            ),
+          FilledButton.icon(
+            onPressed: onCreateAccount,
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: const Text('Nova conta'),
+          ),
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 10,
+      children: [
+        Row(
+          spacing: 8,
+          children: [
+            Expanded(
+              child: Text(
+                'Contas',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+            ),
+            if (onMonth != null)
+              MonthSelector(month: month, compact: true, onChanged: onMonth!),
+          ],
+        ),
+        Row(
+          spacing: 8,
+          children: [
+            if (canTransfer)
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: onTransfer,
+                  icon: const Icon(Icons.swap_horiz_rounded, size: 17),
+                  label: const Text('Transferir'),
+                ),
+              ),
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: onCreateAccount,
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('Nova conta'),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 class _AccountsKpiStrip extends StatelessWidget {
   const _AccountsKpiStrip({required this.summary, required this.wide});
 
@@ -205,25 +285,65 @@ class _AccountsKpiStrip extends StatelessWidget {
     final financeColors = FinanceColors.of(context);
     final count = summary.overviews.length;
     final countLabel = count == 1 ? '1 conta ativa' : '$count contas ativas';
+    final incomeSubtitle = summary.totalPlannedInflow > 0
+        ? '${compactMoney(summary.totalPlannedInflow)} a receber (${summary.totalPendingInflowCount})'
+        : 'Receitas e transferências';
+    final expenseSubtitle = summary.totalPlannedOutflow > 0
+        ? '${compactMoney(summary.totalPlannedOutflow)} a pagar (${summary.totalPendingOutflowCount})'
+        : summary.totalRecurringCount > 0
+        ? '${summary.totalRecurringCount} fixos (${compactMoney(summary.totalRecurringTotal)})'
+        : 'Sem saídas pendentes';
+    final net = summary.totalNetMonthDelta;
+    final projectedSubtitle = net > 0
+        ? '+${compactMoney(net)} no mês'
+        : net < 0
+        ? '-${compactMoney(net.abs())} no mês'
+        : 'Sem variação prevista';
 
     if (!wide) {
-      return Row(
+      return Column(
         spacing: 10,
         children: [
-          Expanded(
-            child: _AccountKpiTile(
-              label: 'SALDO TOTAL',
-              value: money(summary.totalBalance),
-              subtitle: countLabel,
-            ),
+          Row(
+            spacing: 10,
+            children: [
+              Expanded(
+                child: _AccountKpiTile(
+                  label: 'SALDO TOTAL',
+                  value: money(summary.totalBalance),
+                  subtitle: countLabel,
+                ),
+              ),
+              Expanded(
+                child: _AccountKpiTile(
+                  label: 'PROJETADO',
+                  value: money(summary.totalProjectedBalance),
+                  valueColor: context.accentBlue,
+                  subtitle: projectedSubtitle,
+                ),
+              ),
+            ],
           ),
-          Expanded(
-            child: _AccountKpiTile(
-              label: 'PROJETADO',
-              value: money(summary.totalProjectedBalance),
-              valueColor: context.accentBlue,
-              subtitle: 'Fim do mês',
-            ),
+          Row(
+            spacing: 10,
+            children: [
+              Expanded(
+                child: _AccountKpiTile(
+                  label: 'ENTRADAS NO MÊS',
+                  value: '+ ${money(summary.totalMonthIncome)}',
+                  valueColor: financeColors.income,
+                  subtitle: incomeSubtitle,
+                ),
+              ),
+              Expanded(
+                child: _AccountKpiTile(
+                  label: 'SAÍDAS NO MÊS',
+                  value: '- ${money(summary.totalMonthExpense)}',
+                  valueColor: financeColors.expense,
+                  subtitle: expenseSubtitle,
+                ),
+              ),
+            ],
           ),
         ],
       );
@@ -244,7 +364,7 @@ class _AccountsKpiStrip extends StatelessWidget {
             label: 'ENTRADAS NO MÊS',
             value: '+ ${money(summary.totalMonthIncome)}',
             valueColor: financeColors.income,
-            subtitle: 'Receitas e transferências',
+            subtitle: incomeSubtitle,
           ),
         ),
         Expanded(
@@ -252,7 +372,7 @@ class _AccountsKpiStrip extends StatelessWidget {
             label: 'SAÍDAS NO MÊS',
             value: '- ${money(summary.totalMonthExpense)}',
             valueColor: financeColors.expense,
-            subtitle: 'Pagamentos e débitos',
+            subtitle: expenseSubtitle,
           ),
         ),
         Expanded(
@@ -260,9 +380,7 @@ class _AccountsKpiStrip extends StatelessWidget {
             label: 'PROJETADO FIM DO MÊS',
             value: money(summary.totalProjectedBalance),
             valueColor: context.accentBlue,
-            subtitle: summary.totalPlannedOutflow > 0
-                ? 'Após ${compactMoney(summary.totalPlannedOutflow)} pendentes'
-                : 'Sem saídas pendentes',
+            subtitle: projectedSubtitle,
           ),
         ),
       ],
@@ -403,9 +521,7 @@ class _DesktopAccountRow extends StatelessWidget {
     final financeColors = FinanceColors.of(context);
     final account = overview.account;
     final dotColor = _accountAccentColor(account);
-    final subtitle = overview.hasPending
-        ? '${overview.kindLabel} · ${overview.pendingCount == 1 ? '1 pendente' : '${overview.pendingCount} pendentes'}'
-        : overview.kindLabel;
+    final subtitle = _accountSubtitle(overview);
 
     return InkWell(
       onTap: onOpen,
@@ -497,15 +613,35 @@ class _DesktopAccountRow extends StatelessWidget {
             ),
             Expanded(
               flex: 3,
-              child: Text(
-                money(overview.projectedBalance),
-                textAlign: TextAlign.right,
-                style: SaldoTextStyles.money(
-                  context,
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                  color: context.accentBlue,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                spacing: 1,
+                children: [
+                  Text(
+                    money(overview.projectedBalance),
+                    textAlign: TextAlign.right,
+                    style: SaldoTextStyles.money(
+                      context,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: context.accentBlue,
+                    ),
+                  ),
+                  if (overview.netMonthDelta != 0)
+                    Text(
+                      overview.netMonthDelta > 0
+                          ? '+${compactMoney(overview.netMonthDelta)} no mês'
+                          : '-${compactMoney(overview.netMonthDelta.abs())} no mês',
+                      textAlign: TextAlign.right,
+                      style: SaldoTextStyles.monoMeta(
+                        context,
+                        fontSize: 10.5,
+                        color: overview.netMonthDelta > 0
+                            ? financeColors.income
+                            : financeColors.expense,
+                      ),
+                    ),
+                ],
               ),
             ),
             SizedBox(
@@ -543,9 +679,7 @@ class _MobileAccountRow extends StatelessWidget {
     final financeColors = FinanceColors.of(context);
     final account = overview.account;
     final dotColor = _accountAccentColor(account);
-    final subtitle = overview.hasPending
-        ? '${overview.kindLabel} · ${overview.pendingCount == 1 ? '1 pendente' : '${overview.pendingCount} pendentes'}'
-        : overview.kindLabel;
+    final subtitle = _accountSubtitle(overview);
 
     return InkWell(
       onTap: onOpen,
@@ -706,6 +840,28 @@ class _AccountOverflowMenu extends StatelessWidget {
       ],
     ),
   );
+}
+
+String _accountSubtitle(CashAccountOverview overview) {
+  final parts = <String>[overview.kindLabel];
+  if (overview.hasPlannedInflow) {
+    parts.add('+${compactMoney(overview.plannedInflow)} a receber');
+  }
+  if (overview.pendingOutflowCount > 0) {
+    parts.add(
+      overview.pendingOutflowCount == 1
+          ? '1 a pagar'
+          : '${overview.pendingOutflowCount} a pagar',
+    );
+  }
+  if (overview.hasRecurring && parts.length < 3) {
+    parts.add(
+      overview.recurringCount == 1
+          ? '1 fixo'
+          : '${overview.recurringCount} fixos',
+    );
+  }
+  return parts.join(' · ');
 }
 
 Color _accountAccentColor(FinanceAccount account) {

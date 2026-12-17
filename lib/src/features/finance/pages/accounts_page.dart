@@ -30,6 +30,7 @@ class AccountsPage extends StatelessWidget {
     this.section = AccountsViewSection.all,
     this.transactions = const [],
     this.month,
+    this.onMonth,
     this.initialSelectedAccountId,
     this.onNewTransaction,
     this.onEditTransaction,
@@ -46,6 +47,7 @@ class AccountsPage extends StatelessWidget {
   final AccountsViewSection section;
   final List<FinanceTransaction> transactions;
   final DateTime? month;
+  final ValueChanged<DateTime>? onMonth;
   final String? initialSelectedAccountId;
   final ValueChanged<TransactionDraft?>? onNewTransaction;
   final ValueChanged<FinanceTransaction>? onEditTransaction;
@@ -88,6 +90,8 @@ class AccountsPage extends StatelessWidget {
       );
       return AccountsListView(
         summary: summary,
+        month: activeMonth,
+        onMonth: onMonth,
         onCreateAccount: () => _createAccount(context, isCard: false),
         onOpenAccount: onOpen,
         onDeleteAccount: onDelete,
@@ -115,6 +119,8 @@ class AccountsPage extends StatelessWidget {
       );
       return CardsListView(
         summary: summary,
+        month: activeMonth,
+        onMonth: onMonth,
         onCreateCard: () => _createAccount(context, isCard: true),
         onOpenCard: onOpen,
         onDeleteCard: onDelete,

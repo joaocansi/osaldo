@@ -23,6 +23,21 @@ O símbolo oficial do **OSaldo** combina um **“S” geométrico que se transfo
 | `osaldo-lockup-dark.svg` | Assinatura horizontal `[ícone] OSaldo` para fundos escuros |
 | `osaldo-lockup-light.svg` | Assinatura horizontal `[ícone] OSaldo` para fundos claros |
 
+### Pacote de Exportação PNG (`docs/brand/exports/`)
+
+| Arquivo | Dimensão | Uso recomendado |
+|---|---|---|
+| `icon-16x16.png`, `icon-32x32.png`, `icon-48x48.png` | `16–48px` | Favicons clássicos, abas de navegador, barra de tarefas |
+| `icon-64x64.png`, `icon-128x128.png` | `64–128px` | Extensões, cabeçalhos compactos, badges |
+| `icon-180x180.png` | `180×180px` | Apple Touch Icon (`iOS` / `Safari` — também em `website/assets/apple-touch-icon.png`) |
+| `icon-192x192.png`, `icon-512x512.png` | `192–512px` | PWA / Android Web Manifest (`website/assets/icon-192.png`, `icon-512.png`) |
+| `icon-1024x1024.png` | `1024×1024px` | App Store, Play Store, avatares em alta resolução |
+| `mark-dark-512x512.png`, `mark-dark-1024x1024.png` | `512–1024px` | Símbolo vazado transparente para fundos escuros / slides |
+| `mark-light-512x512.png` | `512×512px` | Símbolo em grafite + champagne para fundos claros / documentos |
+| `mark-monochrome-512x512.png` | `512×512px` | Versão monocromática branca (Android themed icon, carimbos) |
+| `lockup-dark-1200x343.png` | `1200×343px` | Assinatura horizontal pronta para sites, banners e apresentações escuras |
+| `lockup-light-1200x343.png` | `1200×343px` | Assinatura horizontal pronta para documentos, propostas e fundos claros |
+
 ### Regras de Uso
 - **Nome oficial:** sempre escrito junto, com **O** e **S** maiúsculos: **`OSaldo`** (nunca `O Saldo`, `oSaldo` ou `OSALDO`).
 - **Área de respiro mínima:** `0.25×` a largura do símbolo em todos os lados.

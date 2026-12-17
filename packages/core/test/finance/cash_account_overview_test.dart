@@ -97,6 +97,59 @@ void main() {
     expect(summary.filteredByKind('cash').single.account.id, 'acc-2');
   });
 
+  test('CashAccountsSummary includes plannedInflow and netMonthDelta for future months', () {
+    final futureMonth = DateTime(2027, 1);
+    final transactions = [
+      FinanceTransaction(
+        id: 'f1',
+        name: 'Salário Jan',
+        category: 'Renda',
+        amount: 6000,
+        date: DateTime(2027, 1, 5),
+        dueDate: DateTime(2027, 1, 5),
+        type: 'income',
+        accountId: 'acc-1',
+        status: 'pending',
+        seriesId: 'series-salary',
+      ),
+      FinanceTransaction(
+        id: 'f2',
+        name: 'Aluguel Jan',
+        category: 'Moradia',
+        amount: 1800,
+        date: DateTime(2027, 1, 10),
+        dueDate: DateTime(2027, 1, 10),
+        type: 'expense',
+        accountId: 'acc-1',
+        status: 'pending',
+        seriesId: 'series-rent',
+      ),
+    ];
+
+    final summary = CashAccountsSummary.compute(
+      cashAccounts: [mainAcc],
+      transactions: transactions,
+      month: futureMonth,
+      balanceFor: (acc) => acc.openingBalance,
+    );
+
+    expect(summary.totalPlannedInflow, 6000.0);
+    expect(summary.totalPlannedOutflow, 1800.0);
+    expect(summary.totalPendingInflowCount, 1);
+    expect(summary.totalPendingOutflowCount, 1);
+    expect(summary.totalNetMonthDelta, 4200.0);
+    expect(summary.totalProjectedBalance, 8200.0);
+
+    final itau = summary.overviews.single;
+    expect(itau.plannedInflow, 6000.0);
+    expect(itau.plannedOutflow, 1800.0);
+    expect(itau.pendingInflowCount, 1);
+    expect(itau.pendingOutflowCount, 1);
+    expect(itau.totalPendingCount, 2);
+    expect(itau.netMonthDelta, 4200.0);
+    expect(itau.projectedBalance, 8200.0);
+  });
+
   test('canonicalAccountKind maps all account categories cleanly', () {
     expect(canonicalAccountKind('Conta digital'), 'digital');
     expect(canonicalAccountKind('Reserva de emergência'), 'savings');

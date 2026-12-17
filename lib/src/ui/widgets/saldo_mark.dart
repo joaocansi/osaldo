@@ -3,8 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 /// Core colors of the OSaldo identity (Matte Obsidian Dark, Architectural
-/// Stone Light, Warm Ivory + Matte Sand brand mark, and restrained semantic
-/// accents).
+/// Stone Light, Warm Ivory + Brushed Champagne-Sand brand mark, and restrained
+/// semantic accents).
 abstract final class SaldoBrandColors {
   // Primary neutral ink & restrained accents
   static const forestDeep = Color(0xff111318);
@@ -26,9 +26,14 @@ abstract final class SaldoBrandColors {
   static const accentAmberLight = Color(0xffB45309);
 
   // Official OSaldo Woven-S Growth brand colors
+  static const markCanvasTop = Color(0xff1B202A);
   static const markCanvas = Color(0xff13171C);
-  static const markIvory = Color(0xffEBE8E0);
-  static const markSand = Color(0xffC4B090);
+  static const markCanvasBottom = Color(0xff0B0E13);
+  static const markIvoryTop = Color(0xffFFFFFF);
+  static const markIvory = Color(0xffEAE6DC);
+  static const markSandTop = Color(0xffE5CFA3);
+  static const markSand = Color(0xffC6A97B);
+  static const markSandDeep = Color(0xff967B52);
 
   // Architectural stone / zinc light neutrals
   static const beige50 = Color(0xffF1F2F4);
@@ -53,40 +58,78 @@ abstract final class SaldoBrandColors {
   static const darkMuted = Color(0xff9097A6);
 }
 
-/// Paints the official OSaldo woven S + upward growth arrow emblem used by
-/// [SaldoMark] and launcher icon assets.
+/// Paints the official refined OSaldo woven S + upward growth arrow emblem used
+/// by [SaldoMark], launcher icons, and brand export packs.
 void paintSaldoMarkAsset(
   Canvas canvas,
   double size, {
   bool showBackground = true,
   bool monochrome = false,
+  bool darkMode = true,
 }) {
+  final bounds = Rect.fromLTWH(0, 0, size, size);
   if (showBackground) {
-    final rect = Rect.fromLTWH(0, 0, size, size);
-    final rrect = RRect.fromRectAndRadius(rect, Radius.circular(size * .233));
-    canvas.drawRRect(rrect, Paint()..color = SaldoBrandColors.markCanvas);
+    final rrect = RRect.fromRectAndRadius(bounds, Radius.circular(size * .233));
+    canvas.drawRRect(
+      rrect,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            SaldoBrandColors.markCanvasTop,
+            SaldoBrandColors.markCanvasBottom,
+          ],
+        ).createShader(bounds),
+    );
+    if (size >= 48) {
+      canvas.drawRRect(
+        rrect.deflate(size * .006),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = size * .012
+          ..color = Colors.white.withValues(alpha: .06),
+      );
+    }
   }
 
-  canvas.save();
-  // Keep adaptive icon foreground/monochrome safely inside Android's 66% mask.
+  // Isolate the woven mark in its own layer so negative-space weave cutouts
+  // use true transparency (BlendMode.clear) and never leave dark artifacts on
+  // transparent foregrounds or gradient backgrounds.
+  canvas.saveLayer(bounds, Paint());
   if (!showBackground) {
     final half = size / 2;
     canvas.translate(half, half);
-    canvas.scale(0.72);
+    canvas.scale(0.76);
     canvas.translate(-half, -half);
   }
 
-  if (monochrome) {
-    _paintSandBarFull(canvas, size, monochrome: true);
-    _paintIvorySArrow(canvas, size, monochrome: true, darkMode: true);
-    canvas.restore();
-    return;
-  }
-
-  _paintSandBarFull(canvas, size, monochrome: false);
-  _paintIvorySArrow(canvas, size, monochrome: false, darkMode: true);
-  _paintSandBarWeaveCaps(canvas, size);
+  _paintWovenMark(
+    canvas,
+    size,
+    monochrome: monochrome,
+    darkMode: showBackground || darkMode,
+  );
   canvas.restore();
+}
+
+void _paintWovenMark(
+  Canvas canvas,
+  double size, {
+  required bool monochrome,
+  required bool darkMode,
+}) {
+  _paintSandPillarFull(canvas, size, monochrome: monochrome);
+  _paintIvorySArrow(
+    canvas,
+    size,
+    monochrome: monochrome,
+    darkMode: darkMode,
+    useClearCut: !monochrome,
+  );
+  if (!monochrome) {
+    _paintSandPillarWeaveCaps(canvas, size, useClearCut: true);
+  }
 }
 
 class SaldoMark extends StatelessWidget {
@@ -114,12 +157,21 @@ class SaldoMark extends StatelessWidget {
       label: 'Logo OSaldo',
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: showBackground ? SaldoBrandColors.markCanvas : null,
+          gradient: showBackground
+              ? const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    SaldoBrandColors.markCanvasTop,
+                    SaldoBrandColors.markCanvasBottom,
+                  ],
+                )
+              : null,
           borderRadius: BorderRadius.circular(size * .233),
           border: showBackground
               ? Border.all(
                   color: dark
-                      ? Colors.white.withValues(alpha: .10)
+                      ? Colors.white.withValues(alpha: .12)
                       : Colors.black.withValues(alpha: .08),
                   width: 1,
                 )
@@ -127,35 +179,40 @@ class SaldoMark extends StatelessWidget {
         ),
         child: SizedBox.square(
           dimension: size,
-          child: Stack(
-            clipBehavior: showEntrancePath ? Clip.none : Clip.hardEdge,
-            children: [
-              _AnimatedMarkPart(
-                key: const ValueKey('saldo-coin'),
-                size: size,
-                entrance: _interval(value, .25, .58),
-                startOffset: Offset(0, size * .55),
-                startRotation: 0,
-                painter: const _SandBarFullPainter(),
-              ),
-              _AnimatedMarkPart(
-                key: const ValueKey('saldo-crescent'),
-                size: size,
-                entrance: _interval(value, 0, .30),
-                startOffset: Offset(-size * .65, size * .18),
-                startRotation: -math.pi * .22,
-                painter: _IvorySArrowPainter(darkMode: useLightInk),
-              ),
-              _AnimatedMarkPart(
-                key: const ValueKey('saldo-prompt'),
-                size: size,
-                entrance: _interval(value, .56, .78),
-                startOffset: Offset(0, -size * .18),
-                startRotation: 0,
-                painter: const _SandBarWeaveCapsPainter(),
-              ),
-            ],
-          ),
+          child: value >= 1.0 && !showEntrancePath
+              ? CustomPaint(
+                  size: Size.square(size),
+                  painter: _StaticWovenMarkPainter(darkMode: useLightInk),
+                )
+              : Stack(
+                  clipBehavior: showEntrancePath ? Clip.none : Clip.hardEdge,
+                  children: [
+                    _AnimatedMarkPart(
+                      key: const ValueKey('saldo-coin'),
+                      size: size,
+                      entrance: _interval(value, .25, .58),
+                      startOffset: Offset(0, size * .55),
+                      startRotation: 0,
+                      painter: const _SandPillarFullPainter(),
+                    ),
+                    _AnimatedMarkPart(
+                      key: const ValueKey('saldo-crescent'),
+                      size: size,
+                      entrance: _interval(value, 0, .30),
+                      startOffset: Offset(-size * .65, size * .18),
+                      startRotation: -math.pi * .22,
+                      painter: _IvorySArrowPainter(darkMode: useLightInk),
+                    ),
+                    _AnimatedMarkPart(
+                      key: const ValueKey('saldo-prompt'),
+                      size: size,
+                      entrance: _interval(value, .56, .78),
+                      startOffset: Offset(0, -size * .18),
+                      startRotation: 0,
+                      painter: const _SandPillarWeaveCapsPainter(),
+                    ),
+                  ],
+                ),
         ),
       ),
     );
@@ -224,15 +281,33 @@ class _AnimatedMarkPart extends StatelessWidget {
   );
 }
 
-class _SandBarFullPainter extends CustomPainter {
-  const _SandBarFullPainter();
+class _StaticWovenMarkPainter extends CustomPainter {
+  const _StaticWovenMarkPainter({required this.darkMode});
+
+  final bool darkMode;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bounds = Offset.zero & size;
+    canvas.saveLayer(bounds, Paint());
+    _paintWovenMark(canvas, size.width, monochrome: false, darkMode: darkMode);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _StaticWovenMarkPainter oldDelegate) =>
+      oldDelegate.darkMode != darkMode;
+}
+
+class _SandPillarFullPainter extends CustomPainter {
+  const _SandPillarFullPainter();
 
   @override
   void paint(Canvas canvas, Size size) =>
-      _paintSandBarFull(canvas, size.width, monochrome: false);
+      _paintSandPillarFull(canvas, size.width, monochrome: false);
 
   @override
-  bool shouldRepaint(covariant _SandBarFullPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _SandPillarFullPainter oldDelegate) => false;
 }
 
 class _IvorySArrowPainter extends CustomPainter {
@@ -246,6 +321,7 @@ class _IvorySArrowPainter extends CustomPainter {
     size.width,
     monochrome: false,
     darkMode: darkMode,
+    useClearCut: false,
   );
 
   @override
@@ -253,88 +329,170 @@ class _IvorySArrowPainter extends CustomPainter {
       oldDelegate.darkMode != darkMode;
 }
 
-class _SandBarWeaveCapsPainter extends CustomPainter {
-  const _SandBarWeaveCapsPainter();
+class _SandPillarWeaveCapsPainter extends CustomPainter {
+  const _SandPillarWeaveCapsPainter();
 
   @override
   void paint(Canvas canvas, Size size) =>
-      _paintSandBarWeaveCaps(canvas, size.width);
+      _paintSandPillarWeaveCaps(canvas, size.width, useClearCut: false);
 
   @override
-  bool shouldRepaint(covariant _SandBarWeaveCapsPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _SandPillarWeaveCapsPainter oldDelegate) =>
+      false;
 }
 
-/// Full matte-sand vertical bar behind the center crossing of the S (120×120).
-void _paintSandBarFull(Canvas canvas, double size, {required bool monochrome}) {
+Paint _sandGradientPaint(double size) => Paint()
+  ..style = PaintingStyle.fill
+  ..shader = const LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    stops: [0.0, 0.48, 1.0],
+    colors: [
+      SaldoBrandColors.markSandTop,
+      SaldoBrandColors.markSand,
+      SaldoBrandColors.markSandDeep,
+    ],
+  ).createShader(Rect.fromLTWH(0, size * 0.11, size, size * 0.78));
+
+/// Full brushed champagne-gold vertical pillar (120×120 space).
+void _paintSandPillarFull(
+  Canvas canvas,
+  double size, {
+  required bool monochrome,
+}) {
   final s = size / 120.0;
-  final paint = Paint()
-    ..style = PaintingStyle.fill
-    ..color = monochrome ? Colors.white : SaldoBrandColors.markSand;
-  canvas.drawRect(Rect.fromLTWH(56.2 * s, 14.5 * s, 7.6 * s, 91.0 * s), paint);
+  final rrect = RRect.fromRectAndRadius(
+    Rect.fromLTWH(56.2 * s, 13.0 * s, 7.6 * s, 94.0 * s),
+    Radius.circular(3.8 * s),
+  );
+  final paint = monochrome
+      ? (Paint()
+          ..style = PaintingStyle.fill
+          ..color = Colors.white)
+      : _sandGradientPaint(size);
+  canvas.drawRRect(rrect, paint);
 }
 
-/// Top & bottom segments of the sand bar painted OVER the top and bottom arches
-/// of the ivory S to recreate the signature woven over-under-over depth.
-void _paintSandBarWeaveCaps(Canvas canvas, double size) {
+/// Top & bottom segments of the champagne pillar painted OVER the S arches
+/// with a true transparent negative-space cut gap for architectural weave depth.
+void _paintSandPillarWeaveCaps(
+  Canvas canvas,
+  double size, {
+  required bool useClearCut,
+}) {
   final s = size / 120.0;
-  final paint = Paint()
-    ..style = PaintingStyle.fill
-    ..color = SaldoBrandColors.markSand;
-  // Upper weave (over top arch of S)
-  canvas.drawRect(Rect.fromLTWH(56.2 * s, 14.5 * s, 7.6 * s, 30.0 * s), paint);
-  // Lower weave (over bottom arch of S)
-  canvas.drawRect(Rect.fromLTWH(56.2 * s, 76.0 * s, 7.6 * s, 29.5 * s), paint);
+  final fillPaint = _sandGradientPaint(size);
+
+  if (useClearCut) {
+    final clearPaint = Paint()
+      ..style = PaintingStyle.fill
+      ..blendMode = BlendMode.clear;
+    // Clean transparent negative-space cut strictly around the upper & lower S arch crossings
+    canvas.drawRect(
+      Rect.fromLTWH(53.4 * s, 19.0 * s, 13.2 * s, 17.5 * s),
+      clearPaint,
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(53.4 * s, 84.0 * s, 13.2 * s, 17.5 * s),
+      clearPaint,
+    );
+  }
+
+  // Upper pillar cap (pill top, seamless join inside S)
+  canvas.drawRRect(
+    RRect.fromRectAndCorners(
+      Rect.fromLTWH(56.2 * s, 13.0 * s, 7.6 * s, 29.0 * s),
+      topLeft: Radius.circular(3.8 * s),
+      topRight: Radius.circular(3.8 * s),
+    ),
+    fillPaint,
+  );
+  // Lower pillar cap (pill bottom, seamless join inside S)
+  canvas.drawRRect(
+    RRect.fromRectAndCorners(
+      Rect.fromLTWH(56.2 * s, 78.0 * s, 7.6 * s, 29.0 * s),
+      bottomLeft: Radius.circular(3.8 * s),
+      bottomRight: Radius.circular(3.8 * s),
+    ),
+    fillPaint,
+  );
 }
 
-/// Warm-ivory geometric "S" sweeping up-right into a sharp growth arrow
-/// (120×120 coordinate space).
+/// Sculpted warm-ivory geometric "S" sweeping seamlessly into an upward-right
+/// growth arrow (120×120 space).
 void _paintIvorySArrow(
   Canvas canvas,
   double size, {
   required bool monochrome,
   required bool darkMode,
+  required bool useClearCut,
 }) {
   final s = size / 120.0;
-  final inkColor = monochrome
-      ? Colors.white
-      : (darkMode ? SaldoBrandColors.markIvory : SaldoBrandColors.ink);
 
+  final sPath = Path()
+    ..moveTo(38.5 * s, 75.5 * s)
+    ..cubicTo(38.5 * s, 87.8 * s, 47.8 * s, 93.4 * s, 60.0 * s, 93.4 * s)
+    ..cubicTo(73.0 * s, 93.4 * s, 81.2 * s, 85.8 * s, 81.2 * s, 75.6 * s)
+    ..cubicTo(81.2 * s, 64.8 * s, 71.4 * s, 62.2 * s, 60.0 * s, 59.4 * s)
+    ..cubicTo(48.6 * s, 56.6 * s, 39.6 * s, 52.8 * s, 39.6 * s, 42.2 * s)
+    ..cubicTo(39.6 * s, 31.8 * s, 48.2 * s, 26.4 * s, 60.0 * s, 26.4 * s)
+    ..cubicTo(68.0 * s, 26.4 * s, 74.0 * s, 29.8 * s, 77.4 * s, 35.4 * s)
+    ..lineTo(91.4 * s, 23.0 * s);
+
+  // True transparent negative-space cut where the S center diagonal crosses OVER the pillar
+  if (useClearCut) {
+    final centerCrossing = Path()
+      ..moveTo(50.0 * s, 56.8 * s)
+      ..cubicTo(55.4 * s, 58.2 * s, 64.6 * s, 60.6 * s, 70.0 * s, 62.6 * s);
+    canvas.drawPath(
+      centerCrossing,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 15.8 * s
+        ..strokeCap = StrokeCap.butt
+        ..blendMode = BlendMode.clear,
+    );
+  }
+
+  final rect = Rect.fromLTWH(20 * s, 14 * s, 84 * s, 84 * s);
   final strokePaint = Paint()
     ..style = PaintingStyle.stroke
     ..strokeWidth = 10.6 * s
-    ..strokeCap = StrokeCap.butt
-    ..strokeJoin = StrokeJoin.miter
-    ..strokeMiterLimit = 6.0
-    ..color = inkColor;
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round;
 
-  final sPath = Path()
-    // Bottom-left open end of the S
-    ..moveTo(39.0 * s, 73.5 * s)
-    // Lower curve sweeping through bottom apex (60, 92.2) up to right belly (79.8, 74.5)
-    ..cubicTo(39.0 * s, 86.2 * s, 48.2 * s, 92.4 * s, 60.0 * s, 92.4 * s)
-    ..cubicTo(72.6 * s, 92.4 * s, 79.8 * s, 84.8 * s, 79.8 * s, 75.0 * s)
-    // Diagonal crossing over the center sand bar (60, 59.5) to left upper belly (40.4, 42.5)
-    ..cubicTo(79.8 * s, 64.5 * s, 70.6 * s, 62.0 * s, 60.0 * s, 59.2 * s)
-    ..cubicTo(48.8 * s, 56.2 * s, 40.4 * s, 52.8 * s, 40.4 * s, 42.2 * s)
-    // Upper arch sweeping through top apex (60, 26.8) and turning into the arrow elbow
-    ..cubicTo(40.4 * s, 32.0 * s, 48.6 * s, 26.4 * s, 60.0 * s, 26.4 * s)
-    ..cubicTo(68.2 * s, 26.4 * s, 74.6 * s, 29.8 * s, 78.6 * s, 36.2 * s)
-    // Sharp upward-right diagonal arrow shaft
-    ..lineTo(90.5 * s, 25.0 * s);
+  final fillPaint = Paint()..style = PaintingStyle.fill;
+
+  if (monochrome) {
+    strokePaint.color = Colors.white;
+    fillPaint.color = Colors.white;
+  } else if (darkMode) {
+    final shader = const LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [SaldoBrandColors.markIvoryTop, SaldoBrandColors.markIvory],
+    ).createShader(rect);
+    strokePaint.shader = shader;
+    fillPaint.shader = shader;
+  } else {
+    final shader = const LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [Color(0xff111318), Color(0xff2B313F)],
+    ).createShader(rect);
+    strokePaint.shader = shader;
+    fillPaint.shader = shader;
+  }
 
   canvas.drawPath(sPath, strokePaint);
 
-  // Crisp arrowhead pointing up-right (~42°)
+  // Sleek, balanced dart arrowhead pointing cleanly up-right
   final arrowHead = Path()
-    ..moveTo(99.5 * s, 17.5 * s)
-    ..lineTo(81.5 * s, 21.8 * s)
-    ..lineTo(94.6 * s, 36.2 * s)
+    ..moveTo(101.2 * s, 15.2 * s)
+    ..lineTo(82.0 * s, 19.6 * s)
+    ..lineTo(89.8 * s, 25.2 * s)
+    ..lineTo(95.2 * s, 34.4 * s)
     ..close();
 
-  canvas.drawPath(
-    arrowHead,
-    Paint()
-      ..style = PaintingStyle.fill
-      ..color = inkColor,
-  );
+  canvas.drawPath(arrowHead, fillPaint);
 }

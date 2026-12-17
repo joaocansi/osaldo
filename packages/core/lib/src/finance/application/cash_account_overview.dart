@@ -11,7 +11,9 @@ class CashAccountOverview {
     required this.balance,
     required this.monthIncome,
     required this.monthExpense,
+    this.plannedInflow = 0,
     required this.plannedOutflow,
+    this.pendingInflowCount = 0,
     required this.pendingCount,
     required this.recurringCount,
     required this.recurringTotal,
@@ -22,16 +24,22 @@ class CashAccountOverview {
   final double balance;
   final double monthIncome;
   final double monthExpense;
+  final double plannedInflow;
   final double plannedOutflow;
+  final int pendingInflowCount;
   final int pendingCount;
   final int recurringCount;
   final double recurringTotal;
   final int movementCount;
 
   String get kindLabel => accountKindLabel(account.kind);
-  double get projectedBalance => balance - plannedOutflow;
+  double get netMonthDelta => monthIncome - monthExpense;
+  double get projectedBalance => balance + plannedInflow - plannedOutflow;
+  int get pendingOutflowCount => pendingCount;
+  int get totalPendingCount => pendingInflowCount + pendingCount;
+  bool get hasPlannedInflow => plannedInflow > 0;
   bool get hasPlannedOutflow => plannedOutflow > 0;
-  bool get hasPending => pendingCount > 0;
+  bool get hasPending => totalPendingCount > 0;
   bool get hasRecurring => recurringCount > 0;
 }
 
@@ -42,7 +50,12 @@ class CashAccountsSummary {
     required this.totalBalance,
     required this.totalMonthIncome,
     required this.totalMonthExpense,
+    this.totalPlannedInflow = 0,
     required this.totalPlannedOutflow,
+    this.totalPendingInflowCount = 0,
+    this.totalPendingOutflowCount = 0,
+    this.totalRecurringCount = 0,
+    this.totalRecurringTotal = 0,
     required this.availableKinds,
   });
 
@@ -55,7 +68,12 @@ class CashAccountsSummary {
     var totalBalance = 0.0;
     var totalMonthIncome = 0.0;
     var totalMonthExpense = 0.0;
+    var totalPlannedInflow = 0.0;
     var totalPlannedOutflow = 0.0;
+    var totalPendingInflowCount = 0;
+    var totalPendingOutflowCount = 0;
+    var totalRecurringCount = 0;
+    var totalRecurringTotal = 0.0;
     final overviews = <CashAccountOverview>[];
     final kindSet = <String>{};
 
@@ -64,7 +82,9 @@ class CashAccountsSummary {
       final balance = balanceFor(account);
       var monthIncome = 0.0;
       var monthExpense = 0.0;
+      var plannedInflow = 0.0;
       var plannedOutflow = 0.0;
+      var pendingInflowCount = 0;
       var pendingCount = 0;
       var recurringCount = 0;
       var recurringTotal = 0.0;
@@ -87,6 +107,10 @@ class CashAccountsSummary {
 
         if (isIncoming) {
           monthIncome += tx.amount;
+          if (tx.status != 'paid') {
+            plannedInflow += tx.amount;
+            pendingInflowCount++;
+          }
         }
         if (isOutgoing) {
           monthExpense += tx.amount;
@@ -106,14 +130,21 @@ class CashAccountsSummary {
       totalBalance += balance;
       totalMonthIncome += monthIncome;
       totalMonthExpense += monthExpense;
+      totalPlannedInflow += plannedInflow;
       totalPlannedOutflow += plannedOutflow;
+      totalPendingInflowCount += pendingInflowCount;
+      totalPendingOutflowCount += pendingCount;
+      totalRecurringCount += recurringCount;
+      totalRecurringTotal += recurringTotal;
       overviews.add(
         CashAccountOverview(
           account: account,
           balance: balance,
           monthIncome: monthIncome,
           monthExpense: monthExpense,
+          plannedInflow: plannedInflow,
           plannedOutflow: plannedOutflow,
+          pendingInflowCount: pendingInflowCount,
           pendingCount: pendingCount,
           recurringCount: recurringCount,
           recurringTotal: recurringTotal,
@@ -134,7 +165,12 @@ class CashAccountsSummary {
       totalBalance: totalBalance,
       totalMonthIncome: totalMonthIncome,
       totalMonthExpense: totalMonthExpense,
+      totalPlannedInflow: totalPlannedInflow,
       totalPlannedOutflow: totalPlannedOutflow,
+      totalPendingInflowCount: totalPendingInflowCount,
+      totalPendingOutflowCount: totalPendingOutflowCount,
+      totalRecurringCount: totalRecurringCount,
+      totalRecurringTotal: totalRecurringTotal,
       availableKinds: orderedKinds,
     );
   }
@@ -143,10 +179,17 @@ class CashAccountsSummary {
   final double totalBalance;
   final double totalMonthIncome;
   final double totalMonthExpense;
+  final double totalPlannedInflow;
   final double totalPlannedOutflow;
+  final int totalPendingInflowCount;
+  final int totalPendingOutflowCount;
+  final int totalRecurringCount;
+  final double totalRecurringTotal;
   final List<String> availableKinds;
 
-  double get totalProjectedBalance => totalBalance - totalPlannedOutflow;
+  double get totalNetMonthDelta => totalMonthIncome - totalMonthExpense;
+  double get totalProjectedBalance =>
+      totalBalance + totalPlannedInflow - totalPlannedOutflow;
 
   List<CashAccountOverview> filteredByKind(String? kind) {
     if (kind == null) return overviews;

@@ -1,7 +1,39 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="512" height="512" fill="none">
-  <rect x="56.2" y="14.5" width="7.6" height="91" fill="#C4B090"/>
-  <path d="M 39 73.5 C 39 86.2 48.2 92.4 60 92.4 C 72.6 92.4 79.8 84.8 79.8 75 C 79.8 64.5 70.6 62 60 59.2 C 48.8 56.2 40.4 52.8 40.4 42.2 C 40.4 32 48.6 26.4 60 26.4 C 68.2 26.4 74.6 29.8 78.6 36.2 L 90.5 25" stroke="#EBE8E0" stroke-width="10.6" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="6"/>
-  <path d="M 99.5 17.5 L 81.5 21.8 L 94.6 36.2 Z" fill="#EBE8E0"/>
-  <rect x="56.2" y="14.5" width="7.6" height="30" fill="#C4B090"/>
-  <rect x="56.2" y="76" width="7.6" height="29.5" fill="#C4B090"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="512" height="512">
+  <defs>
+    <linearGradient id="obsidianBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1B202A"/>
+      <stop offset="100%" stop-color="#0B0E13"/>
+    </linearGradient>
+    <linearGradient id="champagne" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#E5CFA3"/>
+      <stop offset="48%" stop-color="#C6A97B"/>
+      <stop offset="100%" stop-color="#967B52"/>
+    </linearGradient>
+    <linearGradient id="ivory" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#EAE6DC"/>
+    </linearGradient>
+    <linearGradient id="ink" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#111318"/>
+      <stop offset="100%" stop-color="#2B313F"/>
+    </linearGradient>
+    <mask id="pillarMask">
+      <rect width="120" height="120" fill="white"/>
+      <path d="M 50.0 56.8 C 55.4 58.2 64.6 60.6 70.0 62.6" fill="none" stroke="black" stroke-width="15.8" stroke-linecap="butt"/>
+    </mask>
+    <mask id="sMask">
+      <rect width="120" height="120" fill="white"/>
+      <rect x="53.4" y="19.0" width="13.2" height="17.5" fill="black"/>
+      <rect x="53.4" y="84.0" width="13.2" height="17.5" fill="black"/>
+    </mask>
+
+  </defs>
+  
+  <g>
+    <rect x="56.2" y="13.0" width="7.6" height="94.0" rx="3.8" fill="url(#champagne)" mask="url(#pillarMask)"/>
+    <g mask="url(#sMask)">
+      <path d="M 38.5 75.5 C 38.5 87.8 47.8 93.4 60.0 93.4 C 73.0 93.4 81.2 85.8 81.2 75.6 C 81.2 64.8 71.4 62.2 60.0 59.4 C 48.6 56.6 39.6 52.8 39.6 42.2 C 39.6 31.8 48.2 26.4 60.0 26.4 C 68.0 26.4 74.0 29.8 77.4 35.4 L 91.4 23.0" fill="none" stroke="url(#ivory)" stroke-width="10.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 101.2 15.2 L 82.0 19.6 L 89.8 25.2 L 95.2 34.4 Z" fill="url(#ivory)"/>
+    </g>
+  </g>
 </svg>

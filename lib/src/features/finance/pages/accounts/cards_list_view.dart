@@ -5,24 +5,29 @@ import '../../../../ui/app_theme.dart';
 import '../../../../ui/widgets/design_system.dart';
 import '../../../../ui/widgets/primitives.dart';
 import '../../widgets/card_visual_themes.dart';
+import '../../widgets/finance_widgets.dart';
 import 'accounts_shared_widgets.dart';
 
 /// Glanceable, compact Option 2 credit cards view for Desktop and Mobile.
 /// Shows invoice, two-tone limit breakdown (current invoice vs. future
-/// installments), cycle, urgency/best-day cues, and contextual Pay action
-/// without requiring clicks.
+/// installments), cycle, urgency/best-day cues, month navigation, and
+/// contextual Pay action without requiring clicks.
 class CardsListView extends StatelessWidget {
   const CardsListView({
     super.key,
     required this.summary,
+    required this.month,
     required this.onCreateCard,
     required this.onOpenCard,
     required this.onDeleteCard,
+    this.onMonth,
     this.onEditCard,
     this.onPayCard,
   });
 
   final CreditCardsSummary summary;
+  final DateTime month;
+  final ValueChanged<DateTime>? onMonth;
   final VoidCallback onCreateCard;
   final ValueChanged<FinanceAccount> onOpenCard;
   final ValueChanged<FinanceAccount> onDeleteCard;
@@ -44,22 +49,63 @@ class CardsListView extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: wide ? 16 : 12,
                 children: [
-                  Row(
-                    spacing: 12,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          wide ? 'Cartões de crédito' : 'Cartões',
-                          style: Theme.of(context).textTheme.headlineSmall,
+                  if (wide)
+                    Row(
+                      spacing: 10,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Cartões de crédito',
+                            style: Theme.of(context).textTheme.headlineSmall,
+                          ),
                         ),
-                      ),
-                      FilledButton.icon(
-                        onPressed: onCreateCard,
-                        icon: const Icon(Icons.add_rounded, size: 18),
-                        label: Text(wide ? 'Novo cartão' : 'Novo'),
-                      ),
-                    ],
-                  ),
+                        if (onMonth != null)
+                          MonthSelector(
+                            month: month,
+                            compact: true,
+                            onChanged: onMonth!,
+                          ),
+                        FilledButton.icon(
+                          onPressed: onCreateCard,
+                          icon: const Icon(Icons.add_rounded, size: 18),
+                          label: const Text('Novo cartão'),
+                        ),
+                      ],
+                    )
+                  else
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 10,
+                      children: [
+                        Row(
+                          spacing: 8,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Cartões',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineSmall,
+                              ),
+                            ),
+                            if (onMonth != null)
+                              MonthSelector(
+                                month: month,
+                                compact: true,
+                                onChanged: onMonth!,
+                              ),
+                          ],
+                        ),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: FilledButton.icon(
+                            onPressed: onCreateCard,
+                            icon: const Icon(Icons.add_rounded, size: 18),
+                            label: const Text('Novo cartão'),
+                          ),
+                        ),
+                      ],
+                    ),
                   if (summary.overviews.isEmpty)
                     AccountsEmptyState(
                       title: 'Nenhum cartão de crédito cadastrado',
