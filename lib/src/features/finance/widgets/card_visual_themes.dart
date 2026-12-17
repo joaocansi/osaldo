@@ -176,7 +176,7 @@ const List<CardVisualTheme> cardVisualThemes = [
   ),
   CardVisualTheme(
     id: 'osaldo',
-    label: 'OSaldo (grafite)',
+    label: 'Saldo (grafite)',
     gradientColors: [Color(0xff2B303B), Color(0xff1E222B), Color(0xff151820)],
     swatchColor: Color(0xff3B4252),
   ),

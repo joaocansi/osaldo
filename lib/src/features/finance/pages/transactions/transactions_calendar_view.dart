@@ -11,6 +11,9 @@ class _TransactionsCalendarView extends StatefulWidget {
     required this.onEdit,
     required this.onPaid,
     required this.onActions,
+    this.selectedDate,
+    this.onDateSelected,
+    this.onNewForDate,
   });
 
   final DateTime month;
@@ -19,6 +22,9 @@ class _TransactionsCalendarView extends StatefulWidget {
   final ValueChanged<FinanceTransaction> onEdit;
   final ValueChanged<FinanceTransaction> onPaid;
   final ValueChanged<FinanceTransaction> onActions;
+  final DateTime? selectedDate;
+  final ValueChanged<DateTime?>? onDateSelected;
+  final ValueChanged<DateTime>? onNewForDate;
 
   @override
   State<_TransactionsCalendarView> createState() =>
@@ -26,13 +32,25 @@ class _TransactionsCalendarView extends StatefulWidget {
 }
 
 class _TransactionsCalendarViewState extends State<_TransactionsCalendarView> {
-  int? _selectedDay;
+  late int? _selectedDay =
+      widget.selectedDate != null &&
+          sameMonth(widget.selectedDate!, widget.month)
+      ? widget.selectedDate!.day
+      : null;
 
   @override
   void didUpdateWidget(covariant _TransactionsCalendarView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!sameMonth(oldWidget.month, widget.month)) {
-      _selectedDay = null;
+      _selectedDay =
+          widget.selectedDate != null &&
+              sameMonth(widget.selectedDate!, widget.month)
+          ? widget.selectedDate!.day
+          : null;
+    } else if (widget.selectedDate != oldWidget.selectedDate &&
+        widget.selectedDate != null &&
+        sameMonth(widget.selectedDate!, widget.month)) {
+      _selectedDay = widget.selectedDate!.day;
     }
   }
 
@@ -144,6 +162,11 @@ class _TransactionsCalendarViewState extends State<_TransactionsCalendarView> {
             day: activeDay,
             items: selectedItems,
             accountFor: widget.summary.accountFor,
+            onNewForDate: widget.onNewForDate == null
+                ? null
+                : () => widget.onNewForDate!(
+                    DateTime(widget.month.year, widget.month.month, activeDay),
+                  ),
             onEdit: widget.onEdit,
             onPaid: widget.onPaid,
             onActions: widget.onActions,
@@ -198,7 +221,12 @@ class _TransactionsCalendarViewState extends State<_TransactionsCalendarView> {
     }
 
     return InkWell(
-      onTap: () => setState(() => _selectedDay = day),
+      onTap: () {
+        setState(() => _selectedDay = day);
+        widget.onDateSelected?.call(
+          DateTime(widget.month.year, widget.month.month, day),
+        );
+      },
       child: Container(
         height: cellHeight,
         padding: EdgeInsets.all(widget.wide ? 6 : 4),
@@ -338,6 +366,7 @@ class _CalendarDayDetailCard extends StatelessWidget {
     required this.onEdit,
     required this.onPaid,
     required this.onActions,
+    this.onNewForDate,
   });
 
   final DateTime month;
@@ -347,6 +376,7 @@ class _CalendarDayDetailCard extends StatelessWidget {
   final ValueChanged<FinanceTransaction> onEdit;
   final ValueChanged<FinanceTransaction> onPaid;
   final ValueChanged<FinanceTransaction> onActions;
+  final VoidCallback? onNewForDate;
 
   @override
   Widget build(BuildContext context) {
@@ -414,6 +444,23 @@ class _CalendarDayDetailCard extends StatelessWidget {
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
                     color: financeColors.expense,
+                  ),
+                ),
+              if (onNewForDate != null)
+                FilledButton.tonalIcon(
+                  onPressed: onNewForDate,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 32),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 0,
+                    ),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  icon: const Icon(Icons.add_rounded, size: 16),
+                  label: const Text(
+                    'Lançar',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                   ),
                 ),
             ],

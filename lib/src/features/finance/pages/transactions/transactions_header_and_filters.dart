@@ -18,12 +18,12 @@ class _TransactionsHeader extends StatelessWidget {
 
   final bool wide;
   final DateTime month;
-  final _TransactionsViewMode viewMode;
+  final TransactionsViewMode viewMode;
   final bool aiQuickEntry;
   final bool voiceEnabled;
   final InlineVoiceSnapshot voiceState;
   final ValueChanged<DateTime> onMonth;
-  final ValueChanged<_TransactionsViewMode> onViewMode;
+  final ValueChanged<TransactionsViewMode> onViewMode;
   final VoidCallback? onNewTransaction;
   final VoidCallback? onAlternativeNewTransaction;
   final VoidCallback? onVoiceToggle;
@@ -37,21 +37,21 @@ class _TransactionsHeader extends StatelessWidget {
         spacing: 10,
         children: [
           const Expanded(child: PageHeading('Transações', '')),
-          SegmentedPillToggle<_TransactionsViewMode>(
+          SegmentedPillToggle<TransactionsViewMode>(
             value: viewMode,
             options: const [
               (
-                value: _TransactionsViewMode.traditional,
+                value: TransactionsViewMode.traditional,
                 label: 'Tradicional',
                 icon: Icons.view_agenda_outlined,
               ),
               (
-                value: _TransactionsViewMode.tabular,
+                value: TransactionsViewMode.tabular,
                 label: 'Tabular',
                 icon: Icons.table_rows_outlined,
               ),
               (
-                value: _TransactionsViewMode.calendar,
+                value: TransactionsViewMode.calendar,
                 label: 'Agenda',
                 icon: Icons.calendar_month_outlined,
               ),
@@ -92,21 +92,21 @@ class _TransactionsHeader extends StatelessWidget {
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerRight,
-              child: SegmentedPillToggle<_TransactionsViewMode>(
+              child: SegmentedPillToggle<TransactionsViewMode>(
                 value: viewMode,
                 options: const [
                   (
-                    value: _TransactionsViewMode.traditional,
+                    value: TransactionsViewMode.traditional,
                     label: 'Lista',
                     icon: null,
                   ),
                   (
-                    value: _TransactionsViewMode.tabular,
+                    value: TransactionsViewMode.tabular,
                     label: 'Tabela',
                     icon: null,
                   ),
                   (
-                    value: _TransactionsViewMode.calendar,
+                    value: TransactionsViewMode.calendar,
                     label: 'Agenda',
                     icon: null,
                   ),

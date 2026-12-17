@@ -15,7 +15,7 @@ part 'transactions/transactions_header_and_filters.dart';
 part 'transactions/transactions_tabular_ledger.dart';
 part 'transactions/transactions_traditional_list.dart';
 
-enum _TransactionsViewMode { traditional, tabular, calendar }
+enum TransactionsViewMode { traditional, tabular, calendar }
 
 class TransactionsPage extends StatefulWidget {
   const TransactionsPage({
@@ -26,6 +26,11 @@ class TransactionsPage extends StatefulWidget {
     required this.onDelete,
     required this.onPaid,
     this.transactionsForMonth,
+    this.viewMode,
+    this.onViewModeChanged,
+    this.selectedCalendarDate,
+    this.onCalendarDateSelected,
+    this.onNewTransactionForDate,
     this.onNewTransaction,
     this.onAlternativeNewTransaction,
     this.aiQuickEntry = false,
@@ -40,6 +45,11 @@ class TransactionsPage extends StatefulWidget {
   final ValueChanged<FinanceTransaction> onEdit, onPaid;
   final Future<void> Function(FinanceTransaction, bool) onDelete;
   final List<FinanceTransaction> Function(DateTime month)? transactionsForMonth;
+  final TransactionsViewMode? viewMode;
+  final ValueChanged<TransactionsViewMode>? onViewModeChanged;
+  final DateTime? selectedCalendarDate;
+  final ValueChanged<DateTime?>? onCalendarDateSelected;
+  final ValueChanged<DateTime>? onNewTransactionForDate;
   final VoidCallback? onNewTransaction;
   final VoidCallback? onAlternativeNewTransaction;
   final bool aiQuickEntry;
@@ -55,9 +65,20 @@ class TransactionsPage extends StatefulWidget {
 class _TransactionsPageState extends State<TransactionsPage> {
   final search = TextEditingController();
   late TransactionsFilter _filter = TransactionsFilter(
-    month: monthStart(DateTime.now()),
+    month: monthStart(widget.selectedCalendarDate ?? DateTime.now()),
   );
-  _TransactionsViewMode _viewMode = _TransactionsViewMode.traditional;
+  late TransactionsViewMode _viewMode =
+      widget.viewMode ?? TransactionsViewMode.traditional;
+
+  TransactionsViewMode get _effectiveViewMode => widget.viewMode ?? _viewMode;
+
+  @override
+  void didUpdateWidget(covariant TransactionsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.viewMode != null && widget.viewMode != _viewMode) {
+      _viewMode = widget.viewMode!;
+    }
+  }
 
   @override
   void dispose() {
@@ -66,6 +87,11 @@ class _TransactionsPageState extends State<TransactionsPage> {
   }
 
   void _setFilter(TransactionsFilter next) => setState(() => _filter = next);
+
+  void _setViewMode(TransactionsViewMode next) {
+    setState(() => _viewMode = next);
+    widget.onViewModeChanged?.call(next);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -94,15 +120,20 @@ class _TransactionsPageState extends State<TransactionsPage> {
                   _TransactionsHeader(
                     wide: wide,
                     month: _filter.month,
-                    viewMode: _viewMode,
+                    viewMode: _effectiveViewMode,
                     aiQuickEntry: widget.aiQuickEntry,
                     voiceEnabled: widget.voiceEnabled,
                     voiceState: widget.voiceState,
                     onVoiceToggle: widget.onVoiceToggle,
                     onVoiceCancel: widget.onVoiceCancel,
-                    onMonth: (next) =>
-                        _setFilter(_filter.copyWith(month: next)),
-                    onViewMode: (next) => setState(() => _viewMode = next),
+                    onMonth: (next) {
+                      _setFilter(_filter.copyWith(month: next));
+                      if (widget.selectedCalendarDate != null &&
+                          !sameMonth(widget.selectedCalendarDate!, next)) {
+                        widget.onCalendarDateSelected?.call(null);
+                      }
+                    },
+                    onViewMode: _setViewMode,
                     onNewTransaction: widget.onNewTransaction,
                     onAlternativeNewTransaction:
                         widget.onAlternativeNewTransaction,
@@ -116,11 +147,14 @@ class _TransactionsPageState extends State<TransactionsPage> {
                     onFilterChanged: _setFilter,
                   ),
                   _TransactionsTotalsStrip(summary: summary),
-                  if (_viewMode == _TransactionsViewMode.calendar)
+                  if (_effectiveViewMode == TransactionsViewMode.calendar)
                     _TransactionsCalendarView(
                       month: _filter.month,
                       summary: summary,
                       wide: wide,
+                      selectedDate: widget.selectedCalendarDate,
+                      onDateSelected: widget.onCalendarDateSelected,
+                      onNewForDate: widget.onNewTransactionForDate,
                       onEdit: widget.onEdit,
                       onPaid: widget.onPaid,
                       onActions: (item) => transactionActions(context, item),
@@ -140,7 +174,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                         ),
                       ),
                     )
-                  else if (_viewMode == _TransactionsViewMode.tabular)
+                  else if (_effectiveViewMode == TransactionsViewMode.tabular)
                     _TabularTransactionsLedger(
                       summary: summary,
                       compact: isNarrow,

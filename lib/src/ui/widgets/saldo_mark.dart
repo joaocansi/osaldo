@@ -154,7 +154,7 @@ class SaldoMark extends StatelessWidget {
 
     return Semantics(
       image: true,
-      label: 'Logo OSaldo',
+      label: 'Logo Saldo',
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: showBackground
@@ -237,7 +237,7 @@ class SaldoWordmark extends StatelessWidget {
         ? SaldoBrandColors.sageDark
         : SaldoBrandColors.ink;
     return Text(
-      'OSaldo',
+      'Saldo',
       maxLines: 1,
       style: TextStyle(
         color: color ?? defaultColor,

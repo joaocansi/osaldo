@@ -111,12 +111,20 @@ extension _FinanceShellSheets on _FinanceShellState {
       );
       return false;
     }
+    final effectiveDraft =
+        initialDraft ??
+        (editing == null &&
+                _page == FinancePageIndex.transactions &&
+                _transactionsViewMode == TransactionsViewMode.calendar &&
+                _selectedCalendarDate != null
+            ? TransactionDraft.template(date: _selectedCalendarDate)
+            : null);
     final result = await showAdaptiveSheet<TransactionSaveResult>(
       context: context,
       builder: (_) => TransactionEditor(
         accounts: _controller.accounts,
         editing: editing,
-        initialDraft: initialDraft,
+        initialDraft: effectiveDraft,
       ),
     );
     if (result == null || result.items.isEmpty) return false;
@@ -175,7 +183,7 @@ extension _FinanceShellSheets on _FinanceShellState {
     }
     if (!_settings.hasAIKey) {
       _showVoiceMessage(
-        'Configure sua chave de IA em Configurações para falar com o OSaldo.',
+        'Configure sua chave de IA em Configurações para falar com o Saldo.',
         openSettings: true,
       );
       return false;

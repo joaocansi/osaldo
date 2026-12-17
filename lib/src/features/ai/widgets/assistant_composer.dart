@@ -178,7 +178,7 @@ class _AssistantComposerState extends State<_AssistantComposer> {
                     color: colors.onSurface,
                   ),
                   decoration: InputDecoration(
-                    hintText: 'Converse com o OSaldo…',
+                    hintText: 'Converse com o Saldo…',
                     hintStyle: TextStyle(
                       fontSize: 13.5,
                       color: colors.onSurfaceVariant.withValues(alpha: .72),

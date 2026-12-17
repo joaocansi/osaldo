@@ -266,7 +266,7 @@ class GoogleDriveAuthService implements DriveAuthService {
           ..headers.contentType = ContentType.html
           ..write(
             '<!doctype html><meta charset="utf-8">'
-            '<title>OSaldo</title><p>Conta conectada. Você pode fechar esta aba.</p>',
+            '<title>Saldo</title><p>Conta conectada. Você pode fechar esta aba.</p>',
           );
         await request.response.close();
         await _saveCredentials(client.credentials);
@@ -309,9 +309,9 @@ class GoogleDriveAuthService implements DriveAuthService {
 
   String _authorizationFailurePage(String message) {
     final escaped = const HtmlEscape(HtmlEscapeMode.element).convert(message);
-    return '<!doctype html><meta charset="utf-8"><title>OSaldo</title>'
+    return '<!doctype html><meta charset="utf-8"><title>Saldo</title>'
         '<h1>Falha na autorização</h1><p>$escaped</p>'
-        '<p>Volte ao OSaldo para tentar novamente.</p>';
+        '<p>Volte ao Saldo para tentar novamente.</p>';
   }
 }
 

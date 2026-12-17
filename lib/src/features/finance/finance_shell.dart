@@ -57,6 +57,8 @@ class _FinanceShellState extends State<FinanceShell>
   late final InlineVoiceCaptureController _inlineVoice;
   int _page = FinancePageIndex.dashboard;
   String? _focusedAccountId;
+  TransactionsViewMode _transactionsViewMode = TransactionsViewMode.traditional;
+  DateTime? _selectedCalendarDate;
 
   @override
   void initState() {
@@ -321,6 +323,13 @@ class _FinanceShellState extends State<FinanceShell>
       transactions: _controller.transactions,
       transactionsForMonth: _controller.transactionsForMonth,
       accounts: _controller.accounts,
+      viewMode: _transactionsViewMode,
+      onViewModeChanged: (mode) => setState(() => _transactionsViewMode = mode),
+      selectedCalendarDate: _selectedCalendarDate,
+      onCalendarDateSelected: (date) =>
+          setState(() => _selectedCalendarDate = date),
+      onNewTransactionForDate: (date) =>
+          _openTransaction(null, TransactionDraft.template(date: date)),
       onEdit: _openTransaction,
       onDelete: _deleteTransaction,
       onPaid: _markAsPaid,
