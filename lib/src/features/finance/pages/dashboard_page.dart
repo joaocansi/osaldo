@@ -5,6 +5,7 @@ import '../../../ui/app_theme.dart';
 import '../../../ui/widgets/design_system.dart';
 import '../../../ui/widgets/primitives.dart';
 import '../../../ui/widgets/saldo_mark.dart';
+import '../../ai/inline_voice_capture.dart';
 import '../widgets/card_visual_themes.dart';
 import '../widgets/finance_widgets.dart';
 
@@ -33,6 +34,9 @@ class DashboardPage extends StatelessWidget {
     this.onOpenCards,
     this.aiQuickEntry = false,
     this.voiceEnabled = true,
+    this.voiceState = const InlineVoiceSnapshot(),
+    this.onVoiceToggle,
+    this.onVoiceCancel,
   });
 
   final String displayName;
@@ -54,6 +58,9 @@ class DashboardPage extends StatelessWidget {
   final VoidCallback? onOpenCards;
   final bool aiQuickEntry;
   final bool voiceEnabled;
+  final InlineVoiceSnapshot voiceState;
+  final VoidCallback? onVoiceToggle;
+  final VoidCallback? onVoiceCancel;
 
   @override
   Widget build(BuildContext context) {
@@ -90,6 +97,9 @@ class DashboardPage extends StatelessWidget {
                     onAlternativeNewTransaction: onAlternativeNewTransaction,
                     aiQuickEntry: aiQuickEntry,
                     voiceEnabled: voiceEnabled,
+                    voiceState: voiceState,
+                    onVoiceToggle: onVoiceToggle,
+                    onVoiceCancel: onVoiceCancel,
                     wide: medium,
                   ),
                   if (medium)

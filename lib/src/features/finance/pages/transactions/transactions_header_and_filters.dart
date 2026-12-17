@@ -7,10 +7,13 @@ class _TransactionsHeader extends StatelessWidget {
     required this.viewMode,
     required this.aiQuickEntry,
     required this.voiceEnabled,
+    required this.voiceState,
     required this.onMonth,
     required this.onViewMode,
     this.onNewTransaction,
     this.onAlternativeNewTransaction,
+    this.onVoiceToggle,
+    this.onVoiceCancel,
   });
 
   final bool wide;
@@ -18,10 +21,13 @@ class _TransactionsHeader extends StatelessWidget {
   final _TransactionsViewMode viewMode;
   final bool aiQuickEntry;
   final bool voiceEnabled;
+  final InlineVoiceSnapshot voiceState;
   final ValueChanged<DateTime> onMonth;
   final ValueChanged<_TransactionsViewMode> onViewMode;
   final VoidCallback? onNewTransaction;
   final VoidCallback? onAlternativeNewTransaction;
+  final VoidCallback? onVoiceToggle;
+  final VoidCallback? onVoiceCancel;
 
   @override
   Widget build(BuildContext context) {
@@ -54,6 +60,9 @@ class _TransactionsHeader extends StatelessWidget {
               voiceEnabled: voiceEnabled,
               onPrimary: onNewTransaction!,
               onAlternative: onAlternativeNewTransaction,
+              voiceState: voiceState,
+              onVoiceToggle: onVoiceToggle,
+              onVoiceCancel: onVoiceCancel,
             ),
         ],
       );

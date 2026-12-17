@@ -7,6 +7,7 @@ import 'package:core/core.dart';
 import '../../../ui/app_theme.dart';
 import '../../../ui/widgets/design_system.dart';
 import '../../../ui/widgets/saldo_mark.dart';
+import '../../ai/inline_voice_capture.dart';
 import '../extensions/transaction_style.dart';
 import 'card_visual_themes.dart';
 

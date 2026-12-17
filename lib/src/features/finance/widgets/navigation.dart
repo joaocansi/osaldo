@@ -1,10 +1,15 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:core/core.dart';
 
 import '../../../ui/widgets/design_system.dart';
 import '../../../ui/widgets/saldo_mark.dart';
+import '../../ai/inline_voice_capture.dart';
 import 'card_visual_themes.dart';
 
+part 'mobile_voice_button.dart';
 part 'navigation_bars.dart';
 part 'navigation_sidebar_items.dart';
 

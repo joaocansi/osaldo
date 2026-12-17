@@ -42,6 +42,7 @@ class AIQuickEntrySheet extends StatefulWidget {
     required this.onConfirmDraft,
     this.recorder,
     this.holdToRecord,
+    this.initialResult,
   });
 
   final AssistantService service;
@@ -55,6 +56,9 @@ class AIQuickEntrySheet extends StatefulWidget {
   /// (default on mobile platforms). When `false`, uses simple click-to-toggle
   /// (default on desktop).
   final bool? holdToRecord;
+
+  /// Optional pre-processed AI result from direct inline voice recording.
+  final AIGatewayResult? initialResult;
 
   @override
   State<AIQuickEntrySheet> createState() => _AIQuickEntrySheetState();
@@ -110,6 +114,24 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
       duration: const Duration(milliseconds: 1100),
     );
     _textFocus.addListener(_handleTextFocus);
+    final initial = widget.initialResult;
+    if (initial != null) {
+      _drafts = List<TransactionDraft>.of(initial.drafts);
+      _assistantMessage = initial.message.trim().isEmpty
+          ? null
+          : initial.message.trim();
+      _turnHistory.add(
+        const AIConversationMessage(
+          role: 'user',
+          content: '[Lançamento enviado por áudio]',
+        ),
+      );
+      if (_assistantMessage != null) {
+        _turnHistory.add(
+          AIConversationMessage(role: 'assistant', content: _assistantMessage!),
+        );
+      }
+    }
   }
 
   @override

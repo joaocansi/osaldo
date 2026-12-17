@@ -6,6 +6,7 @@ import '../../../ui/widgets/app_select_field.dart';
 import '../../../ui/widgets/design_system.dart';
 import '../../../ui/widgets/primitives.dart';
 import '../../../ui/widgets/saldo_inputs.dart';
+import '../../ai/inline_voice_capture.dart';
 import '../widgets/card_visual_themes.dart';
 import '../widgets/finance_widgets.dart';
 
@@ -28,6 +29,9 @@ class TransactionsPage extends StatefulWidget {
     this.onAlternativeNewTransaction,
     this.aiQuickEntry = false,
     this.voiceEnabled = true,
+    this.voiceState = const InlineVoiceSnapshot(),
+    this.onVoiceToggle,
+    this.onVoiceCancel,
   });
 
   final List<FinanceTransaction> transactions;
@@ -39,6 +43,9 @@ class TransactionsPage extends StatefulWidget {
   final VoidCallback? onAlternativeNewTransaction;
   final bool aiQuickEntry;
   final bool voiceEnabled;
+  final InlineVoiceSnapshot voiceState;
+  final VoidCallback? onVoiceToggle;
+  final VoidCallback? onVoiceCancel;
 
   @override
   State<TransactionsPage> createState() => _TransactionsPageState();
@@ -89,6 +96,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
                     viewMode: _viewMode,
                     aiQuickEntry: widget.aiQuickEntry,
                     voiceEnabled: widget.voiceEnabled,
+                    voiceState: widget.voiceState,
+                    onVoiceToggle: widget.onVoiceToggle,
+                    onVoiceCancel: widget.onVoiceCancel,
                     onMonth: (next) =>
                         _setFilter(_filter.copyWith(month: next)),
                     onViewMode: (next) => setState(() => _viewMode = next),

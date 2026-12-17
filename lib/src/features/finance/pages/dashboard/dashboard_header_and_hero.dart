@@ -144,6 +144,9 @@ class _DashboardHeader extends StatelessWidget {
     required this.onAlternativeNewTransaction,
     required this.aiQuickEntry,
     required this.voiceEnabled,
+    required this.voiceState,
+    required this.onVoiceToggle,
+    required this.onVoiceCancel,
     required this.wide,
   });
 
@@ -154,6 +157,9 @@ class _DashboardHeader extends StatelessWidget {
   final VoidCallback? onAlternativeNewTransaction;
   final bool aiQuickEntry;
   final bool voiceEnabled;
+  final InlineVoiceSnapshot voiceState;
+  final VoidCallback? onVoiceToggle;
+  final VoidCallback? onVoiceCancel;
   final bool wide;
 
   @override
@@ -201,6 +207,9 @@ class _DashboardHeader extends StatelessWidget {
             voiceEnabled: voiceEnabled,
             onPrimary: onNewTransaction!,
             onAlternative: onAlternativeNewTransaction,
+            voiceState: voiceState,
+            onVoiceToggle: onVoiceToggle,
+            onVoiceCancel: onVoiceCancel,
           ),
       ],
     );
