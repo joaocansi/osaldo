@@ -8,19 +8,22 @@ DateTime addMonths(DateTime date, int months) {
 int mathMin(int a, int b) => a < b ? a : b;
 bool sameMonth(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month;
-String money(double value) =>
-    'R\$ ${value.toStringAsFixed(2).replaceAll('.', ',')}';
-String compactMoney(double value) {
-  final sign = value < 0 ? '-' : '';
-  final abs = value.abs();
-  if (abs >= 1000000) {
-    return '${sign}R\$ ${(abs / 1000000).toStringAsFixed(1).replaceAll('.', ',')}M';
-  }
-  if (abs >= 10000) {
-    return '${sign}R\$ ${(abs / 1000).toStringAsFixed(1).replaceAll('.', ',')}k';
-  }
-  return '$sign${money(abs)}';
+String money(double value) {
+  final negative = value < -0.004;
+  final fixed = value.abs().toStringAsFixed(2);
+  final dot = fixed.indexOf('.');
+  final integerPart = fixed.substring(0, dot);
+  final decimalPart = fixed.substring(dot + 1);
+  final grouped = integerPart.replaceAllMapped(
+    RegExp(r'\B(?=(\d{3})+(?!\d))'),
+    (_) => '.',
+  );
+  return '${negative ? '-' : ''}R\$ $grouped,$decimalPart';
 }
+
+/// Formats monetary values using full Brazilian currency formatting
+/// (`R$ 1.555.555,55`) without lossy `k`/`M` abbreviations.
+String compactMoney(double value) => money(value);
 
 String shortDate(DateTime value) =>
     '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';

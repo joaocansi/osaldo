@@ -138,7 +138,15 @@ const financeToolDefinitions = [
         'name': {'type': 'string', 'maxLength': 160},
         'kind': {
           'type': 'string',
-          'enum': ['account', 'cash', 'card'],
+          'enum': [
+            'account',
+            'digital',
+            'savings',
+            'investment',
+            'cash',
+            'benefit',
+            'card',
+          ],
         },
         'opening_balance_cents': {
           'type': 'integer',

@@ -1,15 +1,14 @@
 # OSaldo — Manual da Marca (Brand Book)
 
-Identidade visual oficial da marca **OSaldo**, construída ao redor do emblema **4A (Lâminas Aerodinâmicas)** e do sistema visual **Neutro Fosco + Acentos Contidos**.
+Identidade visual oficial da marca **OSaldo**, construída ao redor do emblema **S Entrelaçado com Seta de Crescimento** (Marfim Quente + Areia Fosca sobre Obsidiana) e do sistema visual **Neutro Fosco + Acentos Contidos**.
 
 ---
 
 ## 1. Conceito da Marca
 
-O símbolo **OSaldo (4A)** é formado por **duas lâminas aerodinâmicas opostas** em equilíbrio dinâmico:
-- A silhueta externa forma o **“O”** (controle completo, ciclo financeiro mensal).
-- O encontro das duas curvas no espaço negativo desenha um **“S”** contínuo (Saldo, fluxo positivo de caixa).
-- A lâmina superior em **Branco Pérola** representa clareza e transparência; a lâmina inferior em **Esmeralda** (`#059669 → #10B981 → #6EE7B7`) representa equilíbrio, reserva e crescimento patrimonial.
+O símbolo oficial do **OSaldo** combina um **“S” geométrico que se transforma em seta ascendente** entrelaçado por uma **haste vertical em areia fosca** (evocando o cifrão `$` e evolução patrimonial):
+- O entrelaçamento (por cima no arco superior, por baixo no centro, por cima no arco inferior) cria profundidade tátil sem efeitos artificiais.
+- Paleta da marca: **Obsidiana Carvão** (`#13171C`), **Marfim Quente** (`#EBE8E0`) e **Areia Champagne Fosca** (`#C4B090`).
 
 ---
 
@@ -24,6 +23,21 @@ O símbolo **OSaldo (4A)** é formado por **duas lâminas aerodinâmicas opostas
 | `osaldo-lockup-dark.svg` | Assinatura horizontal `[ícone] OSaldo` para fundos escuros |
 | `osaldo-lockup-light.svg` | Assinatura horizontal `[ícone] OSaldo` para fundos claros |
 
+### Pacote de Exportação PNG (`docs/brand/exports/`)
+
+| Arquivo | Dimensão | Uso recomendado |
+|---|---|---|
+| `icon-16x16.png`, `icon-32x32.png`, `icon-48x48.png` | `16–48px` | Favicons clássicos, abas de navegador, barra de tarefas |
+| `icon-64x64.png`, `icon-128x128.png` | `64–128px` | Extensões, cabeçalhos compactos, badges |
+| `icon-180x180.png` | `180×180px` | Apple Touch Icon (`iOS` / `Safari` — também em `website/assets/apple-touch-icon.png`) |
+| `icon-192x192.png`, `icon-512x512.png` | `192–512px` | PWA / Android Web Manifest (`website/assets/icon-192.png`, `icon-512.png`) |
+| `icon-1024x1024.png` | `1024×1024px` | App Store, Play Store, avatares em alta resolução |
+| `mark-dark-512x512.png`, `mark-dark-1024x1024.png` | `512–1024px` | Símbolo vazado transparente para fundos escuros / slides |
+| `mark-light-512x512.png` | `512×512px` | Símbolo em grafite + champagne para fundos claros / documentos |
+| `mark-monochrome-512x512.png` | `512×512px` | Versão monocromática branca (Android themed icon, carimbos) |
+| `lockup-dark-1200x343.png` | `1200×343px` | Assinatura horizontal pronta para sites, banners e apresentações escuras |
+| `lockup-light-1200x343.png` | `1200×343px` | Assinatura horizontal pronta para documentos, propostas e fundos claros |
+
 ### Regras de Uso
 - **Nome oficial:** sempre escrito junto, com **O** e **S** maiúsculos: **`OSaldo`** (nunca `O Saldo`, `oSaldo` ou `OSALDO`).
 - **Área de respiro mínima:** `0.25×` a largura do símbolo em todos os lados.
@@ -37,9 +51,9 @@ O símbolo **OSaldo (4A)** é formado por **duas lâminas aerodinâmicas opostas
 ### Acentos de Marca & Semântica
 | Nome | HEX | RGB | Uso |
 |---|---|---|---|
-| **Emerald Core** | `#10B981` | `16, 185, 129` | Cor assinatura da lâmina inferior da logo |
-| **Emerald Mint** | `#6EE7B7` | `110, 231, 183` | Ponta luminosa do degradê da logo |
-| **Emerald Deep** | `#059669` | `5, 150, 105` | Base do degradê da logo |
+| **Mark Canvas** | `#13171C` | `19, 23, 28` | Fundo fosco oficial do ícone OSaldo |
+| **Warm Ivory** | `#EBE8E0` | `235, 232, 224` | Traço do “S” e seta de crescimento |
+| **Matte Sand** | `#C4B090` | `196, 176, 144` | Haste vertical entrelaçada da logo |
 | **Signal Green (Dark / Light)** | `#34D399` / `#15803D` | `52, 211, 153` / `21, 128, 61` | Receitas, poupança, livre para gastar |
 | **Cobalt Blue (Dark / Light)** | `#3B82F6` / `#1D4ED8` | `59, 130, 246` / `29, 78, 216` | Seleção ativa, parcelas, foco |
 | **Alert Red (Dark / Light)** | `#F87171` / `#C83E3B` | `248, 113, 113` / `200, 62, 59` | Alertas, estourado, ações destrutivas |

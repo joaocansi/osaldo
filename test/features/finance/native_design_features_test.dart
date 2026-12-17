@@ -142,9 +142,17 @@ void main() {
   );
 
   testWidgets(
-    'Separated AccountsPage shows Contas inspector on desktop and Wallet deck on mobile Cartões',
+    'Separated AccountsPage shows glanceable tabular Contas and Option 2 Cartões on desktop and mobile',
     (tester) async {
       setViewport(tester, const Size(1360, 820));
+      final reserveAccount = FinanceAccount(
+        id: 'acc-reserve',
+        name: 'Reserva CDI',
+        kind: 'savings',
+        openingBalance: 12000,
+      );
+      FinanceAccount? openedAccount;
+      FinanceAccount? paidCard;
 
       await tester.pumpWidget(
         MaterialApp(
@@ -152,7 +160,7 @@ void main() {
           home: Scaffold(
             body: AccountsPage(
               section: AccountsViewSection.accounts,
-              accounts: [itauAccount, itauBlack],
+              accounts: [itauAccount, reserveAccount, itauBlack],
               transactions: [recurringRent, salary],
               month: month,
               balanceFor: (a) => a.openingBalance,
@@ -160,20 +168,31 @@ void main() {
               availableFor: (_) => 10160,
               onAdd: (_) {},
               onDelete: (_) {},
-              onOpen: (_) {},
+              onOpen: (a) => openedAccount = a,
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Contas e Carteiras'), findsOneWidget);
-      expect(find.text('INSPETOR · CONTA'), findsOneWidget);
-      expect(find.text('DÉBITOS RECORRENTES NESTA CONTA'), findsOneWidget);
+      expect(find.text('Contas'), findsOneWidget);
+      expect(find.text('SALDO CONSOLIDADO'), findsOneWidget);
+      expect(find.text('Itaú Corrente'), findsOneWidget);
+      expect(find.text('Reserva CDI'), findsOneWidget);
+      expect(find.text('Poupança / Reserva'), findsWidgets);
       expect(find.text('Itaú Black'), findsNothing);
 
-      // Mobile Apple Wallet stacked deck on separated Cartões section
-      tester.view.physicalSize = const Size(390, 820);
+      // Category filter pill filters the table cleanly.
+      await tester.tap(find.text('Poupança / Reserva').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Reserva CDI'), findsOneWidget);
+      expect(find.text('Itaú Corrente'), findsNothing);
+
+      await tester.tap(find.text('Todas (2)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Itaú Corrente'), findsOneWidget);
+
+      // Desktop & mobile Option 2 glanceable Cartões view (no click needed for limits/invoice)
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.build(Brightness.dark),
@@ -189,27 +208,38 @@ void main() {
               onAdd: (_) {},
               onDelete: (_) {},
               onOpen: (_) {},
+              onPayCard: (card, _) => paidCard = card,
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Toque no baralho para alternar'), findsOneWidget);
+      expect(find.text('Cartões de crédito'), findsOneWidget);
+      expect(find.text('FATURAS EM ABERTO'), findsOneWidget);
       expect(find.text('Itaú Black'), findsOneWidget);
       expect(find.text('Nubank'), findsOneWidget);
       expect(find.text('Fecha 6 · Vence 14'), findsOneWidget);
+
+      await tester.tap(find.text('Pagar').first);
+      await tester.pumpAndSettle();
+      expect(paidCard?.id, itauBlack.id);
       expect(tester.takeException(), isNull);
 
-      // Mobile rich self-contained account cards on separated Contas section
-      FinanceAccount? openedAccount;
+      // Mobile Cartões & Contas compact rows
+      tester.view.physicalSize = const Size(390, 820);
+      await tester.pumpAndSettle();
+      expect(find.text('Cartões'), findsOneWidget);
+      expect(find.text('Itaú Black'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.build(Brightness.dark),
           home: Scaffold(
             body: AccountsPage(
               section: AccountsViewSection.accounts,
-              accounts: [itauAccount, itauBlack],
+              accounts: [itauAccount, reserveAccount, itauBlack],
               transactions: [recurringRent, salary],
               month: month,
               balanceFor: (a) => a.openingBalance,
@@ -224,14 +254,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Contas e Carteiras'), findsOneWidget);
-      expect(
-        find.text('Toque em uma conta para ver transações'),
-        findsOneWidget,
-      );
-      expect(find.text('INSPETOR · CONTA'), findsNothing);
-      expect(find.text('Ver transações (2) →'), findsOneWidget);
-      expect(find.text('1 débito fixo · R\$ 1800,00'), findsOneWidget);
+      expect(find.text('Contas'), findsOneWidget);
+      expect(find.text('SALDO TOTAL'), findsOneWidget);
+      expect(find.text('Itaú Corrente'), findsOneWidget);
 
       await tester.tap(find.text('Itaú Corrente'));
       await tester.pumpAndSettle();

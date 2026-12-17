@@ -111,12 +111,20 @@ extension _FinanceShellSheets on _FinanceShellState {
       );
       return false;
     }
+    final effectiveDraft =
+        initialDraft ??
+        (editing == null &&
+                _page == FinancePageIndex.transactions &&
+                _transactionsViewMode == TransactionsViewMode.calendar &&
+                _selectedCalendarDate != null
+            ? TransactionDraft.template(date: _selectedCalendarDate)
+            : null);
     final result = await showAdaptiveSheet<TransactionSaveResult>(
       context: context,
       builder: (_) => TransactionEditor(
         accounts: _controller.accounts,
         editing: editing,
-        initialDraft: initialDraft,
+        initialDraft: effectiveDraft,
       ),
     );
     if (result == null || result.items.isEmpty) return false;
@@ -164,7 +172,73 @@ extension _FinanceShellSheets on _FinanceShellState {
     }
   }
 
-  Future<void> _openAIQuickEntry() async {
+  bool _canStartInlineVoice() {
+    if (!_allowMutation()) return false;
+    if (_controller.accounts.isEmpty) {
+      _selectPage(FinancePageIndex.accounts);
+      _showVoiceMessage(
+        'Crie uma conta ou cartão antes do primeiro lançamento.',
+      );
+      return false;
+    }
+    if (!_settings.hasAIKey) {
+      _showVoiceMessage(
+        'Configure sua chave de IA em Configurações para falar com o Saldo.',
+        openSettings: true,
+      );
+      return false;
+    }
+    return true;
+  }
+
+  void _showVoiceMessage(String message, {bool openSettings = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          behavior: SnackBarBehavior.floating,
+          action: openSettings
+              ? SnackBarAction(
+                  label: 'Configurar',
+                  onPressed: () => _selectPage(FinancePageIndex.settings),
+                )
+              : null,
+        ),
+      );
+  }
+
+  void _startInlineVoice({required bool holdGesture}) {
+    _inlineVoice.startListening(
+      canStart: _canStartInlineVoice,
+      onMessage: _showVoiceMessage,
+      holdGesture: holdGesture,
+    );
+  }
+
+  void _stopAndProcessInlineVoice() {
+    _inlineVoice.stopAndProcess(
+      processAudio: (audio) =>
+          _assistant.ask(prompt: '', settings: _settings.ai, audio: audio),
+      onResult: (result) => _openAIQuickEntry(initialResult: result),
+      onMessage: _showVoiceMessage,
+    );
+  }
+
+  void _cancelInlineVoice() {
+    _inlineVoice.cancelListening();
+  }
+
+  void _toggleInlineVoice() {
+    if (_inlineVoice.isListening) {
+      _stopAndProcessInlineVoice();
+    } else if (_inlineVoice.isIdle) {
+      _startInlineVoice(holdGesture: false);
+    }
+  }
+
+  Future<void> _openAIQuickEntry({AIGatewayResult? initialResult}) async {
     if (!_allowMutation()) return;
     if (_controller.accounts.isEmpty) {
       _selectPage(2);
@@ -186,6 +260,7 @@ extension _FinanceShellSheets on _FinanceShellState {
         hasAIKey: _settings.hasAIKey,
         accounts: _controller.accounts,
         onConfirmDraft: _saveDraftDirectly,
+        initialResult: initialResult,
       ),
     );
     if (!mounted || action == null) return;

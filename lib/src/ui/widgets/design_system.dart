@@ -33,6 +33,17 @@ abstract final class SaldoTextStyles {
     letterSpacing: letterSpacing,
     fontFeatures: tabularFeatures,
   );
+
+  static TextStyle kicker(
+    BuildContext context, {
+    double fontSize = 10.5,
+    Color? color,
+  }) => TextStyle(
+    fontSize: fontSize,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0.65,
+    color: color ?? Theme.of(context).colorScheme.onSurfaceVariant,
+  );
 }
 
 /// Convenience semantic accents from the matte neutral system.
@@ -146,12 +157,18 @@ class SaldoMatteCard extends StatelessWidget {
     );
 
     if (onTap == null) {
-      return Container(decoration: decoration, padding: padding, child: child);
+      return Container(
+        decoration: decoration,
+        clipBehavior: Clip.antiAlias,
+        padding: padding,
+        child: child,
+      );
     }
 
     return Material(
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(radius),
+      clipBehavior: Clip.antiAlias,
       child: Ink(
         decoration: decoration,
         child: InkWell(
@@ -215,10 +232,11 @@ class SegmentedPillToggle<T> extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final colors = Theme.of(context).colorScheme;
     return Container(
+      height: 40,
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: dark ? SaldoBrandColors.darkSidebar : SaldoBrandColors.beige100,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: saldoHairlineBorder(context)),
       ),
       child: Row(

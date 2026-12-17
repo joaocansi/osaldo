@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:core/core.dart';
 
+import '../../../platform/platform_voice_recorder.dart';
 import '../../../ui/app_theme.dart';
 import '../../../ui/widgets/design_system.dart';
 import '../../../ui/widgets/saldo_inputs.dart';
@@ -41,6 +42,7 @@ class AIQuickEntrySheet extends StatefulWidget {
     required this.onConfirmDraft,
     this.recorder,
     this.holdToRecord,
+    this.initialResult,
   });
 
   final AssistantService service;
@@ -54,6 +56,9 @@ class AIQuickEntrySheet extends StatefulWidget {
   /// (default on mobile platforms). When `false`, uses simple click-to-toggle
   /// (default on desktop).
   final bool? holdToRecord;
+
+  /// Optional pre-processed AI result from direct inline voice recording.
+  final AIGatewayResult? initialResult;
 
   @override
   State<AIQuickEntrySheet> createState() => _AIQuickEntrySheetState();
@@ -103,12 +108,30 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
   void initState() {
     super.initState();
     _ownsRecorder = widget.recorder == null;
-    _recorder = widget.recorder ?? LocalVoiceRecorder();
+    _recorder = widget.recorder ?? PlatformVoiceRecorder();
     _pulseController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1100),
     );
     _textFocus.addListener(_handleTextFocus);
+    final initial = widget.initialResult;
+    if (initial != null) {
+      _drafts = List<TransactionDraft>.of(initial.drafts);
+      _assistantMessage = initial.message.trim().isEmpty
+          ? null
+          : initial.message.trim();
+      _turnHistory.add(
+        const AIConversationMessage(
+          role: 'user',
+          content: '[Lançamento enviado por áudio]',
+        ),
+      );
+      if (_assistantMessage != null) {
+        _turnHistory.add(
+          AIConversationMessage(role: 'assistant', content: _assistantMessage!),
+        );
+      }
+    }
   }
 
   @override
@@ -162,6 +185,7 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
       _tapHint = null;
       _voiceLevel = 0;
     });
+    final startClock = Stopwatch()..start();
     try {
       await _levelSub?.cancel();
       _levelSub = null;
@@ -175,6 +199,11 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
         _pendingCancelAfterStart = false;
         _pendingStopAfterStart = false;
         await _recorder.cancel();
+        if (mounted &&
+            !_slideCancelled &&
+            startClock.elapsedMilliseconds > 400) {
+          _showTapHint('Microfone liberado! Segure novamente para falar.');
+        }
         return;
       }
       if (_pendingStopAfterStart) {
@@ -199,6 +228,12 @@ class _AIQuickEntrySheetState extends State<AIQuickEntrySheet>
         if (!mounted || !_recording) return;
         setState(() => _recordSeconds++);
       });
+    } on VoicePermissionJustGrantedException catch (error) {
+      _startingVoice = false;
+      _pendingStopAfterStart = false;
+      _pendingCancelAfterStart = false;
+      if (!mounted) return;
+      _showTapHint(error.message);
     } on VoiceRecorderException catch (error) {
       _startingVoice = false;
       _pendingStopAfterStart = false;

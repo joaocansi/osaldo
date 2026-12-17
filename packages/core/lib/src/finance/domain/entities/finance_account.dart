@@ -136,6 +136,21 @@ String? sanitizeCardStyle(String? value) {
   return normalized;
 }
 
+const cashAccountKindOptions = <String, String>{
+  'account': 'Conta corrente',
+  'digital': 'Conta digital',
+  'savings': 'Poupança / Reserva',
+  'investment': 'Investimentos',
+  'cash': 'Carteira / Dinheiro',
+  'benefit': 'Benefícios',
+};
+
+String accountKindLabel(String kind) {
+  final canonical = canonicalAccountKind(kind);
+  if (canonical == 'card') return 'Cartão de crédito';
+  return cashAccountKindOptions[canonical] ?? 'Conta corrente';
+}
+
 String canonicalAccountKind(String value) {
   final normalized = value
       .trim()
@@ -162,14 +177,60 @@ String canonicalAccountKind(String value) {
   }.contains(normalized)) {
     return 'card';
   }
-  if ({'cash', 'wallet', 'carteira', 'dinheiro'}.contains(normalized)) {
+  if ({
+    'cash',
+    'wallet',
+    'carteira',
+    'dinheiro',
+    'especie',
+    'carteira dinheiro',
+  }.contains(normalized)) {
     return 'cash';
+  }
+  if ({'digital', 'conta digital', 'banco digital'}.contains(normalized)) {
+    return 'digital';
+  }
+  if ({
+    'savings',
+    'saving',
+    'poupanca',
+    'reserva',
+    'poupanca reserva',
+    'reserva de emergencia',
+    'cdi',
+    'caixinha',
+  }.contains(normalized)) {
+    return 'savings';
+  }
+  if ({
+    'investment',
+    'investments',
+    'investimento',
+    'investimentos',
+    'corretora',
+  }.contains(normalized)) {
+    return 'investment';
+  }
+  if ({
+    'benefit',
+    'benefits',
+    'beneficio',
+    'beneficios',
+    'vr',
+    'va',
+    'vale',
+    'vale refeicao',
+    'vale alimentacao',
+  }.contains(normalized)) {
+    return 'benefit';
   }
   if ({
     'account',
     'bank account',
+    'checking',
     'conta',
     'conta bancaria',
+    'conta corrente',
   }.contains(normalized)) {
     return 'account';
   }

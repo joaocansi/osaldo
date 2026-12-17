@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -7,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:uuid/uuid.dart';
 import 'package:core/core.dart';
 
+import '../../platform/platform_voice_recorder.dart';
 import '../../ui/app_theme.dart';
 import '../../ui/widgets/design_system.dart';
 import '../../ui/widgets/saldo_inputs.dart';
@@ -26,6 +28,7 @@ class AssistantPage extends StatefulWidget {
     required this.onAccountDraft,
     required this.onOpenSettings,
     required this.historyRepository,
+    this.recorder,
   });
 
   final AssistantService service;
@@ -34,6 +37,7 @@ class AssistantPage extends StatefulWidget {
   final Future<FinanceAccount?> Function(AccountDraft) onAccountDraft;
   final VoidCallback onOpenSettings;
   final AIConversationRepository historyRepository;
+  final VoiceRecorder? recorder;
 
   @override
   State<AssistantPage> createState() => _AssistantPageState();
@@ -43,8 +47,16 @@ class _AssistantPageState extends State<AssistantPage> {
   static const _uuid = Uuid();
   final _input = TextEditingController();
   final _scrollController = ScrollController();
+  late final VoiceRecorder _recorder;
+  late final bool _ownsRecorder;
   final List<_ChatEntry> _history = [];
   bool _sending = false;
+  bool _recording = false;
+  bool _startingVoice = false;
+  double _voiceLevel = 0;
+  int _recordSeconds = 0;
+  Timer? _recordTimer;
+  StreamSubscription<double>? _levelSub;
   List<AIProgressEvent> _progress = [];
   List<AIConversation> _conversations = [];
   String? _activeConversationId;
@@ -53,6 +65,8 @@ class _AssistantPageState extends State<AssistantPage> {
   @override
   void initState() {
     super.initState();
+    _ownsRecorder = widget.recorder == null;
+    _recorder = widget.recorder ?? PlatformVoiceRecorder();
     _loadHistory();
   }
 
@@ -198,14 +212,119 @@ class _AssistantPageState extends State<AssistantPage> {
 
   @override
   void dispose() {
+    _recordTimer?.cancel();
+    unawaited(_levelSub?.cancel());
+    if (_ownsRecorder) {
+      unawaited(_recorder.dispose());
+    }
     _input.dispose();
     _scrollController.dispose();
     super.dispose();
   }
 
-  Future<void> _send() async {
-    final prompt = _input.text.trim();
-    if (prompt.isEmpty || _sending) return;
+  Future<void> _startVoiceRecording() async {
+    if (_sending || _recording || _startingVoice || _loadingHistory) return;
+    _startingVoice = true;
+    try {
+      await _levelSub?.cancel();
+      _levelSub = null;
+      await _recorder.start();
+      if (!mounted) {
+        unawaited(_recorder.cancel());
+        return;
+      }
+      _startingVoice = false;
+      unawaited(HapticFeedback.mediumImpact());
+      _levelSub = _recorder.levelStream.listen((level) {
+        if (!mounted || !_recording) return;
+        setState(() => _voiceLevel = level);
+      });
+      _recordTimer?.cancel();
+      setState(() {
+        _recording = true;
+        _recordSeconds = 0;
+        _voiceLevel = 0;
+      });
+      _recordTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted || !_recording) return;
+        setState(() => _recordSeconds++);
+      });
+    } on VoicePermissionJustGrantedException catch (error) {
+      _startingVoice = false;
+      _showHistoryError(error.message);
+    } on VoiceRecorderException catch (error) {
+      _startingVoice = false;
+      _showHistoryError(error.message);
+    } catch (_) {
+      _startingVoice = false;
+      _showHistoryError(
+        'Não foi possível acessar o microfone. Você pode digitar normalmente.',
+      );
+    }
+  }
+
+  Future<void> _cancelVoiceRecording() async {
+    _startingVoice = false;
+    _recordTimer?.cancel();
+    final sub = _levelSub;
+    _levelSub = null;
+    if (mounted) {
+      setState(() {
+        _recording = false;
+        _voiceLevel = 0;
+        _recordSeconds = 0;
+      });
+    }
+    unawaited(sub?.cancel());
+    await _recorder.cancel();
+  }
+
+  Future<void> _stopAndSendVoice() async {
+    if (!_recording || _sending) return;
+    _recordTimer?.cancel();
+    final sub = _levelSub;
+    _levelSub = null;
+    setState(() {
+      _recording = false;
+      _voiceLevel = 0;
+      _recordSeconds = 0;
+    });
+    unawaited(sub?.cancel());
+    unawaited(HapticFeedback.lightImpact());
+    try {
+      final audio = await _recorder.stop();
+      if (audio == null) return;
+      await _send(audio: audio);
+    } on VoiceRecorderException catch (error) {
+      _showHistoryError(error.message);
+    } catch (_) {
+      _showHistoryError('Não foi possível finalizar a gravação de áudio.');
+    }
+  }
+
+  String _formatAudioDuration(Duration duration) {
+    final total = duration.inSeconds < 1 ? 1 : duration.inSeconds;
+    final minutes = (total ~/ 60).toString().padLeft(2, '0');
+    final seconds = (total % 60).toString().padLeft(2, '0');
+    return '$minutes:$seconds';
+  }
+
+  Future<void> _send({RecordedAudio? audio}) async {
+    final typedPrompt = _input.text.trim();
+    if ((typedPrompt.isEmpty && audio == null) || _sending) return;
+    final displayMessage = audio == null
+        ? typedPrompt
+        : typedPrompt.isEmpty
+        ? '🎙️ Mensagem de áudio (${_formatAudioDuration(audio.duration)})'
+        : '$typedPrompt\n🎙️ Áudio (${_formatAudioDuration(audio.duration)})';
+    final modelPrompt = audio == null
+        ? typedPrompt
+        : typedPrompt.isEmpty
+        ? 'Ouça o áudio do usuário em português do Brasil e atenda ao pedido: '
+              'responda dúvidas financeiras usando as ferramentas de consulta '
+              'ou prepare rascunhos de transações, contas ou cartões quando '
+              'solicitado.'
+        : typedPrompt;
     final conversation = [
       for (final entry in _history)
         AIConversationMessage(
@@ -214,7 +333,7 @@ class _AssistantPageState extends State<AssistantPage> {
         ),
     ];
     setState(() {
-      _history.add(_ChatEntry(prompt, user: true));
+      _history.add(_ChatEntry(displayMessage, user: true));
       _input.clear();
       _sending = true;
       _progress = [];
@@ -223,13 +342,15 @@ class _AssistantPageState extends State<AssistantPage> {
     String? conversationId;
     AIGatewayResult? result;
     try {
-      conversationId = await _ensureConversation(prompt);
+      conversationId = await _ensureConversation(
+        typedPrompt.isNotEmpty ? typedPrompt : 'Pedido por áudio',
+      );
       await widget.historyRepository.addMessage(
         AIStoredMessage(
           id: _uuid.v4(),
           conversationId: conversationId,
           role: 'user',
-          content: prompt,
+          content: displayMessage,
           createdAt: DateTime.now(),
         ),
       );
@@ -241,10 +362,11 @@ class _AssistantPageState extends State<AssistantPage> {
     if (result == null) {
       try {
         result = await widget.service.ask(
-          prompt: prompt,
+          prompt: modelPrompt,
           settings: widget.settings.ai,
           history: conversation,
           conversationContext: _conversationContext(),
+          audio: audio,
           onProgress: (event) {
             if (!mounted) return;
             setState(() {

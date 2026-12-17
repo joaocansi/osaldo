@@ -7,6 +7,7 @@ import 'package:core/core.dart';
 import '../../../ui/app_theme.dart';
 import '../../../ui/widgets/design_system.dart';
 import '../../../ui/widgets/saldo_mark.dart';
+import '../../ai/inline_voice_capture.dart';
 import '../extensions/transaction_style.dart';
 import 'card_visual_themes.dart';
 
@@ -62,7 +63,7 @@ class MonthSelector extends StatelessWidget {
     );
 
     return Container(
-      height: 42,
+      height: 40,
       decoration: BoxDecoration(
         color: dark ? SaldoBrandColors.darkSurface : SaldoBrandColors.white,
         borderRadius: BorderRadius.circular(12),
@@ -133,6 +134,17 @@ class SummaryCard extends StatelessWidget {
     final dark = theme.brightness == Brightness.dark;
     final resolvedBadgeColor = badgeColor ?? color;
 
+    final isDarkHighlighted = highlighted && dark;
+    final labelColor = isDarkHighlighted
+        ? SaldoBrandColors.beige50.withValues(alpha: .88)
+        : colors.onSurfaceVariant;
+    final primaryValueColor = isDarkHighlighted
+        ? SaldoBrandColors.white
+        : (valueColor ?? colors.onSurface);
+    final footerColor = isDarkHighlighted
+        ? SaldoBrandColors.beige50.withValues(alpha: .82)
+        : colors.onSurfaceVariant;
+
     final content = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
       child: Column(
@@ -148,9 +160,7 @@ class SummaryCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
-                    color: highlighted
-                        ? SaldoBrandColors.beige50.withValues(alpha: .88)
-                        : colors.onSurfaceVariant,
+                    color: labelColor,
                   ),
                 ),
               ),
@@ -162,9 +172,9 @@ class SummaryCard extends StatelessWidget {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: highlighted
+                    color: isDarkHighlighted
                         ? Colors.white.withValues(alpha: .16)
-                        : resolvedBadgeColor.withValues(alpha: .14),
+                        : resolvedBadgeColor.withValues(alpha: .12),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
@@ -174,7 +184,7 @@ class SummaryCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
-                      color: highlighted
+                      color: isDarkHighlighted
                           ? SaldoBrandColors.white
                           : resolvedBadgeColor,
                       fontFeatures: SaldoTextStyles.tabularFeatures,
@@ -194,9 +204,7 @@ class SummaryCard extends StatelessWidget {
                 context,
                 fontSize: highlighted ? 32 : 28,
                 fontWeight: highlighted ? FontWeight.w700 : FontWeight.w600,
-                color: highlighted
-                    ? SaldoBrandColors.white
-                    : (valueColor ?? colors.onSurface),
+                color: primaryValueColor,
               ),
             ),
           ),
@@ -208,9 +216,7 @@ class SummaryCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 13.5,
-                color: highlighted
-                    ? SaldoBrandColors.beige50.withValues(alpha: .82)
-                    : colors.onSurfaceVariant,
+                color: footerColor,
                 fontWeight: FontWeight.w500,
                 fontFeatures: SaldoTextStyles.tabularFeatures,
               ),
@@ -223,13 +229,29 @@ class SummaryCard extends StatelessWidget {
     if (highlighted) {
       return Container(
         decoration: BoxDecoration(
-          color: dark ? const Color(0xff161A24) : SaldoBrandColors.ink,
+          gradient: dark
+              ? null
+              : const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [SaldoBrandColors.white, Color(0xffF5F7FA)],
+                ),
+          color: dark ? const Color(0xff161A24) : null,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: dark
                 ? Colors.white.withValues(alpha: .10)
-                : SaldoBrandColors.ink,
+                : SaldoBrandColors.beige300,
           ),
+          boxShadow: dark
+              ? null
+              : [
+                  BoxShadow(
+                    color: const Color(0xff0F172A).withValues(alpha: .04),
+                    blurRadius: 10,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
         ),
         child: content,
       );

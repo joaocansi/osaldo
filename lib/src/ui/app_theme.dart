@@ -158,6 +158,7 @@ abstract final class AppTheme {
         ),
       ),
       popupMenuTheme: PopupMenuThemeData(
+        position: PopupMenuPosition.under,
         color: surface,
         surfaceTintColor: Colors.transparent,
         elevation: windows ? 4 : 8,
@@ -251,12 +252,14 @@ abstract final class AppTheme {
         style: ButtonStyle(
           backgroundColor: WidgetStatePropertyAll(scheme.primary),
           foregroundColor: WidgetStatePropertyAll(scheme.onPrimary),
-          minimumSize: const WidgetStatePropertyAll(Size(0, 44)),
+          minimumSize: const WidgetStatePropertyAll(Size(0, 40)),
           padding: const WidgetStatePropertyAll(
-            EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+            EdgeInsets.symmetric(horizontal: 16, vertical: 0),
           ),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          visualDensity: VisualDensity.standard,
           textStyle: const WidgetStatePropertyAll(
-            TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+            TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
           ),
           shape: WidgetStatePropertyAll(buttonShape),
           overlayColor: buttonOverlay,
@@ -266,12 +269,14 @@ abstract final class AppTheme {
         style: ButtonStyle(
           foregroundColor: WidgetStatePropertyAll(scheme.onSurface),
           side: WidgetStatePropertyAll(BorderSide(color: cardBorderColor)),
-          minimumSize: const WidgetStatePropertyAll(Size(0, 44)),
+          minimumSize: const WidgetStatePropertyAll(Size(0, 40)),
           padding: const WidgetStatePropertyAll(
-            EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+            EdgeInsets.symmetric(horizontal: 15, vertical: 0),
           ),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          visualDensity: VisualDensity.standard,
           textStyle: const WidgetStatePropertyAll(
-            TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+            TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
           ),
           shape: WidgetStatePropertyAll(buttonShape),
           overlayColor: surfaceOverlay,

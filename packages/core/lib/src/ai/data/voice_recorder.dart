@@ -158,8 +158,9 @@ class LocalVoiceRecorder implements VoiceRecorder {
     await cancel();
     if (!Platform.isLinux) {
       throw const VoiceRecorderException(
-        'Gravação direta de áudio está disponível no Linux. Você pode digitar '
-        'naturalmente no campo abaixo ou desativar a voz em Configurações.',
+        'Gravação direta de áudio está disponível no Android e no Linux. Você '
+        'pode digitar naturalmente no campo abaixo ou desativar a voz em '
+        'Configurações.',
       );
     }
 

@@ -1,4 +1,37 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="512" height="512">
-  <path d="M 24 64 C 22 36 44 17 72 21 C 85 23 94 31 99 42 C 87 35 74 34 62 40 C 51 45 45 55 44 68 C 35 70 27 68 24 64 Z" fill="currentColor"/>
-  <path d="M 96 56 C 98 84 76 103 48 99 C 35 97 26 89 21 78 C 33 85 46 86 58 80 C 69 75 75 65 76 52 C 85 50 93 52 96 56 Z" fill="currentColor"/>
+  <defs>
+    <linearGradient id="obsidianBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1C222D"/>
+      <stop offset="100%" stop-color="#090C11"/>
+    </linearGradient>
+    <linearGradient id="champagne" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F2DFB6"/>
+      <stop offset="50%" stop-color="#C9AA78"/>
+      <stop offset="100%" stop-color="#8C7046"/>
+    </linearGradient>
+    <linearGradient id="ivory" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E6E1D6"/>
+    </linearGradient>
+    <linearGradient id="ink" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#111318"/>
+      <stop offset="100%" stop-color="#2B313F"/>
+    </linearGradient>
+    <mask id="pillarMask">
+      <rect width="120" height="120" fill="white"/>
+      <path d="M 48.0 56.5 C 55.0 58.0 65.0 60.5 72.0 63.0" fill="none" stroke="black" stroke-width="17.0" stroke-linecap="butt"/>
+    </mask>
+    <mask id="sMask">
+      <rect width="120" height="120" fill="white"/>
+      <rect x="52.5" y="18.0" width="15.0" height="19.0" fill="black"/>
+      <rect x="52.5" y="83.0" width="15.0" height="19.0" fill="black"/>
+    </mask>
+
+  </defs>
+  
+  <g>
+    <polygon points="56,16 64,12 64,104 56,108" fill="#FFFFFF"/>
+    <path d="M 38.0 76.0 C 38.0 88.0 47.5 93.5 60.0 93.5 C 73.0 93.5 81.0 85.8 81.0 75.5 C 81.0 64.5 71.0 62.0 60.0 59.2 C 48.5 56.4 39.5 52.6 39.5 42.0 C 39.5 31.5 48.0 26.2 60.0 26.2 C 68.5 26.2 74.5 29.8 78.0 35.5 L 92.0 22.0" fill="none" stroke="#FFFFFF" stroke-width="10.2" stroke-linecap="butt" stroke-linejoin="miter"/>
+    <path d="M 102.0 14.0 L 82.0 18.5 L 90.0 24.5 L 95.5 34.0 Z" fill="#FFFFFF"/>
+  </g>
 </svg>

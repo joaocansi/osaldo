@@ -72,7 +72,7 @@ class _OSaldoAppState extends State<OSaldoApp> {
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
-    title: 'OSaldo',
+    title: 'Saldo',
     themeMode: _themeMode,
     theme: AppTheme.build(Brightness.light),
     darkTheme: AppTheme.build(Brightness.dark),

@@ -122,10 +122,9 @@ class FinanceTopBar extends StatelessWidget {
   }
 }
 
-/// Mobile Native thumb-first navigation: matte floating dock on the left
-/// (`Início`, `Extrato`, `Agenda`, `Mais`) + high-contrast right-thumb
-/// rounded-square Voice / Quick-Entry button.
-class SaldoMobileBottomBar extends StatelessWidget {
+/// Classic 5-slot edge-to-edge bottom bar (`Início`, `Extrato`, central `+`/mic,
+/// `Agenda`, `Mais`) with direct inline voice capture on the center circle.
+class SaldoMobileBottomBar extends StatefulWidget {
   const SaldoMobileBottomBar({
     super.key,
     required this.selectedPage,
@@ -135,6 +134,12 @@ class SaldoMobileBottomBar extends StatelessWidget {
     this.aiQuickEntry = false,
     this.voiceEnabled = true,
     this.onRegisterLongPress,
+    this.voiceState = const InlineVoiceSnapshot(),
+    this.onVoiceHoldStart,
+    this.onVoiceHoldEnd,
+    this.onVoiceCancel,
+    this.onVoiceToggle,
+    this.holdToRecord,
   });
 
   final int selectedPage;
@@ -144,75 +149,128 @@ class SaldoMobileBottomBar extends StatelessWidget {
   final bool aiQuickEntry;
   final bool voiceEnabled;
   final VoidCallback? onRegisterLongPress;
+  final InlineVoiceSnapshot voiceState;
+  final VoidCallback? onVoiceHoldStart;
+  final VoidCallback? onVoiceHoldEnd;
+  final VoidCallback? onVoiceCancel;
+  final VoidCallback? onVoiceToggle;
+  final bool? holdToRecord;
+
+  @override
+  State<SaldoMobileBottomBar> createState() => _SaldoMobileBottomBarState();
+}
+
+class _SaldoMobileBottomBarState extends State<SaldoMobileBottomBar> {
+  double _slideCancelProgress = 0;
+
+  bool get _useHoldToRecord {
+    if (widget.holdToRecord != null) return widget.holdToRecord!;
+    return defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS;
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final dark = theme.brightness == Brightness.dark;
-    final dockBg = dark ? SaldoBrandColors.darkSurface : SaldoBrandColors.white;
+    final barBg = dark ? const Color(0xff10131A) : SaldoBrandColors.white;
     final isMore =
-        selectedPage == FinancePageIndex.accounts ||
-        selectedPage == FinancePageIndex.cards ||
-        selectedPage == FinancePageIndex.budgets ||
-        selectedPage == FinancePageIndex.analytics ||
-        selectedPage == FinancePageIndex.assistant ||
-        selectedPage == FinancePageIndex.settings;
+        widget.selectedPage == FinancePageIndex.accounts ||
+        widget.selectedPage == FinancePageIndex.cards ||
+        widget.selectedPage == FinancePageIndex.budgets ||
+        widget.selectedPage == FinancePageIndex.analytics ||
+        widget.selectedPage == FinancePageIndex.assistant ||
+        widget.selectedPage == FinancePageIndex.settings;
+    final showBanner = !widget.voiceState.isIdle;
 
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
-        child: Row(
-          children: [
-            Expanded(
-              child: Container(
-                height: 58,
+    return Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.bottomCenter,
+      children: [
+        if (showBanner)
+          Positioned(
+            top: -48,
+            left: 12,
+            right: 12,
+            child: Center(
+              child: _InlineVoiceFloatingBanner(
+                voiceState: widget.voiceState,
+                holdToRecord: _useHoldToRecord,
+                cancelProgress: _slideCancelProgress,
+                onCancel: widget.onVoiceCancel,
+              ),
+            ),
+          ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: barBg,
+            border: Border(
+              top: BorderSide(color: saldoHairlineBorder(context)),
+            ),
+          ),
+          child: SafeArea(
+            top: false,
+            child: SizedBox(
+              height: 62,
+              child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
-                decoration: BoxDecoration(
-                  color: dockBg,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: saldoHairlineBorder(context)),
-                  boxShadow: dark
-                      ? null
-                      : [
-                          BoxShadow(
-                            color: const Color(0xff0F172A)
-                                .withValues(alpha: .08),
-                            blurRadius: 16,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                ),
                 child: Row(
                   children: [
                     Expanded(
                       child: _MobileBarItem(
-                        icon: selectedPage == FinancePageIndex.dashboard
+                        icon: widget.selectedPage == FinancePageIndex.dashboard
                             ? Icons.home_rounded
                             : Icons.home_outlined,
                         label: 'Início',
-                        selected: selectedPage == FinancePageIndex.dashboard,
-                        onTap: () => onSelectPage(FinancePageIndex.dashboard),
+                        selected:
+                            widget.selectedPage == FinancePageIndex.dashboard,
+                        onTap: () =>
+                            widget.onSelectPage(FinancePageIndex.dashboard),
                       ),
                     ),
                     Expanded(
                       child: _MobileBarItem(
                         icon: Icons.swap_horiz_rounded,
                         label: 'Extrato',
-                        selected: selectedPage == FinancePageIndex.transactions,
+                        selected:
+                            widget.selectedPage ==
+                            FinancePageIndex.transactions,
                         onTap: () =>
-                            onSelectPage(FinancePageIndex.transactions),
+                            widget.onSelectPage(FinancePageIndex.transactions),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 72,
+                      child: Center(
+                        child: _CenterVoiceRegisterButton(
+                          aiQuickEntry: widget.aiQuickEntry,
+                          voiceEnabled: widget.voiceEnabled,
+                          voiceState: widget.voiceState,
+                          holdToRecord: _useHoldToRecord,
+                          onRegister: widget.onRegister,
+                          onRegisterLongPress: widget.onRegisterLongPress,
+                          onVoiceHoldStart: widget.onVoiceHoldStart,
+                          onVoiceHoldEnd: widget.onVoiceHoldEnd,
+                          onVoiceCancel: widget.onVoiceCancel,
+                          onVoiceToggle: widget.onVoiceToggle,
+                          onSlideCancelChanged: (value) {
+                            if ((value - _slideCancelProgress).abs() >= 0.02 ||
+                                value == 0) {
+                              setState(() => _slideCancelProgress = value);
+                            }
+                          },
+                        ),
                       ),
                     ),
                     Expanded(
                       child: _MobileBarItem(
-                        icon: selectedPage == FinancePageIndex.fixed
+                        icon: widget.selectedPage == FinancePageIndex.fixed
                             ? Icons.calendar_today_rounded
                             : Icons.calendar_today_outlined,
                         label: 'Agenda',
-                        selected: selectedPage == FinancePageIndex.fixed,
-                        onTap: () => onSelectPage(FinancePageIndex.fixed),
+                        selected: widget.selectedPage == FinancePageIndex.fixed,
+                        onTap: () =>
+                            widget.onSelectPage(FinancePageIndex.fixed),
                       ),
                     ),
                     Expanded(
@@ -220,55 +278,16 @@ class SaldoMobileBottomBar extends StatelessWidget {
                         icon: Icons.menu_rounded,
                         label: 'Mais',
                         selected: isMore,
-                        onTap: onOpenMore,
+                        onTap: widget.onOpenMore,
                       ),
                     ),
                   ],
                 ),
               ),
             ),
-            const SizedBox(width: 10),
-            Semantics(
-              button: true,
-              label: aiQuickEntry ? 'Lançar com IA' : 'Registrar lançamento',
-              child: Material(
-                color: colors.primary,
-                borderRadius: BorderRadius.circular(18),
-                elevation: dark ? 0 : 2,
-                child: InkWell(
-                  key: const ValueKey('mobile-quick-register-btn'),
-                  onTap: onRegister,
-                  onLongPress: onRegisterLongPress,
-                  borderRadius: BorderRadius.circular(18),
-                  child: SizedBox(
-                    width: 58,
-                    height: 58,
-                    child: Center(
-                      child: aiQuickEntry
-                          ? (voiceEnabled
-                                ? Icon(
-                                    Icons.mic_none_rounded,
-                                    color: colors.onPrimary,
-                                    size: 25,
-                                  )
-                                : Icon(
-                                    Icons.auto_awesome_rounded,
-                                    color: colors.onPrimary,
-                                    size: 23,
-                                  ))
-                          : Icon(
-                              Icons.add_rounded,
-                              color: colors.onPrimary,
-                              size: 27,
-                            ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -288,25 +307,48 @@ class _MobileBarItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final fg = selected ? context.accentBlue : colors.onSurfaceVariant;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    final activeColor = dark ? SaldoBrandColors.sageDark : SaldoBrandColors.ink;
+    final fg = selected ? activeColor : colors.onSurfaceVariant;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+      borderRadius: BorderRadius.circular(12),
+      child: Stack(
+        alignment: Alignment.center,
         children: [
-          Icon(icon, size: 20, color: fg),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 10.5,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              color: fg,
+          Positioned(
+            top: 0,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              curve: Curves.easeOutCubic,
+              width: selected ? 24 : 0,
+              height: 2,
+              decoration: BoxDecoration(
+                color: activeColor,
+                borderRadius: const BorderRadius.vertical(
+                  bottom: Radius.circular(2),
+                ),
+              ),
             ),
+          ),
+          Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: 3,
+            children: [
+              Icon(icon, size: 20, color: fg),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: fg,
+                ),
+              ),
+            ],
           ),
         ],
       ),

@@ -6,6 +6,7 @@ import '../../app/app_dependencies.dart';
 import '../../ui/widgets/design_system.dart';
 import '../../ui/widgets/saldo_mark.dart';
 import '../ai/assistant_page.dart';
+import '../ai/inline_voice_capture.dart';
 import '../ai/widgets/ai_quick_entry_sheet.dart';
 import '../settings/settings_page.dart';
 import 'pages/accounts_page.dart';
@@ -53,8 +54,11 @@ class _FinanceShellState extends State<FinanceShell>
   late final DriveSyncController _sync;
   late final AssistantService _assistant;
   late final AssistantPage _assistantPage;
+  late final InlineVoiceCaptureController _inlineVoice;
   int _page = FinancePageIndex.dashboard;
   String? _focusedAccountId;
+  TransactionsViewMode _transactionsViewMode = TransactionsViewMode.traditional;
+  DateTime? _selectedCalendarDate;
 
   @override
   void initState() {
@@ -87,6 +91,7 @@ class _FinanceShellState extends State<FinanceShell>
       onAccountDraft: _openAccountDraft,
       onOpenSettings: () => _selectPage(FinancePageIndex.settings),
     );
+    _inlineVoice = InlineVoiceCaptureController()..addListener(_onChanged);
     _initialize();
   }
 
@@ -114,6 +119,9 @@ class _FinanceShellState extends State<FinanceShell>
     _sync
       ..removeListener(_onChanged)
       ..dispose();
+    _inlineVoice
+      ..removeListener(_onChanged)
+      ..dispose();
     super.dispose();
   }
 
@@ -124,6 +132,7 @@ class _FinanceShellState extends State<FinanceShell>
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached ||
         state == AppLifecycleState.hidden) {
+      _inlineVoice.cancelListening();
       _sync.onPaused();
     }
   }
@@ -257,6 +266,11 @@ class _FinanceShellState extends State<FinanceShell>
                   onRegisterLongPress: _settings.ai.longPressSwitchesQuickEntry
                       ? _openAlternativeQuickEntry
                       : null,
+                  voiceState: _inlineVoice.snapshot,
+                  onVoiceHoldStart: () => _startInlineVoice(holdGesture: true),
+                  onVoiceHoldEnd: _stopAndProcessInlineVoice,
+                  onVoiceCancel: _cancelInlineVoice,
+                  onVoiceToggle: _toggleInlineVoice,
                 ),
           floatingActionButton: null,
         ),
@@ -301,11 +315,21 @@ class _FinanceShellState extends State<FinanceShell>
       onOpenCards: () => _selectPage(FinancePageIndex.cards),
       aiQuickEntry: _settings.ai.isAIQuickEntry,
       voiceEnabled: _settings.ai.voiceEnabled,
+      voiceState: _inlineVoice.snapshot,
+      onVoiceToggle: _toggleInlineVoice,
+      onVoiceCancel: _cancelInlineVoice,
     ),
     FinancePageIndex.transactions => TransactionsPage(
       transactions: _controller.transactions,
       transactionsForMonth: _controller.transactionsForMonth,
       accounts: _controller.accounts,
+      viewMode: _transactionsViewMode,
+      onViewModeChanged: (mode) => setState(() => _transactionsViewMode = mode),
+      selectedCalendarDate: _selectedCalendarDate,
+      onCalendarDateSelected: (date) =>
+          setState(() => _selectedCalendarDate = date),
+      onNewTransactionForDate: (date) =>
+          _openTransaction(null, TransactionDraft.template(date: date)),
       onEdit: _openTransaction,
       onDelete: _deleteTransaction,
       onPaid: _markAsPaid,
@@ -313,12 +337,16 @@ class _FinanceShellState extends State<FinanceShell>
       onAlternativeNewTransaction: _openAlternativeQuickEntry,
       aiQuickEntry: _settings.ai.isAIQuickEntry,
       voiceEnabled: _settings.ai.voiceEnabled,
+      voiceState: _inlineVoice.snapshot,
+      onVoiceToggle: _toggleInlineVoice,
+      onVoiceCancel: _cancelInlineVoice,
     ),
     FinancePageIndex.accounts => AccountsPage(
       section: AccountsViewSection.accounts,
       accounts: _controller.accounts,
       transactions: _controller.transactions,
       month: _controller.selectedMonth,
+      onMonth: _controller.selectMonth,
       initialSelectedAccountId: _focusedAccountId,
       balanceFor: _controller.accountBalance,
       invoiceSummaryFor: _controller.invoiceSummary,
@@ -335,6 +363,7 @@ class _FinanceShellState extends State<FinanceShell>
       accounts: _controller.accounts,
       transactions: _controller.transactions,
       month: _controller.selectedMonth,
+      onMonth: _controller.selectMonth,
       initialSelectedAccountId: _focusedAccountId,
       balanceFor: _controller.accountBalance,
       invoiceSummaryFor: _controller.invoiceSummary,
@@ -343,6 +372,7 @@ class _FinanceShellState extends State<FinanceShell>
       onEdit: _updateAccount,
       onDelete: _deleteAccount,
       onOpen: _openAccount,
+      onPayCard: (_, invoice) => _openInvoicePayment(invoice),
       onNewTransaction: (draft) => _openTransaction(null, draft),
       onEditTransaction: _openTransaction,
     ),

@@ -1,20 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="512" height="512">
   <defs>
-    <linearGradient id="bg" x1="15%" y1="10%" x2="85%" y2="90%">
-      <stop offset="0%" stop-color="#191E28" />
-      <stop offset="100%" stop-color="#0A0C11" />
+    <linearGradient id="obsidianBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1C222D"/>
+      <stop offset="100%" stop-color="#090C11"/>
     </linearGradient>
-    <linearGradient id="topBlade" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FFFFFF" />
-      <stop offset="100%" stop-color="#C8D2E0" />
+    <linearGradient id="champagne" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F2DFB6"/>
+      <stop offset="50%" stop-color="#C9AA78"/>
+      <stop offset="100%" stop-color="#8C7046"/>
     </linearGradient>
-    <linearGradient id="botBlade" x1="0%" y1="100%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#059669" />
-      <stop offset="55%" stop-color="#10B981" />
-      <stop offset="100%" stop-color="#6EE7B7" />
+    <linearGradient id="ivory" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E6E1D6"/>
     </linearGradient>
+    <linearGradient id="ink" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#111318"/>
+      <stop offset="100%" stop-color="#2B313F"/>
+    </linearGradient>
+    <mask id="pillarMask">
+      <rect width="120" height="120" fill="white"/>
+      <path d="M 48.0 56.5 C 55.0 58.0 65.0 60.5 72.0 63.0" fill="none" stroke="black" stroke-width="17.0" stroke-linecap="butt"/>
+    </mask>
+    <mask id="sMask">
+      <rect width="120" height="120" fill="white"/>
+      <rect x="52.5" y="18.0" width="15.0" height="19.0" fill="black"/>
+      <rect x="52.5" y="83.0" width="15.0" height="19.0" fill="black"/>
+    </mask>
+
   </defs>
-  <rect x="2" y="2" width="96" height="96" rx="22" fill="url(#bg)" stroke="#2A3142" stroke-width="2" />
-  <path d="M 80 34 C 73 18 52 14 35 22 C 20 30 17 48 24 62 C 26 48 35 37 50 35 C 62 34 72 37 80 34 Z" fill="url(#topBlade)" />
-  <path d="M 20 66 C 27 82 48 86 65 78 C 80 70 83 52 76 38 C 74 52 65 63 50 65 C 38 66 28 63 20 66 Z" fill="url(#botBlade)" />
+  <rect width="120" height="120" rx="28" fill="url(#obsidianBg)"/>
+  <rect x="0.7" y="0.7" width="118.6" height="118.6" rx="27.3" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="1.4"/>
+  
+  <g>
+    <polygon points="56,16 64,12 64,104 56,108" fill="url(#champagne)" mask="url(#pillarMask)"/>
+    <g mask="url(#sMask)">
+      <path d="M 38.0 76.0 C 38.0 88.0 47.5 93.5 60.0 93.5 C 73.0 93.5 81.0 85.8 81.0 75.5 C 81.0 64.5 71.0 62.0 60.0 59.2 C 48.5 56.4 39.5 52.6 39.5 42.0 C 39.5 31.5 48.0 26.2 60.0 26.2 C 68.5 26.2 74.5 29.8 78.0 35.5 L 92.0 22.0" fill="none" stroke="url(#ivory)" stroke-width="10.2" stroke-linecap="butt" stroke-linejoin="miter"/>
+      <path d="M 102.0 14.0 L 82.0 18.5 L 90.0 24.5 L 95.5 34.0 Z" fill="url(#ivory)"/>
+    </g>
+  </g>
 </svg>

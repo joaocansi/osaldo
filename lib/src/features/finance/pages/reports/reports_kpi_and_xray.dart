@@ -3,8 +3,8 @@ part of '../reports_page.dart';
 class _AnalyticsKpiStrip extends StatelessWidget {
   const _AnalyticsKpiStrip({
     required this.wide,
-    required this.savingsRate,
-    required this.savedAmount,
+    required this.netResult,
+    required this.totalIncome,
     required this.hasNetWorth,
     required this.netWorth,
     required this.totalCash,
@@ -15,8 +15,8 @@ class _AnalyticsKpiStrip extends StatelessWidget {
   });
 
   final bool wide, hasNetWorth;
-  final double savingsRate,
-      savedAmount,
+  final double netResult,
+      totalIncome,
       netWorth,
       totalCash,
       totalInvoices,
@@ -29,11 +29,11 @@ class _AnalyticsKpiStrip extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final cells = [
       (
-        label: 'Taxa de poupança',
-        value: '${savingsRate.toStringAsFixed(1).replaceAll('.', ',')}%',
+        label: 'Resultado do período',
+        value: netResult > 0 ? '+${money(netResult)}' : money(netResult),
         sub:
-            '${savedAmount >= 0 ? '+' : ''}${money(savedAmount)} ${savedAmount >= 0 ? 'economizados' : 'no déficit'}',
-        color: savingsRate >= 0 ? context.accentGreen : context.accentRed,
+            'Entradas ${compactMoney(totalIncome)} − Saídas ${compactMoney(totalExpense)}',
+        color: netResult >= 0 ? context.accentGreen : context.accentRed,
       ),
       (
         label: hasNetWorth ? 'Patrimônio líquido' : 'Saídas no período',

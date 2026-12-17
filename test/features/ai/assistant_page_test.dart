@@ -505,6 +505,111 @@ void main() {
     expect(restored.snapshot.series.first.points.single.valueCents, 500000);
     expect(provider.requests, isEmpty);
   });
+
+  testWidgets('voice recording in AssistantPage sends audio to the AI', (
+    tester,
+  ) async {
+    final provider = _RecordingProvider();
+    final recorder = _FakeVoiceRecorder();
+    final secrets = _MemorySecretStore()
+      ..values[SecretKeys.aiApiKey] = 'test-key';
+    final settings = SettingsController(
+      _MemorySettingsRepository(),
+      secrets,
+      provider,
+    );
+    await settings.initialize();
+    final finance = FinanceController(_MemoryFinanceRepository());
+    await finance.initialize();
+    final service = AssistantService(
+      AIGateway(provider, FinanceToolRegistry(finance)),
+      secrets,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AssistantPage(
+            service: service,
+            settings: settings,
+            historyRepository: _MemoryAIConversationRepository(),
+            recorder: recorder,
+            onDraft: (_) async => false,
+            onAccountDraft: (_) async => null,
+            onOpenSettings: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Start and cancel a voice recording cleanly.
+    await tester.tap(find.byKey(const ValueKey('assistant-mic-btn')));
+    await tester.pump();
+    expect(recorder.starts, 1);
+    expect(
+      find.byKey(const ValueKey('assistant-voice-cancel-btn')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('assistant-voice-cancel-btn')));
+    await tester.pump();
+    expect(recorder.cancels, 1);
+    expect(find.byKey(const ValueKey('assistant-mic-btn')), findsOneWidget);
+
+    // Start, stop and send an audio message to the AI.
+    await tester.tap(find.byKey(const ValueKey('assistant-mic-btn')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('assistant-voice-send-btn')));
+    await tester.pumpAndSettle();
+
+    expect(provider.requests, hasLength(1));
+    final userMessage = provider.requests.single.firstWhere(
+      (message) => message['role'] == 'user',
+    );
+    final userContent = userMessage['content'] as List;
+    expect(
+      userContent.any((part) => part is Map && part['type'] == 'input_audio'),
+      isTrue,
+    );
+    expect(find.textContaining('Mensagem de áudio'), findsOneWidget);
+    expect(find.text('Resposta pronta.'), findsOneWidget);
+
+    await recorder.dispose();
+  });
+}
+
+class _FakeVoiceRecorder implements VoiceRecorder {
+  final _levels = StreamController<double>.broadcast();
+  int starts = 0;
+  int cancels = 0;
+
+  @override
+  Stream<double> get levelStream => _levels.stream;
+
+  @override
+  Future<bool> isSupported() async => true;
+
+  @override
+  Future<void> start() async {
+    starts++;
+    _levels.add(0.5);
+  }
+
+  @override
+  Future<RecordedAudio?> stop() async => RecordedAudio(
+    bytes: Uint8List.fromList(const [82, 73, 70, 70, 0, 0, 0, 0]),
+    format: 'wav',
+    duration: const Duration(seconds: 3),
+  );
+
+  @override
+  Future<void> cancel() async {
+    cancels++;
+  }
+
+  @override
+  Future<void> dispose() => _levels.close();
 }
 
 class _RecordingProvider implements AIProvider {
