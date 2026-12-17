@@ -250,17 +250,28 @@ class _MobileHeroBalanceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = context.isDarkMode;
+    final colors = Theme.of(context).colorScheme;
+    final financeColors = FinanceColors.of(context);
 
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: dark ? const Color(0xff141821) : SaldoBrandColors.ink,
+        color: dark ? const Color(0xff141821) : SaldoBrandColors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: dark
               ? Colors.white.withValues(alpha: .09)
-              : SaldoBrandColors.ink,
+              : SaldoBrandColors.beige300,
         ),
+        boxShadow: dark
+            ? null
+            : [
+                BoxShadow(
+                  color: const Color(0xff0F172A).withValues(alpha: .04),
+                  blurRadius: 10,
+                  offset: const Offset(0, 2),
+                ),
+              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -277,7 +288,9 @@ class _MobileHeroBalanceCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: Colors.white.withValues(alpha: .72),
+                    color: dark
+                        ? Colors.white.withValues(alpha: .72)
+                        : colors.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -290,7 +303,9 @@ class _MobileHeroBalanceCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w600,
-                    color: Colors.white.withValues(alpha: .58),
+                    color: dark
+                        ? Colors.white.withValues(alpha: .58)
+                        : colors.onSurfaceVariant,
                     fontFeatures: SaldoTextStyles.tabularFeatures,
                   ),
                 ),
@@ -306,7 +321,7 @@ class _MobileHeroBalanceCard extends StatelessWidget {
                 context,
                 fontSize: 30,
                 fontWeight: FontWeight.w800,
-                color: SaldoBrandColors.white,
+                color: dark ? SaldoBrandColors.white : SaldoBrandColors.ink,
               ),
             ),
           ),
@@ -318,14 +333,14 @@ class _MobileHeroBalanceCard extends StatelessWidget {
                 child: _HeroStatTile(
                   label: 'Entradas',
                   value: money(summary.income),
-                  labelColor: SaldoBrandColors.accentGreenDark,
+                  labelColor: financeColors.income,
                 ),
               ),
               Expanded(
                 child: _HeroStatTile(
                   label: 'Saídas',
                   value: money(summary.expense),
-                  labelColor: SaldoBrandColors.accentRedDark,
+                  labelColor: financeColors.expense,
                 ),
               ),
             ],
@@ -348,40 +363,46 @@ class _HeroStatTile extends StatelessWidget {
   final Color labelColor;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
-    decoration: BoxDecoration(
-      color: Colors.white.withValues(alpha: .08),
-      borderRadius: BorderRadius.circular(11),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 3,
-      children: [
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w600,
-            color: labelColor,
-          ),
-        ),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            value,
-            style: SaldoTextStyles.money(
-              context,
-              fontSize: 15.5,
-              fontWeight: FontWeight.w700,
-              color: SaldoBrandColors.white,
+  Widget build(BuildContext context) {
+    final dark = context.isDarkMode;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+      decoration: BoxDecoration(
+        color: dark
+            ? Colors.white.withValues(alpha: .08)
+            : SaldoBrandColors.offWhite,
+        borderRadius: BorderRadius.circular(11),
+        border: dark ? null : Border.all(color: SaldoBrandColors.beige200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 3,
+        children: [
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              color: labelColor,
             ),
           ),
-        ),
-      ],
-    ),
-  );
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: SaldoTextStyles.money(
+                context,
+                fontSize: 15.5,
+                fontWeight: FontWeight.w700,
+                color: dark ? SaldoBrandColors.white : SaldoBrandColors.ink,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
