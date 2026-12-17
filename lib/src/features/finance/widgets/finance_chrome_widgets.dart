@@ -256,7 +256,7 @@ class _QuickRegisterSplitButtonState extends State<QuickRegisterSplitButton>
       borderRadius: BorderRadius.circular(12),
       clipBehavior: Clip.antiAlias,
       child: SizedBox(
-        height: 42,
+        height: 40,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

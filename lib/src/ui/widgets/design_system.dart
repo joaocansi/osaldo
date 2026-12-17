@@ -232,10 +232,11 @@ class SegmentedPillToggle<T> extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final colors = Theme.of(context).colorScheme;
     return Container(
+      height: 40,
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: dark ? SaldoBrandColors.darkSidebar : SaldoBrandColors.beige100,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: saldoHairlineBorder(context)),
       ),
       child: Row(

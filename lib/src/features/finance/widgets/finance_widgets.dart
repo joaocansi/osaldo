@@ -63,7 +63,7 @@ class MonthSelector extends StatelessWidget {
     );
 
     return Container(
-      height: 42,
+      height: 40,
       decoration: BoxDecoration(
         color: dark ? SaldoBrandColors.darkSurface : SaldoBrandColors.white,
         borderRadius: BorderRadius.circular(12),
