@@ -1,17 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="512" height="512">
   <defs>
     <linearGradient id="obsidianBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#1B202A"/>
-      <stop offset="100%" stop-color="#0B0E13"/>
+      <stop offset="0%" stop-color="#1C222D"/>
+      <stop offset="100%" stop-color="#090C11"/>
     </linearGradient>
     <linearGradient id="champagne" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#E5CFA3"/>
-      <stop offset="48%" stop-color="#C6A97B"/>
-      <stop offset="100%" stop-color="#967B52"/>
+      <stop offset="0%" stop-color="#F2DFB6"/>
+      <stop offset="50%" stop-color="#C9AA78"/>
+      <stop offset="100%" stop-color="#8C7046"/>
     </linearGradient>
     <linearGradient id="ivory" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="100%" stop-color="#EAE6DC"/>
+      <stop offset="100%" stop-color="#E6E1D6"/>
     </linearGradient>
     <linearGradient id="ink" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#111318"/>
@@ -19,21 +19,21 @@
     </linearGradient>
     <mask id="pillarMask">
       <rect width="120" height="120" fill="white"/>
-      <path d="M 50.0 56.8 C 55.4 58.2 64.6 60.6 70.0 62.6" fill="none" stroke="black" stroke-width="15.8" stroke-linecap="butt"/>
+      <path d="M 48.0 56.5 C 55.0 58.0 65.0 60.5 72.0 63.0" fill="none" stroke="black" stroke-width="17.0" stroke-linecap="butt"/>
     </mask>
     <mask id="sMask">
       <rect width="120" height="120" fill="white"/>
-      <rect x="53.4" y="19.0" width="13.2" height="17.5" fill="black"/>
-      <rect x="53.4" y="84.0" width="13.2" height="17.5" fill="black"/>
+      <rect x="52.5" y="18.0" width="15.0" height="19.0" fill="black"/>
+      <rect x="52.5" y="83.0" width="15.0" height="19.0" fill="black"/>
     </mask>
 
   </defs>
   
   <g>
-    <rect x="56.2" y="13.0" width="7.6" height="94.0" rx="3.8" fill="url(#champagne)" mask="url(#pillarMask)"/>
+    <polygon points="56,16 64,12 64,104 56,108" fill="url(#champagne)" mask="url(#pillarMask)"/>
     <g mask="url(#sMask)">
-      <path d="M 38.5 75.5 C 38.5 87.8 47.8 93.4 60.0 93.4 C 73.0 93.4 81.2 85.8 81.2 75.6 C 81.2 64.8 71.4 62.2 60.0 59.4 C 48.6 56.6 39.6 52.8 39.6 42.2 C 39.6 31.8 48.2 26.4 60.0 26.4 C 68.0 26.4 74.0 29.8 77.4 35.4 L 91.4 23.0" fill="none" stroke="url(#ivory)" stroke-width="10.6" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M 101.2 15.2 L 82.0 19.6 L 89.8 25.2 L 95.2 34.4 Z" fill="url(#ivory)"/>
+      <path d="M 38.0 76.0 C 38.0 88.0 47.5 93.5 60.0 93.5 C 73.0 93.5 81.0 85.8 81.0 75.5 C 81.0 64.5 71.0 62.0 60.0 59.2 C 48.5 56.4 39.5 52.6 39.5 42.0 C 39.5 31.5 48.0 26.2 60.0 26.2 C 68.5 26.2 74.5 29.8 78.0 35.5 L 92.0 22.0" fill="none" stroke="url(#ivory)" stroke-width="10.2" stroke-linecap="butt" stroke-linejoin="miter"/>
+      <path d="M 102.0 14.0 L 82.0 18.5 L 90.0 24.5 L 95.5 34.0 Z" fill="url(#ivory)"/>
     </g>
   </g>
 </svg>

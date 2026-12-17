@@ -25,15 +25,15 @@ abstract final class SaldoBrandColors {
   static const accentAmberDark = Color(0xffFBBF24);
   static const accentAmberLight = Color(0xffB45309);
 
-  // Official OSaldo Woven-S Growth brand colors
-  static const markCanvasTop = Color(0xff1B202A);
+  // Official OSaldo Woven-S Growth brand colors (Architectural Bevel)
+  static const markCanvasTop = Color(0xff1C222D);
   static const markCanvas = Color(0xff13171C);
-  static const markCanvasBottom = Color(0xff0B0E13);
+  static const markCanvasBottom = Color(0xff090C11);
   static const markIvoryTop = Color(0xffFFFFFF);
-  static const markIvory = Color(0xffEAE6DC);
-  static const markSandTop = Color(0xffE5CFA3);
-  static const markSand = Color(0xffC6A97B);
-  static const markSandDeep = Color(0xff967B52);
+  static const markIvory = Color(0xffE6E1D6);
+  static const markSandTop = Color(0xffF2DFB6);
+  static const markSand = Color(0xffC9AA78);
+  static const markSandDeep = Color(0xff8C7046);
 
   // Architectural stone / zinc light neutrals
   static const beige50 = Color(0xffF1F2F4);
@@ -354,27 +354,30 @@ Paint _sandGradientPaint(double size) => Paint()
     ],
   ).createShader(Rect.fromLTWH(0, size * 0.11, size, size * 0.78));
 
-/// Full brushed champagne-gold vertical pillar (120×120 space).
+/// Full brushed champagne-gold vertical pillar with diagonal architectural
+/// chamfered ends parallel to the growth arrow (120×120 space).
 void _paintSandPillarFull(
   Canvas canvas,
   double size, {
   required bool monochrome,
 }) {
   final s = size / 120.0;
-  final rrect = RRect.fromRectAndRadius(
-    Rect.fromLTWH(56.2 * s, 13.0 * s, 7.6 * s, 94.0 * s),
-    Radius.circular(3.8 * s),
-  );
+  final pillar = Path()
+    ..moveTo(56.0 * s, 16.0 * s)
+    ..lineTo(64.0 * s, 12.0 * s)
+    ..lineTo(64.0 * s, 104.0 * s)
+    ..lineTo(56.0 * s, 108.0 * s)
+    ..close();
   final paint = monochrome
       ? (Paint()
           ..style = PaintingStyle.fill
           ..color = Colors.white)
       : _sandGradientPaint(size);
-  canvas.drawRRect(rrect, paint);
+  canvas.drawPath(pillar, paint);
 }
 
-/// Top & bottom segments of the champagne pillar painted OVER the S arches
-/// with a true transparent negative-space cut gap for architectural weave depth.
+/// Top & bottom segments of the chamfered champagne pillar painted OVER the S
+/// arches with a true transparent negative-space cut gap for weave depth.
 void _paintSandPillarWeaveCaps(
   Canvas canvas,
   double size, {
@@ -387,39 +390,37 @@ void _paintSandPillarWeaveCaps(
     final clearPaint = Paint()
       ..style = PaintingStyle.fill
       ..blendMode = BlendMode.clear;
-    // Clean transparent negative-space cut strictly around the upper & lower S arch crossings
     canvas.drawRect(
-      Rect.fromLTWH(53.4 * s, 19.0 * s, 13.2 * s, 17.5 * s),
+      Rect.fromLTWH(52.5 * s, 18.0 * s, 15.0 * s, 19.0 * s),
       clearPaint,
     );
     canvas.drawRect(
-      Rect.fromLTWH(53.4 * s, 84.0 * s, 13.2 * s, 17.5 * s),
+      Rect.fromLTWH(52.5 * s, 83.0 * s, 15.0 * s, 19.0 * s),
       clearPaint,
     );
   }
 
-  // Upper pillar cap (pill top, seamless join inside S)
-  canvas.drawRRect(
-    RRect.fromRectAndCorners(
-      Rect.fromLTWH(56.2 * s, 13.0 * s, 7.6 * s, 29.0 * s),
-      topLeft: Radius.circular(3.8 * s),
-      topRight: Radius.circular(3.8 * s),
-    ),
-    fillPaint,
-  );
-  // Lower pillar cap (pill bottom, seamless join inside S)
-  canvas.drawRRect(
-    RRect.fromRectAndCorners(
-      Rect.fromLTWH(56.2 * s, 78.0 * s, 7.6 * s, 29.0 * s),
-      bottomLeft: Radius.circular(3.8 * s),
-      bottomRight: Radius.circular(3.8 * s),
-    ),
-    fillPaint,
-  );
+  // Upper chamfered pillar cap
+  final topCap = Path()
+    ..moveTo(56.0 * s, 16.0 * s)
+    ..lineTo(64.0 * s, 12.0 * s)
+    ..lineTo(64.0 * s, 42.0 * s)
+    ..lineTo(56.0 * s, 42.0 * s)
+    ..close();
+  canvas.drawPath(topCap, fillPaint);
+
+  // Lower chamfered pillar cap
+  final bottomCap = Path()
+    ..moveTo(56.0 * s, 78.0 * s)
+    ..lineTo(64.0 * s, 78.0 * s)
+    ..lineTo(64.0 * s, 104.0 * s)
+    ..lineTo(56.0 * s, 108.0 * s)
+    ..close();
+  canvas.drawPath(bottomCap, fillPaint);
 }
 
-/// Sculpted warm-ivory geometric "S" sweeping seamlessly into an upward-right
-/// growth arrow (120×120 space).
+/// Sharp Architectural Bevel warm-ivory geometric "S" sweeping into an
+/// upward-right growth arrow (120×120 space).
 void _paintIvorySArrow(
   Canvas canvas,
   double size, {
@@ -430,25 +431,25 @@ void _paintIvorySArrow(
   final s = size / 120.0;
 
   final sPath = Path()
-    ..moveTo(38.5 * s, 75.5 * s)
-    ..cubicTo(38.5 * s, 87.8 * s, 47.8 * s, 93.4 * s, 60.0 * s, 93.4 * s)
-    ..cubicTo(73.0 * s, 93.4 * s, 81.2 * s, 85.8 * s, 81.2 * s, 75.6 * s)
-    ..cubicTo(81.2 * s, 64.8 * s, 71.4 * s, 62.2 * s, 60.0 * s, 59.4 * s)
-    ..cubicTo(48.6 * s, 56.6 * s, 39.6 * s, 52.8 * s, 39.6 * s, 42.2 * s)
-    ..cubicTo(39.6 * s, 31.8 * s, 48.2 * s, 26.4 * s, 60.0 * s, 26.4 * s)
-    ..cubicTo(68.0 * s, 26.4 * s, 74.0 * s, 29.8 * s, 77.4 * s, 35.4 * s)
-    ..lineTo(91.4 * s, 23.0 * s);
+    ..moveTo(38.0 * s, 76.0 * s)
+    ..cubicTo(38.0 * s, 88.0 * s, 47.5 * s, 93.5 * s, 60.0 * s, 93.5 * s)
+    ..cubicTo(73.0 * s, 93.5 * s, 81.0 * s, 85.8 * s, 81.0 * s, 75.5 * s)
+    ..cubicTo(81.0 * s, 64.5 * s, 71.0 * s, 62.0 * s, 60.0 * s, 59.2 * s)
+    ..cubicTo(48.5 * s, 56.4 * s, 39.5 * s, 52.6 * s, 39.5 * s, 42.0 * s)
+    ..cubicTo(39.5 * s, 31.5 * s, 48.0 * s, 26.2 * s, 60.0 * s, 26.2 * s)
+    ..cubicTo(68.5 * s, 26.2 * s, 74.5 * s, 29.8 * s, 78.0 * s, 35.5 * s)
+    ..lineTo(92.0 * s, 22.0 * s);
 
   // True transparent negative-space cut where the S center diagonal crosses OVER the pillar
   if (useClearCut) {
     final centerCrossing = Path()
-      ..moveTo(50.0 * s, 56.8 * s)
-      ..cubicTo(55.4 * s, 58.2 * s, 64.6 * s, 60.6 * s, 70.0 * s, 62.6 * s);
+      ..moveTo(48.0 * s, 56.5 * s)
+      ..cubicTo(55.0 * s, 58.0 * s, 65.0 * s, 60.5 * s, 72.0 * s, 63.0 * s);
     canvas.drawPath(
       centerCrossing,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 15.8 * s
+        ..strokeWidth = 17.0 * s
         ..strokeCap = StrokeCap.butt
         ..blendMode = BlendMode.clear,
     );
@@ -457,9 +458,9 @@ void _paintIvorySArrow(
   final rect = Rect.fromLTWH(20 * s, 14 * s, 84 * s, 84 * s);
   final strokePaint = Paint()
     ..style = PaintingStyle.stroke
-    ..strokeWidth = 10.6 * s
-    ..strokeCap = StrokeCap.round
-    ..strokeJoin = StrokeJoin.round;
+    ..strokeWidth = 10.2 * s
+    ..strokeCap = StrokeCap.butt
+    ..strokeJoin = StrokeJoin.miter;
 
   final fillPaint = Paint()..style = PaintingStyle.fill;
 
@@ -486,12 +487,12 @@ void _paintIvorySArrow(
 
   canvas.drawPath(sPath, strokePaint);
 
-  // Sleek, balanced dart arrowhead pointing cleanly up-right
+  // Crisp dart arrowhead aligned with the chamfered pillar angle
   final arrowHead = Path()
-    ..moveTo(101.2 * s, 15.2 * s)
-    ..lineTo(82.0 * s, 19.6 * s)
-    ..lineTo(89.8 * s, 25.2 * s)
-    ..lineTo(95.2 * s, 34.4 * s)
+    ..moveTo(102.0 * s, 14.0 * s)
+    ..lineTo(82.0 * s, 18.5 * s)
+    ..lineTo(90.0 * s, 24.5 * s)
+    ..lineTo(95.5 * s, 34.0 * s)
     ..close();
 
   canvas.drawPath(arrowHead, fillPaint);
