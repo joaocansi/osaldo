@@ -303,51 +303,142 @@ class _AccountsKpiStrip extends StatelessWidget {
         : 'Sem variação prevista';
 
     if (!wide) {
-      return Column(
-        spacing: 10,
-        children: [
-          Row(
-            spacing: 10,
-            children: [
-              Expanded(
-                child: _AccountKpiTile(
-                  label: 'SALDO TOTAL',
-                  value: money(summary.totalBalance),
-                  subtitle: countLabel,
+      final colors = Theme.of(context).colorScheme;
+      return SaldoMatteCard(
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 10,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              spacing: 12,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 2,
+                    children: [
+                      Text(
+                        'SALDO TOTAL',
+                        style: SaldoTextStyles.kicker(context, fontSize: 10),
+                      ),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          money(summary.totalBalance),
+                          style: SaldoTextStyles.money(
+                            context,
+                            fontSize: 21,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        countLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              Expanded(
-                child: _AccountKpiTile(
-                  label: 'PROJETADO',
-                  value: money(summary.totalProjectedBalance),
-                  valueColor: context.accentBlue,
-                  subtitle: projectedSubtitle,
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  spacing: 2,
+                  children: [
+                    Text(
+                      'PROJETADO',
+                      style: SaldoTextStyles.kicker(context, fontSize: 10),
+                    ),
+                    Text(
+                      money(summary.totalProjectedBalance),
+                      style: SaldoTextStyles.money(
+                        context,
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w800,
+                        color: context.accentBlue,
+                      ),
+                    ),
+                    Text(
+                      projectedSubtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
-          Row(
-            spacing: 10,
-            children: [
-              Expanded(
-                child: _AccountKpiTile(
-                  label: 'ENTRADAS NO MÊS',
-                  value: '+ ${money(summary.totalMonthIncome)}',
-                  valueColor: financeColors.income,
-                  subtitle: incomeSubtitle,
+              ],
+            ),
+            Divider(height: 1, color: saldoHairlineBorder(context)),
+            Row(
+              spacing: 12,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 2,
+                    children: [
+                      Text(
+                        'ENTRADAS NO MÊS',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: SaldoTextStyles.kicker(context, fontSize: 9.5),
+                      ),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          '+ ${money(summary.totalMonthIncome)}',
+                          style: SaldoTextStyles.money(
+                            context,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: financeColors.income,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              Expanded(
-                child: _AccountKpiTile(
-                  label: 'SAÍDAS NO MÊS',
-                  value: '- ${money(summary.totalMonthExpense)}',
-                  valueColor: financeColors.expense,
-                  subtitle: expenseSubtitle,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    spacing: 2,
+                    children: [
+                      Text(
+                        'SAÍDAS NO MÊS',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: SaldoTextStyles.kicker(context, fontSize: 9.5),
+                      ),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          '- ${money(summary.totalMonthExpense)}',
+                          style: SaldoTextStyles.money(
+                            context,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: financeColors.expense,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       );
     }
 
