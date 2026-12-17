@@ -50,6 +50,11 @@ class _TransactionsHeader extends StatelessWidget {
                 label: 'Tabular',
                 icon: Icons.table_rows_outlined,
               ),
+              (
+                value: _TransactionsViewMode.calendar,
+                label: 'Agenda',
+                icon: Icons.calendar_month_outlined,
+              ),
             ],
             onChanged: onViewMode,
           ),
@@ -72,32 +77,42 @@ class _TransactionsHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 10,
       children: [
-        Row(
+        Wrap(
           spacing: 8,
+          runSpacing: 8,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Expanded(
-              child: Text(
-                'Extrato',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
+            Text(
+              'Extrato',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.headlineSmall,
             ),
-            SegmentedPillToggle<_TransactionsViewMode>(
-              value: viewMode,
-              options: const [
-                (
-                  value: _TransactionsViewMode.traditional,
-                  label: 'Lista',
-                  icon: null,
-                ),
-                (
-                  value: _TransactionsViewMode.tabular,
-                  label: 'Tabela',
-                  icon: null,
-                ),
-              ],
-              onChanged: onViewMode,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: SegmentedPillToggle<_TransactionsViewMode>(
+                value: viewMode,
+                options: const [
+                  (
+                    value: _TransactionsViewMode.traditional,
+                    label: 'Lista',
+                    icon: null,
+                  ),
+                  (
+                    value: _TransactionsViewMode.tabular,
+                    label: 'Tabela',
+                    icon: null,
+                  ),
+                  (
+                    value: _TransactionsViewMode.calendar,
+                    label: 'Agenda',
+                    icon: null,
+                  ),
+                ],
+                onChanged: onViewMode,
+              ),
             ),
           ],
         ),
@@ -227,39 +242,47 @@ class _TransactionsTotalsStrip extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final financeColors = FinanceColors.of(context);
 
-    return Row(
+    return Wrap(
       spacing: 10,
+      runSpacing: 4,
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Expanded(
-          child: Text(
-            summary.countLabel,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: colors.onSurfaceVariant,
-              fontFeatures: SaldoTextStyles.tabularFeatures,
-            ),
+        Text(
+          summary.countLabel,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: colors.onSurfaceVariant,
+            fontFeatures: SaldoTextStyles.tabularFeatures,
           ),
         ),
-        if (summary.totalIncome > 0)
-          Text(
-            '+${money(summary.totalIncome)}',
-            style: SaldoTextStyles.money(
-              context,
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
-              color: financeColors.income,
-            ),
-          ),
-        if (summary.totalExpense > 0)
-          Text(
-            '-${money(summary.totalExpense)}',
-            style: SaldoTextStyles.money(
-              context,
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
-              color: financeColors.expense,
-            ),
+        if (summary.totalIncome > 0 || summary.totalExpense > 0)
+          Wrap(
+            spacing: 10,
+            runSpacing: 2,
+            children: [
+              if (summary.totalIncome > 0)
+                Text(
+                  '+${money(summary.totalIncome)}',
+                  style: SaldoTextStyles.money(
+                    context,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: financeColors.income,
+                  ),
+                ),
+              if (summary.totalExpense > 0)
+                Text(
+                  '-${money(summary.totalExpense)}',
+                  style: SaldoTextStyles.money(
+                    context,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: financeColors.expense,
+                  ),
+                ),
+            ],
           ),
       ],
     );

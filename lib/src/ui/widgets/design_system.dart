@@ -157,12 +157,18 @@ class SaldoMatteCard extends StatelessWidget {
     );
 
     if (onTap == null) {
-      return Container(decoration: decoration, padding: padding, child: child);
+      return Container(
+        decoration: decoration,
+        clipBehavior: Clip.antiAlias,
+        padding: padding,
+        child: child,
+      );
     }
 
     return Material(
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(radius),
+      clipBehavior: Clip.antiAlias,
       child: Ink(
         decoration: decoration,
         child: InkWell(

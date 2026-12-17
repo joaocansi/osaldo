@@ -158,6 +158,7 @@ abstract final class AppTheme {
         ),
       ),
       popupMenuTheme: PopupMenuThemeData(
+        position: PopupMenuPosition.under,
         color: surface,
         surfaceTintColor: Colors.transparent,
         elevation: windows ? 4 : 8,

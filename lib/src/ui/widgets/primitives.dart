@@ -165,17 +165,20 @@ class SaldoFilterPill extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.icon,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final activeBg = colors.primary;
     final activeFg = colors.onPrimary;
+    final fgColor = selected ? activeFg : colors.onSurfaceVariant;
 
     return Material(
       color: selected ? activeBg : colors.surface,
@@ -184,20 +187,30 @@ class SaldoFilterPill extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(20),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          padding: EdgeInsets.symmetric(
+            horizontal: icon != null ? 12 : 14,
+            vertical: 7,
+          ),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: selected ? activeBg : saldoHairlineBorder(context),
             ),
           ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              color: selected ? activeFg : colors.onSurfaceVariant,
-            ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 6,
+            children: [
+              if (icon != null) Icon(icon, size: 15, color: fgColor),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: fgColor,
+                ),
+              ),
+            ],
           ),
         ),
       ),

@@ -13,12 +13,11 @@ void main() {
     expect(money(-1555555.10), '-R\$ 1.555.555,10');
   });
 
-  test(
-    'compactMoney uses thousands separators below 10k and suffixes above',
-    () {
-      expect(compactMoney(1800), 'R\$ 1.800,00');
-      expect(compactMoney(12500), 'R\$ 12,5k');
-      expect(compactMoney(1500000), 'R\$ 1,5M');
-    },
-  );
+  test('compactMoney preserves exact Brazilian currency formatting without lossy suffixes', () {
+    expect(compactMoney(1800), 'R\$ 1.800,00');
+    expect(compactMoney(12500), 'R\$ 12.500,00');
+    expect(compactMoney(1555555.55), 'R\$ 1.555.555,55');
+    expect(compactMoney(15555555.55), 'R\$ 15.555.555,55');
+    expect(compactMoney(-15555555.55), '-R\$ 15.555.555,55');
+  });
 }

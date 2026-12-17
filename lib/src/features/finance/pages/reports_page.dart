@@ -192,10 +192,14 @@ class _ReportsPageState extends State<ReportsPage> {
     // Weekday spending pattern (1=Mon .. 7=Sun)
     final weekdayTotals = List<double>.filled(7, 0);
     final weekdayCounts = List<int>.filled(7, 0);
+    // Month-period concentration: [0] Início (1–10), [1] Meio (11–20), [2] Final (21–31)
+    final monthPeriodTotals = List<double>.filled(3, 0);
     for (final tx in expenses) {
       final idx = (tx.date.weekday - 1).clamp(0, 6);
       weekdayTotals[idx] += tx.amount;
       weekdayCounts[idx] += 1;
+      final periodIdx = tx.date.day <= 10 ? 0 : (tx.date.day <= 20 ? 1 : 2);
+      monthPeriodTotals[periodIdx] += tx.amount;
     }
 
     // Top merchants
@@ -342,6 +346,12 @@ class _ReportsPageState extends State<ReportsPage> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Expanded(
+                            child: _MonthPeriodSpendCard(
+                              totals: monthPeriodTotals,
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
                             child: _WeekdaySpendCard(totals: weekdayTotals),
                           ),
                           const SizedBox(width: 14),
@@ -354,6 +364,8 @@ class _ReportsPageState extends State<ReportsPage> {
                       ),
                     )
                   else ...[
+                    _MonthPeriodSpendCard(totals: monthPeriodTotals),
+                    const SizedBox(height: 12),
                     _WeekdaySpendCard(totals: weekdayTotals),
                     const SizedBox(height: 12),
                     _TopMerchantsCard(merchants: topMerchants.take(5).toList()),

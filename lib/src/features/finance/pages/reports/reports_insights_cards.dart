@@ -223,6 +223,148 @@ class _WeekdaySpendCard extends StatelessWidget {
   }
 }
 
+class _MonthPeriodSpendCard extends StatelessWidget {
+  const _MonthPeriodSpendCard({required this.totals});
+
+  /// 3 buckets: [0] Início (days 1–10), [1] Meio (11–20), [2] Final (21–31).
+  final List<double> totals;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    const labels = ['Início', 'Meio', 'Final'];
+    const ranges = ['1–10', '11–20', '21–31'];
+    const phrases = [
+      'no início do mês (dias 1 a 10)',
+      'no meio do mês (dias 11 a 20)',
+      'no final do mês (dias 21 a 31)',
+    ];
+    final sum = totals.fold(0.0, (s, v) => s + v);
+    final maxVal = totals.fold(0.0, math.max);
+    final peakIdx = maxVal > 0 ? totals.indexOf(maxVal) : -1;
+    final peakPct = sum > 0 && peakIdx >= 0
+        ? ((totals[peakIdx] / sum) * 100).round()
+        : 0;
+
+    return SaldoMatteCard(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Text(
+                'Concentração no mês',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+              ),
+              Text(
+                peakIdx >= 0
+                    ? 'Pico: ${labels[peakIdx]}'
+                    : 'Início · Meio · Final',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 120,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (var i = 0; i < 3; i++)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          if (sum > 0)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 4),
+                              child: Text(
+                                '${((totals[i] / sum) * 100).round()}%',
+                                style: SaldoTextStyles.monoMeta(
+                                  context,
+                                  fontSize: 11,
+                                  fontWeight: i == peakIdx
+                                      ? FontWeight.w800
+                                      : FontWeight.w600,
+                                  color: i == peakIdx
+                                      ? context.accentBlue
+                                      : colors.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.bottomCenter,
+                              child: FractionallySizedBox(
+                                heightFactor: maxVal > 0
+                                    ? (totals[i] / maxVal).clamp(0.12, 1.0)
+                                    : 0.12,
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: i == peakIdx
+                                        ? context.accentBlue
+                                        : colors.surfaceContainerHighest,
+                                    borderRadius: const BorderRadius.vertical(
+                                      top: Radius.circular(8),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            labels[i],
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: i == peakIdx
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: i == peakIdx
+                                  ? context.accentBlue
+                                  : colors.onSurface,
+                            ),
+                          ),
+                          Text(
+                            sum > 0 ? compactMoney(totals[i]) : ranges[i],
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: SaldoTextStyles.monoMeta(
+                              context,
+                              fontSize: 10,
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            peakIdx >= 0
+                ? '$peakPct% dos seus gastos acontecem ${phrases[peakIdx]}.'
+                : 'Veja se você gasta mais no início, meio ou final do mês.',
+            style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _TopMerchantsCard extends StatelessWidget {
   const _TopMerchantsCard({required this.merchants});
 

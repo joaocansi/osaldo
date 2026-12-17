@@ -21,17 +21,9 @@ String money(double value) {
   return '${negative ? '-' : ''}R\$ $grouped,$decimalPart';
 }
 
-String compactMoney(double value) {
-  final sign = value < 0 ? '-' : '';
-  final abs = value.abs();
-  if (abs >= 1000000) {
-    return '${sign}R\$ ${(abs / 1000000).toStringAsFixed(1).replaceAll('.', ',')}M';
-  }
-  if (abs >= 10000) {
-    return '${sign}R\$ ${(abs / 1000).toStringAsFixed(1).replaceAll('.', ',')}k';
-  }
-  return '$sign${money(abs)}';
-}
+/// Formats monetary values using full Brazilian currency formatting
+/// (`R$ 1.555.555,55`) without lossy `k`/`M` abbreviations.
+String compactMoney(double value) => money(value);
 
 String shortDate(DateTime value) =>
     '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';

@@ -166,50 +166,52 @@ class _DesktopSummaryRow extends StatelessWidget {
         ? financeColors.income
         : financeColors.expense;
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 12,
-      children: [
-        Expanded(
-          flex: 5,
-          child: SummaryCard(
-            label: 'Livre para gastar',
-            value: money(summary.freeToSpend),
-            icon: Icons.account_balance_wallet_rounded,
-            color: financeColors.income,
-            footer:
-                'Contas ${compactMoney(summary.cashBalance)} − Pendentes ${compactMoney(summary.pendingCashExpenses)} − Faturas ${compactMoney(summary.openInvoices)}',
-            highlighted: true,
-            badgeText: summary.balanceBadgeText,
-            badgeColor: badgeColor,
-            showFooter: true,
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          Expanded(
+            flex: 5,
+            child: SummaryCard(
+              label: 'Livre para gastar',
+              value: money(summary.freeToSpend),
+              icon: Icons.account_balance_wallet_rounded,
+              color: financeColors.income,
+              footer:
+                  'Contas ${compactMoney(summary.cashBalance)} − Pendentes ${compactMoney(summary.pendingCashExpenses)} − Faturas ${compactMoney(summary.openInvoices)}',
+              highlighted: true,
+              badgeText: summary.balanceBadgeText,
+              badgeColor: badgeColor,
+              showFooter: true,
+            ),
           ),
-        ),
-        Expanded(
-          flex: 3,
-          child: SummaryCard(
-            label: 'Entradas',
-            value: money(summary.income),
-            icon: Icons.south_west_rounded,
-            color: financeColors.income,
-            valueColor: financeColors.income,
-            footer: 'no mês',
-            showFooter: true,
+          Expanded(
+            flex: 3,
+            child: SummaryCard(
+              label: 'Entradas',
+              value: money(summary.income),
+              icon: Icons.south_west_rounded,
+              color: financeColors.income,
+              valueColor: financeColors.income,
+              footer: 'no mês',
+              showFooter: true,
+            ),
           ),
-        ),
-        Expanded(
-          flex: 3,
-          child: SummaryCard(
-            label: 'Saídas',
-            value: money(summary.expense),
-            icon: Icons.north_east_rounded,
-            color: financeColors.expense,
-            valueColor: financeColors.expense,
-            footer: 'no mês',
-            showFooter: true,
+          Expanded(
+            flex: 3,
+            child: SummaryCard(
+              label: 'Saídas',
+              value: money(summary.expense),
+              icon: Icons.north_east_rounded,
+              color: financeColors.expense,
+              valueColor: financeColors.expense,
+              footer: 'no mês',
+              showFooter: true,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

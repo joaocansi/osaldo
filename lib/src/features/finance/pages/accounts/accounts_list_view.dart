@@ -97,12 +97,14 @@ class _AccountsListViewState extends State<AccountsListView> {
                           children: [
                             SaldoFilterPill(
                               label: 'Todas (${summary.overviews.length})',
+                              icon: Icons.apps_rounded,
                               selected: _selectedKind == null,
                               onTap: () => setState(() => _selectedKind = null),
                             ),
                             for (final kind in summary.availableKinds)
                               SaldoFilterPill(
                                 label: accountKindLabel(kind),
+                                icon: _accountKindIcon(kind),
                                 selected: _selectedKind == kind,
                                 onTap: () =>
                                     setState(() => _selectedKind = kind),
@@ -863,6 +865,16 @@ String _accountSubtitle(CashAccountOverview overview) {
   }
   return parts.join(' · ');
 }
+
+IconData _accountKindIcon(String kind) => switch (kind) {
+  'account' => Icons.account_balance_rounded,
+  'digital' => Icons.smartphone_rounded,
+  'savings' => Icons.savings_rounded,
+  'investment' => Icons.trending_up_rounded,
+  'cash' => Icons.account_balance_wallet_rounded,
+  'benefit' => Icons.card_giftcard_rounded,
+  _ => Icons.account_balance_wallet_outlined,
+};
 
 Color _accountAccentColor(FinanceAccount account) {
   if (account.kind == 'cash') return const Color(0xff10B981);

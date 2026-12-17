@@ -10,11 +10,12 @@ import '../../ai/inline_voice_capture.dart';
 import '../widgets/card_visual_themes.dart';
 import '../widgets/finance_widgets.dart';
 
+part 'transactions/transactions_calendar_view.dart';
 part 'transactions/transactions_header_and_filters.dart';
 part 'transactions/transactions_tabular_ledger.dart';
 part 'transactions/transactions_traditional_list.dart';
 
-enum _TransactionsViewMode { traditional, tabular }
+enum _TransactionsViewMode { traditional, tabular, calendar }
 
 class TransactionsPage extends StatefulWidget {
   const TransactionsPage({
@@ -115,7 +116,16 @@ class _TransactionsPageState extends State<TransactionsPage> {
                     onFilterChanged: _setFilter,
                   ),
                   _TransactionsTotalsStrip(summary: summary),
-                  if (summary.isEmpty)
+                  if (_viewMode == _TransactionsViewMode.calendar)
+                    _TransactionsCalendarView(
+                      month: _filter.month,
+                      summary: summary,
+                      wide: wide,
+                      onEdit: widget.onEdit,
+                      onPaid: widget.onPaid,
+                      onActions: (item) => transactionActions(context, item),
+                    )
+                  else if (summary.isEmpty)
                     SaldoMatteCard(
                       padding: const EdgeInsets.all(28),
                       child: Center(
