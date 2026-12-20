@@ -29,6 +29,19 @@ android {
         versionName = flutter.versionName
     }
 
+    flavorDimensions += "ui"
+    productFlavors {
+        create("classic") {
+            dimension = "ui"
+            applicationIdSuffix = ".classic"
+            resValue("string", "app_name", "Saldo Classic")
+        }
+        create("modern") {
+            dimension = "ui"
+            resValue("string", "app_name", "Saldo")
+        }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

@@ -1,108 +1,152 @@
-# Requires GNU Make. Run the commands from the project root.
-# Optional: make run-android DEVICE=<android-device-id>
+# Requires GNU Make. Run all commands from the repository root.
+# Optional overrides:
+#   make run-android DEVICE=<id> UI_VARIANT=classic
+#   make build-all DART_DEFINES_FILE=dart_defines.local.json
 
 .DEFAULT_GOAL := help
 
 FLUTTER ?= flutter
 DART ?= dart
 DEVICE ?=
-DART_DEFINES_FILE ?= dart_defines.local.json
-DART_DEFINES := --dart-define-from-file=$(DART_DEFINES_FILE)
-APK_SOURCE := build/app/outputs/flutter-apk/app-release.apk
-APK_OUTPUT := build/app/outputs/flutter-apk/osaldo-android-release.apk
+UI_VARIANT ?= both
+DART_DEFINES_FILE ?=
+DIST_DIR := dist
+
+# Include --dart-define-from-file only when a local file exists.
+OPTIONAL_DEFINES := $(if $(and $(DART_DEFINES_FILE),$(wildcard $(DART_DEFINES_FILE))),--dart-define-from-file=$(DART_DEFINES_FILE),)
 
 .PHONY: help doctor devices get clean format format-check analyze test coverage \
-	test-one codegen icons run-android run-windows build-apk build-aab \
-	build-windows build-android quality release
+	test-one codegen icons run-linux run-android run-windows \
+	build-apk-classic build-apk-modern build-apk \
+	build-linux-classic build-linux-modern build-linux \
+	build-windows-classic build-windows-modern build-windows \
+	build-all quality release
 
-help: ## Show the available commands.
-	@echo "OSaldo - Flutter commands"
+help: ## Show available Saldo commands.
+	@echo "Saldo - Build & Development Commands"
 	@echo ""
-	@echo "Setup and quality:"
-	@echo "  make get              Fetch project dependencies"
-	@echo "  make doctor           Check the local Flutter environment"
-	@echo "  make devices          List available devices"
-	@echo "  make format           Format Dart sources"
-	@echo "  make format-check     Check formatting without changing files"
-	@echo "  make analyze          Run static analysis"
-	@echo "  make test             Run the complete test suite with local defines"
-	@echo "  make coverage         Run tests and generate coverage/lcov.info"
-	@echo "  make test-one TEST=... Run one test file or directory"
-	@echo "  make codegen          Generate Drift/build_runner files"
+	@echo "Setup & quality:"
+	@echo "  make get                  Fetch project dependencies"
+	@echo "  make clean                Remove build artifacts and refresh dependencies"
+	@echo "  make format               Format all Dart sources"
+	@echo "  make analyze              Run static analysis (app + packages/core)"
+	@echo "  make test                 Run core unit tests and Flutter widget tests"
+	@echo "  make codegen              Regenerate Drift/build_runner files"
 	@echo ""
 	@echo "Development:"
-	@echo "  make run-android [DEVICE=<id>]  Run on a connected Android device"
-	@echo "  make run-windows                   Run the Windows app"
-	@echo "  make icons                         Regenerate launcher icons"
-	@echo "  make clean                         Remove generated build files"
+	@echo "  make run-linux            Run Linux desktop (set UI_VARIANT=classic|modern|both)"
+	@echo "  make run-android          Run Android app (set DEVICE=<id> UI_VARIANT=classic|modern)"
 	@echo ""
-	@echo "Release artifacts:"
-	@echo "  make build-apk       Create osaldo-android-release.apk"
-	@echo "  make build-aab       Create an Android App Bundle for Play Store"
-	@echo "  make build-windows   Create the Windows release bundle"
-	@echo "  make release         Run quality checks and create all artifacts"
-	@echo "  Override defines: make build-apk DART_DEFINES_FILE=path/to/defines.json"
+	@echo "Separate Classic & Modern Release Builds (written to dist/):"
+	@echo "  make build-apk            Build BOTH saldo-classic-android.apk & saldo-modern-android.apk"
+	@echo "  make build-apk-classic    Build only dist/saldo-classic-android.apk"
+	@echo "  make build-apk-modern     Build only dist/saldo-modern-android.apk"
+	@echo "  make build-linux          Build BOTH dist/saldo-classic-linux & dist/saldo-modern-linux"
+	@echo "  make build-windows        Build BOTH dist/saldo-classic-windows & dist/saldo-modern-windows"
+	@echo "  make build-all            Build Classic & Modern for both Linux and Android"
 
-doctor: ## Check the Flutter SDK and platform toolchains.
+doctor:
 	$(FLUTTER) doctor
 
-devices: ## List physical devices and emulators.
+devices:
 	$(FLUTTER) devices
 
-get: ## Fetch dependencies from pubspec.yaml.
+get:
 	$(FLUTTER) pub get
 
-clean: ## Remove generated build files and fetch dependencies again.
+clean:
 	$(FLUTTER) clean
+	rm -rf $(DIST_DIR) packages/core/.dart_tool android/.gradle
 	$(FLUTTER) pub get
 
-format: ## Apply the standard Dart formatter.
+format:
 	$(DART) format lib test tool packages/core/lib packages/core/test
 
-format-check: ## Check formatting without modifying files.
+format-check:
 	$(DART) format --output=none --set-exit-if-changed lib test tool packages/core/lib packages/core/test
 
-analyze: ## Run the Flutter and core Dart analyzers.
+analyze:
 	$(FLUTTER) analyze lib test tool
 	cd packages/core && $(DART) analyze
 
-test: ## Run all core and Flutter tests.
+test:
 	cd packages/core && $(DART) test
-	$(FLUTTER) test $(DART_DEFINES)
+	$(FLUTTER) test $(OPTIONAL_DEFINES)
 
-coverage: ## Run tests and write coverage/lcov.info.
-	$(FLUTTER) test --coverage $(DART_DEFINES)
+coverage:
+	$(FLUTTER) test --coverage $(OPTIONAL_DEFINES)
 
-test-one: ## Example: make test-one TEST=test/widget_test.dart
-	$(if $(TEST),,$(error Set TEST, e.g. make test-one TEST=test/widget_test.dart))
-	$(FLUTTER) test $(TEST) $(DART_DEFINES)
+test-one:
+	$(if $(TEST),,$(error Set TEST, e.g. make test-one TEST=test/app/widget_test.dart))
+	$(FLUTTER) test $(TEST) $(OPTIONAL_DEFINES)
 
-codegen: ## Regenerate files produced by build_runner (Drift in packages/core).
+codegen:
 	cd packages/core && $(DART) run build_runner build --delete-conflicting-outputs
 
-icons: ## Regenerate launcher icons from assets/icon.
+icons:
 	$(FLUTTER) pub run flutter_launcher_icons
 
-run-android: ## Run on Android; set DEVICE when more than one is connected.
-	$(FLUTTER) run $(if $(DEVICE),-d $(DEVICE),) $(DART_DEFINES)
+run-linux:
+	$(FLUTTER) run -d linux --dart-define=SALDO_UI=$(UI_VARIANT) $(OPTIONAL_DEFINES)
 
-run-windows: ## Run the Windows desktop app.
-	$(FLUTTER) run -d windows $(DART_DEFINES)
+run-android:
+	$(FLUTTER) run $(if $(DEVICE),-d $(DEVICE),) --flavor $(if $(filter modern,$(UI_VARIANT)),modern,classic) --dart-define=SALDO_UI=$(UI_VARIANT) $(OPTIONAL_DEFINES)
 
-build-apk: ## Build build/app/outputs/flutter-apk/osaldo-android-release.apk.
-	$(FLUTTER) build apk --release $(DART_DEFINES)
-	mv -f $(APK_SOURCE) $(APK_OUTPUT)
+run-windows:
+	$(FLUTTER) run -d windows --dart-define=SALDO_UI=$(UI_VARIANT) $(OPTIONAL_DEFINES)
 
-build-aab: ## Build build/app/outputs/bundle/release/app-release.aab.
-	$(FLUTTER) build appbundle --release $(DART_DEFINES)
+# --- Android APKs (separate flavors & package IDs so both can coexist) ---
 
-build-windows: ## Build build/windows/x64/runner/Release/.
-	$(FLUTTER) build windows --release $(DART_DEFINES)
+build-apk-classic:
+	mkdir -p $(DIST_DIR)
+	$(FLUTTER) build apk --release --flavor classic --dart-define=SALDO_UI=classic $(OPTIONAL_DEFINES)
+	cp -f build/app/outputs/flutter-apk/app-classic-release.apk $(DIST_DIR)/saldo-classic-android.apk
 
-build-android: build-apk build-aab ## Build both Android release artifacts.
+build-apk-modern:
+	mkdir -p $(DIST_DIR)
+	$(FLUTTER) build apk --release --flavor modern --dart-define=SALDO_UI=modern $(OPTIONAL_DEFINES)
+	cp -f build/app/outputs/flutter-apk/app-modern-release.apk $(DIST_DIR)/saldo-modern-android.apk
 
-quality: format-check analyze test ## Run all local quality checks.
+build-apk: build-apk-classic build-apk-modern
+	@echo "Generated Android APKs in $(DIST_DIR)/:"
+	@ls -lh $(DIST_DIR)/saldo-*-android.apk
 
-release: quality build-android build-windows ## Validate and build Android/Windows release artifacts.
-	@echo "Release artifacts generated under build/."
-	@echo "Android publishing requires a production signing configuration."
+# --- Linux Desktop bundles (Classic & Modern) ---
+
+build-linux-classic:
+	mkdir -p $(DIST_DIR)
+	$(FLUTTER) build linux --release --dart-define=SALDO_UI=classic $(OPTIONAL_DEFINES)
+	rm -rf $(DIST_DIR)/saldo-classic-linux
+	cp -r build/linux/x64/release/bundle $(DIST_DIR)/saldo-classic-linux
+
+build-linux-modern:
+	mkdir -p $(DIST_DIR)
+	$(FLUTTER) build linux --release --dart-define=SALDO_UI=modern $(OPTIONAL_DEFINES)
+	rm -rf $(DIST_DIR)/saldo-modern-linux
+	cp -r build/linux/x64/release/bundle $(DIST_DIR)/saldo-modern-linux
+
+build-linux: build-linux-classic build-linux-modern
+	@echo "Generated Linux bundles in $(DIST_DIR)/:"
+	@ls -d $(DIST_DIR)/saldo-*-linux
+
+# --- Windows Desktop bundles (Classic & Modern) ---
+
+build-windows-classic:
+	mkdir -p $(DIST_DIR)
+	$(FLUTTER) build windows --release --dart-define=SALDO_UI=classic $(OPTIONAL_DEFINES)
+	rm -rf $(DIST_DIR)/saldo-classic-windows
+	cp -r build/windows/x64/runner/Release $(DIST_DIR)/saldo-classic-windows
+
+build-windows-modern:
+	mkdir -p $(DIST_DIR)
+	$(FLUTTER) build windows --release --dart-define=SALDO_UI=modern $(OPTIONAL_DEFINES)
+	rm -rf $(DIST_DIR)/saldo-modern-windows
+	cp -r build/windows/x64/runner/Release $(DIST_DIR)/saldo-modern-windows
+
+build-windows: build-windows-classic build-windows-modern
+
+build-all: build-linux build-apk
+
+quality: format-check analyze test
+
+release: quality build-all

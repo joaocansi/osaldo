@@ -1,6 +1,7 @@
 import 'package:core/core.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../app/ui_variant.dart';
 import 'classic_palette.dart';
 import 'ledger_classic_dialogs.dart';
 
@@ -192,58 +193,60 @@ class _LedgerClassicSettingsTabState extends State<LedgerClassicSettingsTab> {
                                 onTap: widget.onTheme,
                               ),
                             ),
-                            Divider(color: c.grid, height: 18),
-                            _rowSetting(
-                              c,
-                              'Interface Desktop',
-                              'Ledger Classic (tabelas contábeis) ou Moderna.',
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  LedgerButton(
-                                    label: 'Classic',
-                                    primary: app.isDesktopClassic,
-                                    onTap: () => widget.controller.saveAppearance(
-                                      desktopUiStyle: 'classic',
+                            if (kAllowsUiStyleSwitch) ...[
+                              Divider(color: c.grid, height: 18),
+                              _rowSetting(
+                                c,
+                                'Interface Desktop',
+                                'Ledger Classic (tabelas contábeis) ou Moderna.',
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    LedgerButton(
+                                      label: 'Classic',
+                                      primary: app.isDesktopClassic,
+                                      onTap: () => widget.controller.saveAppearance(
+                                        desktopUiStyle: 'classic',
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  LedgerButton(
-                                    label: 'Moderna',
-                                    primary: !app.isDesktopClassic,
-                                    onTap: () => widget.controller.saveAppearance(
-                                      desktopUiStyle: 'modern',
+                                    const SizedBox(width: 4),
+                                    LedgerButton(
+                                      label: 'Moderna',
+                                      primary: !app.isDesktopClassic,
+                                      onTap: () => widget.controller.saveAppearance(
+                                        desktopUiStyle: 'modern',
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
-                            ),
-                            Divider(color: c.grid, height: 18),
-                            _rowSetting(
-                              c,
-                              'Interface Mobile',
-                              'Permite escolher Classic ou Moderna no celular.',
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  LedgerButton(
-                                    label: 'Classic',
-                                    primary: app.isMobileClassic,
-                                    onTap: () => widget.controller.saveAppearance(
-                                      mobileUiStyle: 'classic',
+                              Divider(color: c.grid, height: 18),
+                              _rowSetting(
+                                c,
+                                'Interface Mobile',
+                                'Permite escolher Classic ou Moderna no celular.',
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    LedgerButton(
+                                      label: 'Classic',
+                                      primary: app.isMobileClassic,
+                                      onTap: () => widget.controller.saveAppearance(
+                                        mobileUiStyle: 'classic',
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  LedgerButton(
-                                    label: 'Moderna',
-                                    primary: !app.isMobileClassic,
-                                    onTap: () => widget.controller.saveAppearance(
-                                      mobileUiStyle: 'modern',
+                                    const SizedBox(width: 4),
+                                    LedgerButton(
+                                      label: 'Moderna',
+                                      primary: !app.isMobileClassic,
+                                      onTap: () => widget.controller.saveAppearance(
+                                        mobileUiStyle: 'modern',
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
-                            ),
+                            ],
                           ],
                         ),
                       ),

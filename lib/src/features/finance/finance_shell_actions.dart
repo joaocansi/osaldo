@@ -1,5 +1,12 @@
 part of 'finance_shell.dart';
 
+/// User-initiated mutations executed from either the Classic or Modern shells
+/// (saving/deleting transactions, paying invoices, managing accounts/budgets,
+/// and triggering factory reset).
+///
+/// Every mutating action checks [_allowMutation] first so concurrent factory
+/// resets cannot race with user edits, and notifies [_sync.markLocalChange] on
+/// success.
 extension _FinanceShellActions on _FinanceShellState {
   Future<bool> _saveDraftDirectly(TransactionDraft draft) async {
     if (!_allowMutation()) return false;

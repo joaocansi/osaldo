@@ -86,76 +86,78 @@ extension _SettingsSections on _SettingsPageState {
                             style: TextStyle(fontSize: 13.5),
                           ),
                         ),
-                        const Divider(height: 1),
-                        ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 4,
-                          ),
-                          title: const Text(
-                            'Estilo da interface (Desktop)',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
+                        if (kAllowsUiStyleSwitch) ...[
+                          const Divider(height: 1),
+                          ListTile(
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 4,
+                            ),
+                            title: const Text(
+                              'Estilo da interface (Desktop)',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            subtitle: const Text(
+                              'Ledger Classic (tabelas contábeis) ou Moderna.',
+                              style: TextStyle(fontSize: 13.5),
+                            ),
+                            trailing: SegmentedButton<String>(
+                              segments: const [
+                                ButtonSegment(
+                                  value: 'classic',
+                                  label: Text('Classic'),
+                                ),
+                                ButtonSegment(
+                                  value: 'modern',
+                                  label: Text('Moderna'),
+                                ),
+                              ],
+                              selected: {
+                                widget.controller.appearance.desktopUiStyle,
+                              },
+                              onSelectionChanged: (v) => widget.controller
+                                  .saveAppearance(desktopUiStyle: v.first),
                             ),
                           ),
-                          subtitle: const Text(
-                            'Ledger Classic (tabelas contábeis) ou Moderna.',
-                            style: TextStyle(fontSize: 13.5),
-                          ),
-                          trailing: SegmentedButton<String>(
-                            segments: const [
-                              ButtonSegment(
-                                value: 'classic',
-                                label: Text('Classic'),
+                          const Divider(height: 1),
+                          ListTile(
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 4,
+                            ),
+                            title: const Text(
+                              'Estilo da interface (Mobile)',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
                               ),
-                              ButtonSegment(
-                                value: 'modern',
-                                label: Text('Moderna'),
-                              ),
-                            ],
-                            selected: {
-                              widget.controller.appearance.desktopUiStyle,
-                            },
-                            onSelectionChanged: (v) => widget.controller
-                                .saveAppearance(desktopUiStyle: v.first),
-                          ),
-                        ),
-                        const Divider(height: 1),
-                        ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 4,
-                          ),
-                          title: const Text(
-                            'Estilo da interface (Mobile)',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
+                            ),
+                            subtitle: const Text(
+                              'Escolha entre Ledger Classic ou Moderna no celular.',
+                              style: TextStyle(fontSize: 13.5),
+                            ),
+                            trailing: SegmentedButton<String>(
+                              segments: const [
+                                ButtonSegment(
+                                  value: 'classic',
+                                  label: Text('Classic'),
+                                ),
+                                ButtonSegment(
+                                  value: 'modern',
+                                  label: Text('Moderna'),
+                                ),
+                              ],
+                              selected: {
+                                widget.controller.appearance.mobileUiStyle,
+                              },
+                              onSelectionChanged: (v) => widget.controller
+                                  .saveAppearance(mobileUiStyle: v.first),
                             ),
                           ),
-                          subtitle: const Text(
-                            'Escolha entre Ledger Classic ou Moderna no celular.',
-                            style: TextStyle(fontSize: 13.5),
-                          ),
-                          trailing: SegmentedButton<String>(
-                            segments: const [
-                              ButtonSegment(
-                                value: 'classic',
-                                label: Text('Classic'),
-                              ),
-                              ButtonSegment(
-                                value: 'modern',
-                                label: Text('Moderna'),
-                              ),
-                            ],
-                            selected: {
-                              widget.controller.appearance.mobileUiStyle,
-                            },
-                            onSelectionChanged: (v) => widget.controller
-                                .saveAppearance(mobileUiStyle: v.first),
-                          ),
-                        ),
+                        ],
                       ],
                     ),
                     _Section(

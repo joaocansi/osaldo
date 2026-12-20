@@ -10,6 +10,13 @@ import 'transaction_builder.dart';
 part 'finance_controller_invoices.dart';
 part 'finance_controller_recurrences.dart';
 
+/// Central state holder for Saldo's personal finance domain (100% pure Dart).
+///
+/// Coordinates accounts, credit cards, transactions, recurrence rules, monthly
+/// budgets, invoice payment validation, and cash-flow projections. Specialized
+/// invoice and recurrence operations live in the companion part files:
+/// - `finance_controller_invoices.dart`
+/// - `finance_controller_recurrences.dart`
 class FinanceController extends CoreNotifier {
   FinanceController(this._repository, {DateTime Function()? clock, Uuid? uuid})
     : _clock = clock ?? DateTime.now,

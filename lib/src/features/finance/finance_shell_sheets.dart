@@ -1,5 +1,7 @@
 part of 'finance_shell.dart';
 
+/// Modal, sheet, voice-capture, and command-palette launchers shared across
+/// the Classic and Modern shells.
 extension _FinanceShellSheets on _FinanceShellState {
   Future<void> _openMobileMoreSheet() async {
     final selected = await showModalBottomSheet<int>(
