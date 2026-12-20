@@ -205,6 +205,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(LedgerClassicMobileShell), findsOneWidget);
   });
+
+  testWidgets(
+    'keeps desktop shell on Linux even when the window is narrow',
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(640, 760);
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+    final database = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(database.close);
+    final dependencies = await AppDependencies.create(
+      database: database,
+      secretStore: _MemorySecretStore(),
+      migrateLegacyData: false,
+    );
+    await dependencies.settingsRepository.saveDisplayName('Maria');
+
+    await tester.pumpWidget(
+      OSaldoApp(initialDisplayName: 'Maria', dependencies: dependencies),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LedgerClassicDesktopShell), findsOneWidget);
+    expect(find.byType(LedgerClassicMobileShell), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 class _DelayedAIProvider implements AIProvider {

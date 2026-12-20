@@ -159,30 +159,39 @@ class _LedgerClassicAnalyticsTabState extends State<LedgerClassicAnalyticsTab> {
         children: [
           LedgerBar(
             children: [
-              Text(
-                'ANÁLISES FINANCEIRAS',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: c.ink,
-                ),
-              ),
-              const SizedBox(width: 14),
-              for (final entry in const [
-                (_Horizon.m1, 'Mês'),
-                (_Horizon.m3, '3m'),
-                (_Horizon.m6, '6m'),
-                (_Horizon.m12, 'Ano'),
-              ])
-                Padding(
-                  padding: const EdgeInsets.only(right: 4),
-                  child: LedgerButton(
-                    label: entry.$2,
-                    primary: _horizon == entry.$1,
-                    onTap: () => setState(() => _horizon = entry.$1),
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      Text(
+                        'ANÁLISES FINANCEIRAS',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: c.ink,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      for (final entry in const [
+                        (_Horizon.m1, 'Mês'),
+                        (_Horizon.m3, '3m'),
+                        (_Horizon.m6, '6m'),
+                        (_Horizon.m12, 'Ano'),
+                      ])
+                        Padding(
+                          padding: const EdgeInsets.only(right: 4),
+                          child: LedgerButton(
+                            label: entry.$2,
+                            primary: _horizon == entry.$1,
+                            onTap: () => setState(() => _horizon = entry.$1),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-              const Spacer(),
+              ),
+              const SizedBox(width: 8),
               LedgerButton(
                 label: '‹',
                 onTap: () => widget.onMonthChanged(addMonths(widget.month, -1)),
@@ -200,117 +209,167 @@ class _LedgerClassicAnalyticsTabState extends State<LedgerClassicAnalyticsTab> {
               ),
               const SizedBox(width: 8),
               LedgerButton(
-                label: 'Exportar CSV',
+                label: 'CSV',
                 icon: Icons.download_outlined,
                 onTap: () => _exportCsv(items),
               ),
             ],
           ),
-          // 5-KPI Strip
-          Container(
-            decoration: BoxDecoration(
-              color: c.rowOdd,
-              border: Border(bottom: BorderSide(color: c.border)),
-            ),
-            child: Row(
-              children: [
-                _kpi(c, 'PATRIMÔNIO LÍQUIDO', money(netWorth), c.ink),
-                _kpi(c, 'ENTRADAS NO PERÍODO', '+${money(totalIncome)}', c.green),
-                _kpi(c, 'SAÍDAS NO PERÍODO', '-${money(totalExpense)}', c.red),
-                _kpi(
-                  c,
-                  'RESULTADO LÍQUIDO',
-                  '${net >= 0 ? '+' : ''}${money(net)}',
-                  net >= 0 ? c.green : c.red,
+          // 5-KPI Strip (responsive: 1 row wide, 2 rows narrow)
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final narrow = constraints.maxWidth < 780;
+              return Container(
+                decoration: BoxDecoration(
+                  color: c.rowOdd,
+                  border: Border(bottom: BorderSide(color: c.border)),
                 ),
-                _kpi(
-                  c,
-                  'MÉDIA DIÁRIA GASTO',
-                  money(totalExpense / (_months * 30)),
-                  c.blue,
-                  last: true,
-                ),
-              ],
-            ),
+                child: narrow
+                    ? Column(
+                        children: [
+                          Container(
+                            decoration: BoxDecoration(
+                              border: Border(bottom: BorderSide(color: c.grid)),
+                            ),
+                            child: Row(
+                              children: [
+                                _kpi(c, 'PATRIMÔNIO', money(netWorth), c.ink),
+                                _kpi(c, 'ENTRADAS', '+${money(totalIncome)}', c.green),
+                                _kpi(c, 'SAÍDAS', '-${money(totalExpense)}', c.red, last: true),
+                              ],
+                            ),
+                          ),
+                          Row(
+                            children: [
+                              _kpi(
+                                c,
+                                'RESULTADO LÍQUIDO',
+                                '${net >= 0 ? '+' : ''}${money(net)}',
+                                net >= 0 ? c.green : c.red,
+                              ),
+                              _kpi(
+                                c,
+                                'MÉDIA DIÁRIA GASTO',
+                                money(totalExpense / (_months * 30)),
+                                c.blue,
+                                last: true,
+                              ),
+                            ],
+                          ),
+                        ],
+                      )
+                    : Row(
+                        children: [
+                          _kpi(c, 'PATRIMÔNIO LÍQUIDO', money(netWorth), c.ink),
+                          _kpi(c, 'ENTRADAS NO PERÍODO', '+${money(totalIncome)}', c.green),
+                          _kpi(c, 'SAÍDAS NO PERÍODO', '-${money(totalExpense)}', c.red),
+                          _kpi(
+                            c,
+                            'RESULTADO LÍQUIDO',
+                            '${net >= 0 ? '+' : ''}${money(net)}',
+                            net >= 0 ? c.green : c.red,
+                          ),
+                          _kpi(
+                            c,
+                            'MÉDIA DIÁRIA GASTO',
+                            money(totalExpense / (_months * 30)),
+                            c.blue,
+                            last: true,
+                          ),
+                        ],
+                      ),
+              );
+            },
           ),
           Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: LedgerPanel(
-                          title: 'RAIO-X DOS GASTOS (FIXO · PARCELADO · VARIÁVEL)',
-                          trailing: Text(
-                            money(totalExpense),
-                            style: c.mono(size: 11, weight: FontWeight.w700),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final stacked = constraints.maxWidth < 760;
+                final xrayPanel = LedgerPanel(
+                  title: 'RAIO-X DOS GASTOS (FIXO · PARCELADO · VARIÁVEL)',
+                  trailing: Text(
+                    money(totalExpense),
+                    style: c.mono(size: 11, weight: FontWeight.w700),
+                  ),
+                  child: _simpleTable(c, [
+                    ('Fixo / Recorrente', fixed, totalExpense),
+                    ('Parcelado', installment, totalExpense),
+                    ('Variável / Avulso', variable, totalExpense),
+                  ]),
+                );
+                final concPanel = LedgerPanel(
+                  title: 'CONCENTRAÇÃO NO MÊS (ONDE OS GASTOS SE CONCENTRAM)',
+                  child: _concentrationTable(c, [
+                    ('Início (dias 1–10)', c1, p1, totalExpense),
+                    ('Meio (dias 11–20)', c2, p2, totalExpense),
+                    ('Final (dias 21–31)', c3, p3, totalExpense),
+                  ]),
+                );
+                final seriesPanel = LedgerPanel(
+                  title: 'EVOLUÇÃO MENSAL (ÚLTIMOS 6 MESES)',
+                  child: _seriesTable(c, series),
+                );
+                final catsPanel = LedgerPanel(
+                  title: 'GASTOS POR CATEGORIA (${topCats.length})',
+                  child: topCats.isEmpty
+                      ? Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Text(
+                            'Sem despesas no período.',
+                            style: TextStyle(fontSize: 12, color: c.muted),
                           ),
-                          child: _simpleTable(c, [
-                            ('Fixo / Recorrente', fixed, totalExpense),
-                            ('Parcelado', installment, totalExpense),
-                            ('Variável / Avulso', variable, totalExpense),
-                          ]),
+                        )
+                      : Column(
+                          children: [
+                            for (var i = 0; i < topCats.length && i < 10; i++)
+                              _catRow(
+                                c,
+                                i,
+                                topCats[i].key,
+                                topCats[i].value.count,
+                                topCats[i].value.total,
+                                totalExpense,
+                              ),
+                          ],
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: LedgerPanel(
-                          title: 'CONCENTRAÇÃO NO MÊS (ONDE OS GASTOS SE CONCENTRAM)',
-                          child: _concentrationTable(c, [
-                            ('Início (dias 1–10)', c1, p1, totalExpense),
-                            ('Meio (dias 11–20)', c2, p2, totalExpense),
-                            ('Final (dias 21–31)', c3, p3, totalExpense),
-                          ]),
+                );
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.all(12),
+                  child: stacked
+                      ? Column(
+                          children: [
+                            xrayPanel,
+                            const SizedBox(height: 10),
+                            concPanel,
+                            const SizedBox(height: 10),
+                            seriesPanel,
+                            const SizedBox(height: 10),
+                            catsPanel,
+                          ],
+                        )
+                      : Column(
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(child: xrayPanel),
+                                const SizedBox(width: 10),
+                                Expanded(child: concPanel),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(flex: 3, child: seriesPanel),
+                                const SizedBox(width: 10),
+                                Expanded(flex: 2, child: catsPanel),
+                              ],
+                            ),
+                          ],
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        flex: 3,
-                        child: LedgerPanel(
-                          title: 'EVOLUÇÃO MENSAL (ÚLTIMOS 6 MESES)',
-                          child: _seriesTable(c, series),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        flex: 2,
-                        child: LedgerPanel(
-                          title: 'GASTOS POR CATEGORIA (${topCats.length})',
-                          child: topCats.isEmpty
-                              ? Padding(
-                                  padding: const EdgeInsets.all(14),
-                                  child: Text(
-                                    'Sem despesas no período.',
-                                    style: TextStyle(fontSize: 12, color: c.muted),
-                                  ),
-                                )
-                              : Column(
-                                  children: [
-                                    for (var i = 0; i < topCats.length && i < 10; i++)
-                                      _catRow(
-                                        c,
-                                        i,
-                                        topCats[i].key,
-                                        topCats[i].value.count,
-                                        topCats[i].value.total,
-                                        totalExpense,
-                                      ),
-                                  ],
-                                ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                );
+              },
             ),
           ),
         ],

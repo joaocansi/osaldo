@@ -183,6 +183,8 @@ class _LedgerClassicDesktopShellState extends State<LedgerClassicDesktopShell> {
     (id: 'settings', label: 'Configurações', shortcut: '8'),
   ];
 
+  bool _showNarrowTree = false;
+
   String _activeTab = 'ledger';
   String? _selectedAccountId;
   String _statusFilter = 'all';
@@ -420,49 +422,60 @@ class _LedgerClassicDesktopShellState extends State<LedgerClassicDesktopShell> {
                   projectedAfterCards: projectedAfterCards,
                 ),
                 Expanded(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(
-                        width: 292,
-                        child: _buildAccountTree(
-                          p: p,
-                          cashAccounts: cashAccounts,
-                          cards: cards,
-                          cashSummary: cashSummary,
-                          cardsSummary: cardsSummary,
-                          netWorth: netWorth,
-                          fixedMonth: fixedMonth,
-                          fixedTotal: fixedTotal,
-                        ),
-                      ),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Expanded(
-                              child: _buildRegisterPane(
-                                p: p,
-                                rows: ledgerRows,
-                                accById: accById,
-                                openingBase: openingBase,
-                              ),
-                            ),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final wideTree = constraints.maxWidth >= 1040;
+                      final showTree = wideTree || _showNarrowTree;
+                      final showBottom = constraints.maxHeight >= 460;
+                      final wideBottom = constraints.maxWidth >= 820;
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (showTree)
                             SizedBox(
-                              height: 238,
-                              child: _buildBottomSplit(
+                              width: wideTree ? 280 : 230,
+                              child: _buildAccountTree(
                                 p: p,
-                                projRows: projRows,
-                                pTotals: pTotals,
-                                pCounts: pCounts,
-                                totalExp: totalExp,
-                                topCats: topCats.take(2).toList(),
+                                cashAccounts: cashAccounts,
+                                cards: cards,
+                                cashSummary: cashSummary,
+                                cardsSummary: cardsSummary,
+                                netWorth: netWorth,
+                                fixedMonth: fixedMonth,
+                                fixedTotal: fixedTotal,
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                    ],
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(
+                                  child: _buildRegisterPane(
+                                    p: p,
+                                    rows: ledgerRows,
+                                    accById: accById,
+                                    openingBase: openingBase,
+                                  ),
+                                ),
+                                if (showBottom)
+                                  SizedBox(
+                                    height: 224,
+                                    child: _buildBottomSplit(
+                                      p: p,
+                                      projRows: projRows,
+                                      pTotals: pTotals,
+                                      pCounts: pCounts,
+                                      totalExp: totalExp,
+                                      topCats: topCats.take(2).toList(),
+                                      showRightPanel: wideBottom,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
               ] else
@@ -566,6 +579,15 @@ class _LedgerClassicDesktopShellState extends State<LedgerClassicDesktopShell> {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
+                if (MediaQuery.sizeOf(context).width < 1040) ...[
+                  _ClassicBtn(
+                    palette: p,
+                    label: _showNarrowTree ? '◂ Contas' : '▸ Contas',
+                    onTap: () =>
+                        setState(() => _showNarrowTree = !_showNarrowTree),
+                  ),
+                  const SizedBox(width: 6),
+                ],
                 _ClassicBtn(
                   palette: p,
                   label: '+ Novo (F2)',
@@ -657,7 +679,7 @@ class _LedgerClassicDesktopShellState extends State<LedgerClassicDesktopShell> {
         ),
         const SizedBox(width: 10),
         SizedBox(
-          width: 200,
+          width: MediaQuery.sizeOf(context).width < 820 ? 140 : 200,
           height: 30,
           child: TextField(
             controller: _searchCtrl,
@@ -705,13 +727,10 @@ class _LedgerClassicDesktopShellState extends State<LedgerClassicDesktopShell> {
     required CreditCardsSummary cardsSummary,
     required String marginPct,
     required double projectedAfterCards,
-  }) => Container(
-    decoration: BoxDecoration(
-      color: p.rowEven,
-      border: Border(bottom: BorderSide(color: p.border)),
-    ),
-    child: Row(
-      children: [
+  }) => LayoutBuilder(
+    builder: (context, constraints) {
+      final compact = constraints.maxWidth < 960;
+      final firstRow = [
         _KpiCell(
           palette: p,
           label: 'SALDO DISPONÍVEL',
@@ -735,7 +754,10 @@ class _LedgerClassicDesktopShellState extends State<LedgerClassicDesktopShell> {
           sub: cashSummary.totalPlannedOutflow > 0
               ? '${money(cashSummary.totalPlannedOutflow)} a pagar'
               : 'Sem pendentes',
+          last: compact,
         ),
+      ];
+      final secondRow = [
         _KpiCell(
           palette: p,
           label: 'FATURAS ABERTAS',
@@ -760,8 +782,27 @@ class _LedgerClassicDesktopShellState extends State<LedgerClassicDesktopShell> {
           sub: 'Após pendentes + faturas',
           last: true,
         ),
-      ],
-    ),
+      ];
+      return Container(
+        decoration: BoxDecoration(
+          color: p.rowEven,
+          border: Border(bottom: BorderSide(color: p.border)),
+        ),
+        child: compact
+            ? Column(
+                children: [
+                  Container(
+                    decoration: BoxDecoration(
+                      border: Border(bottom: BorderSide(color: p.gridLine)),
+                    ),
+                    child: Row(children: firstRow),
+                  ),
+                  Row(children: secondRow),
+                ],
+              )
+            : Row(children: [...firstRow, ...secondRow]),
+      );
+    },
   );
 
   Widget _buildAccountTree({
@@ -869,53 +910,75 @@ class _LedgerClassicDesktopShellState extends State<LedgerClassicDesktopShell> {
               'RAZÃO DE LANÇAMENTOS — ${monthLabel(widget.month).toUpperCase()} (${rows.length} REGISTROS)',
           right: 'Saldo Base: ${money(openingBase)}',
         ),
-        Container(
-          decoration: BoxDecoration(
-            color: p.subHead,
-            border: Border(bottom: BorderSide(color: p.border)),
-          ),
-          child: Row(
-            children: [
-              InkWell(
-                onTap: () =>
-                    setState(() => _sortAscending = !_sortAscending),
-                child: _Th(
-                  palette: p,
-                  text: _sortAscending ? 'DATA ▲' : 'DATA ▼',
-                  width: 86,
-                ),
-              ),
-              _Th(palette: p, text: 'VENC.', width: 64),
-              _Th(palette: p, text: 'STATUS', width: 70),
-              Expanded(flex: 4, child: _Th(palette: p, text: 'DESCRIÇÃO')),
-              _Th(palette: p, text: 'CATEGORIA', width: 126),
-              _Th(palette: p, text: 'CONTA', width: 132),
-              _Th(palette: p, text: 'DÉBITO (-)', width: 112, alignRight: true),
-              _Th(
-                palette: p,
-                text: 'CRÉDITO (+)',
-                width: 112,
-                alignRight: true,
-              ),
-              _Th(
-                palette: p,
-                text: 'SALDO ACUM.',
-                width: 122,
-                alignRight: true,
-              ),
-              _Th(palette: p, text: '', width: 62, last: true),
-            ],
-          ),
-        ),
         Expanded(
-          child: rows.isEmpty
-              ? Center(
-                  child: Text(
-                    'Nenhum lançamento encontrado para os filtros atuais.',
-                    style: TextStyle(color: p.muted, fontSize: 13),
-                  ),
-                )
-              : ListView.builder(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final tableWidth = constraints.maxWidth > 980
+                  ? constraints.maxWidth
+                  : 980.0;
+              return SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SizedBox(
+                  width: tableWidth,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(
+                        decoration: BoxDecoration(
+                          color: p.subHead,
+                          border: Border(bottom: BorderSide(color: p.border)),
+                        ),
+                        child: Row(
+                          children: [
+                            InkWell(
+                              onTap: () => setState(
+                                () => _sortAscending = !_sortAscending,
+                              ),
+                              child: _Th(
+                                palette: p,
+                                text: _sortAscending ? 'DATA ▲' : 'DATA ▼',
+                                width: 86,
+                              ),
+                            ),
+                            _Th(palette: p, text: 'VENC.', width: 64),
+                            _Th(palette: p, text: 'STATUS', width: 70),
+                            Expanded(
+                              flex: 4,
+                              child: _Th(palette: p, text: 'DESCRIÇÃO'),
+                            ),
+                            _Th(palette: p, text: 'CATEGORIA', width: 126),
+                            _Th(palette: p, text: 'CONTA', width: 132),
+                            _Th(
+                              palette: p,
+                              text: 'DÉBITO (-)',
+                              width: 112,
+                              alignRight: true,
+                            ),
+                            _Th(
+                              palette: p,
+                              text: 'CRÉDITO (+)',
+                              width: 112,
+                              alignRight: true,
+                            ),
+                            _Th(
+                              palette: p,
+                              text: 'SALDO ACUM.',
+                              width: 122,
+                              alignRight: true,
+                            ),
+                            _Th(palette: p, text: '', width: 62, last: true),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: rows.isEmpty
+                            ? Center(
+                                child: Text(
+                                  'Nenhum lançamento encontrado para os filtros atuais.',
+                                  style: TextStyle(color: p.muted, fontSize: 13),
+                                ),
+                              )
+                            : ListView.builder(
                   itemCount: rows.length,
                   itemBuilder: (_, idx) {
                     final (tx, running) = rows[idx];
@@ -1085,6 +1148,13 @@ class _LedgerClassicDesktopShellState extends State<LedgerClassicDesktopShell> {
                     );
                   },
                 ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
         ),
       ],
     ),
@@ -1107,6 +1177,7 @@ class _LedgerClassicDesktopShellState extends State<LedgerClassicDesktopShell> {
     required List<int> pCounts,
     required double totalExp,
     required List<MapEntry<String, ({int count, double total})>> topCats,
+    bool showRightPanel = true,
   }) => Container(
     decoration: BoxDecoration(
       color: p.treeBg,
@@ -1120,7 +1191,9 @@ class _LedgerClassicDesktopShellState extends State<LedgerClassicDesktopShell> {
           child: Container(
             decoration: BoxDecoration(
               color: p.rowEven,
-              border: Border(right: BorderSide(color: p.border)),
+              border: showRightPanel
+                  ? Border(right: BorderSide(color: p.border))
+                  : null,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1250,10 +1323,11 @@ class _LedgerClassicDesktopShellState extends State<LedgerClassicDesktopShell> {
             ),
           ),
         ),
-        Expanded(
-          flex: 10,
-          child: Container(
-            color: p.rowEven,
+        if (showRightPanel)
+          Expanded(
+            flex: 10,
+            child: Container(
+              color: p.rowEven,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

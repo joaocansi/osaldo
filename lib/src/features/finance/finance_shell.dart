@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:core/core.dart';
@@ -162,9 +163,18 @@ class _FinanceShellState extends State<FinanceShell>
     });
   }
 
+  bool get _isDesktopPlatform =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.linux ||
+          defaultTargetPlatform == TargetPlatform.windows ||
+          defaultTargetPlatform == TargetPlatform.macOS);
+
+  bool get _useDesktopShell =>
+      _isDesktopPlatform || MediaQuery.sizeOf(context).width >= 920;
+
   @override
   Widget build(BuildContext context) {
-    final desktop = MediaQuery.sizeOf(context).width >= 920;
+    final desktop = _useDesktopShell;
     final loading = _controller.isLoading || _settings.loading;
     final syncLabel = switch (_sync.status) {
       SyncStatus.synced => 'Sync OK',
@@ -613,8 +623,7 @@ class _FinanceShellState extends State<FinanceShell>
   };
 
   bool get _useClassicUi {
-    final desktop = MediaQuery.sizeOf(context).width >= 920;
-    return desktop
+    return _useDesktopShell
         ? _settings.appearance.isDesktopClassic
         : _settings.appearance.isMobileClassic;
   }

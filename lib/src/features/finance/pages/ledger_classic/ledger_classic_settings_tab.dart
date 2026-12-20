@@ -166,313 +166,312 @@ class _LedgerClassicSettingsTabState extends State<LedgerClassicSettingsTab> {
             ],
           ),
           Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Left column: Profile + Appearance
-                      Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final stacked = constraints.maxWidth < 780;
+                final leftCol = Column(
+                  children: [
+                    LedgerPanel(
+                      title: 'APARÊNCIA & INTERFACE',
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
                         child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            LedgerPanel(
-                              title: 'APARÊNCIA & INTERFACE',
-                              child: Padding(
-                                padding: const EdgeInsets.all(12),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    _rowSetting(
-                                      c,
-                                      'Tema de cores',
-                                      'Alterna entre esquema Claro e Escuro.',
-                                      LedgerButton(
-                                        label: widget.dark ? 'Escuro → Claro' : 'Claro → Escuro',
-                                        onTap: widget.onTheme,
-                                      ),
-                                    ),
-                                    Divider(color: c.grid, height: 18),
-                                    _rowSetting(
-                                      c,
-                                      'Interface Desktop',
-                                      'Ledger Classic (tabelas contábeis) ou Moderna.',
-                                      Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          LedgerButton(
-                                            label: 'Classic',
-                                            primary: app.isDesktopClassic,
-                                            onTap: () => widget.controller.saveAppearance(
-                                              desktopUiStyle: 'classic',
-                                            ),
-                                          ),
-                                          const SizedBox(width: 4),
-                                          LedgerButton(
-                                            label: 'Moderna',
-                                            primary: !app.isDesktopClassic,
-                                            onTap: () => widget.controller.saveAppearance(
-                                              desktopUiStyle: 'modern',
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    Divider(color: c.grid, height: 18),
-                                    _rowSetting(
-                                      c,
-                                      'Interface Mobile',
-                                      'Permite escolher Classic ou Moderna no celular.',
-                                      Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          LedgerButton(
-                                            label: 'Classic',
-                                            primary: app.isMobileClassic,
-                                            onTap: () => widget.controller.saveAppearance(
-                                              mobileUiStyle: 'classic',
-                                            ),
-                                          ),
-                                          const SizedBox(width: 4),
-                                          LedgerButton(
-                                            label: 'Moderna',
-                                            primary: !app.isMobileClassic,
-                                            onTap: () => widget.controller.saveAppearance(
-                                              mobileUiStyle: 'modern',
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                            _rowSetting(
+                              c,
+                              'Tema de cores',
+                              'Alterna entre esquema Claro e Escuro.',
+                              LedgerButton(
+                                label: widget.dark ? 'Escuro → Claro' : 'Claro → Escuro',
+                                onTap: widget.onTheme,
                               ),
                             ),
-                            const SizedBox(height: 10),
-                            LedgerPanel(
-                              title: 'PERFIL LOCAL',
-                              child: Padding(
-                                padding: const EdgeInsets.all(12),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: TextField(
-                                        controller: _name,
-                                        style: TextStyle(fontSize: 12.5, color: c.ink),
-                                        decoration: const InputDecoration(
-                                          labelText: 'Nome de exibição',
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    LedgerButton(
-                                      label: 'Salvar',
-                                      primary: true,
-                                      onTap: _saveName,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            LedgerPanel(
-                              title: 'SINCRONIZAÇÃO CRIPTOGRAFADA (GOOGLE DRIVE)',
-                              child: Padding(
-                                padding: const EdgeInsets.all(12),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      sync.settings.enabled
-                                          ? 'Conectado: ${sync.settings.accountEmail ?? 'Google Drive'} · Status: ${sync.status.name}'
-                                          : 'Desconectado — dados permanecem apenas neste dispositivo.',
-                                      style: TextStyle(fontSize: 12, color: c.ink),
-                                    ),
-                                    if (sync.errorMessage != null) ...[
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        sync.errorMessage!,
-                                        style: TextStyle(fontSize: 11.5, color: c.red),
-                                      ),
-                                    ],
-                                    const SizedBox(height: 10),
-                                    Wrap(
-                                      spacing: 6,
-                                      runSpacing: 6,
-                                      children: [
-                                        if (!sync.settings.enabled)
-                                          LedgerButton(
-                                            label: _busyDrive ? 'Conectando...' : 'Conectar Drive',
-                                            primary: true,
-                                            onTap: _busyDrive ? null : _connectDrive,
-                                          )
-                                        else ...[
-                                          LedgerButton(
-                                            label: 'Sincronizar agora',
-                                            primary: true,
-                                            onTap: () => sync.syncNow(),
-                                          ),
-                                          LedgerButton(
-                                            label: 'Desconectar',
-                                            onTap: () => sync.disconnect(),
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      // Right column: AI + Danger Zone
-                      Expanded(
-                        child: Column(
-                          children: [
-                            LedgerPanel(
-                              title: 'PROVEDOR DE CONSULTAS / IA',
-                              trailing: Text(
-                                widget.controller.hasAIKey
-                                    ? 'Chave configurada'
-                                    : 'Sem chave',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: widget.controller.hasAIKey ? c.green : c.muted,
-                                ),
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.all(12),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        for (final p in const [
-                                          ('openai', 'OpenAI'),
-                                          ('openrouter', 'OpenRouter'),
-                                          ('custom', 'Custom'),
-                                        ])
-                                          Padding(
-                                            padding: const EdgeInsets.only(right: 4),
-                                            child: LedgerButton(
-                                              label: p.$2,
-                                              primary: _provider == p.$1,
-                                              onTap: () {
-                                                setState(() {
-                                                  _provider = p.$1;
-                                                  if (p.$1 == 'openai') {
-                                                    _endpoint.text = 'https://api.openai.com/v1';
-                                                    _model.text = 'gpt-4.1-mini';
-                                                  } else if (p.$1 == 'openrouter') {
-                                                    _endpoint.text = 'https://openrouter.ai/api/v1';
-                                                  }
-                                                });
-                                              },
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 10),
-                                    TextField(
-                                      controller: _endpoint,
-                                      style: TextStyle(fontSize: 12.5, color: c.ink),
-                                      decoration: const InputDecoration(labelText: 'Endpoint'),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    TextField(
-                                      controller: _model,
-                                      style: TextStyle(fontSize: 12.5, color: c.ink),
-                                      decoration: const InputDecoration(labelText: 'Modelo'),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    TextField(
-                                      controller: _apiKey,
-                                      obscureText: true,
-                                      style: TextStyle(fontSize: 12.5, color: c.ink),
-                                      decoration: InputDecoration(
-                                        labelText: widget.controller.hasAIKey
-                                            ? 'Nova API Key (deixe em branco para manter)'
-                                            : 'API Key',
-                                      ),
-                                    ),
-                                    const SizedBox(height: 10),
-                                    Wrap(
-                                      spacing: 6,
-                                      runSpacing: 6,
-                                      children: [
-                                        LedgerButton(
-                                          label: 'Salvar',
-                                          primary: true,
-                                          onTap: () => _saveAI(),
-                                        ),
-                                        LedgerButton(
-                                          label: 'Testar conexão',
-                                          onTap: () => _saveAI(test: true),
-                                        ),
-                                        if (widget.controller.hasAIKey)
-                                          LedgerButton(
-                                            label: 'Remover chave',
-                                            danger: true,
-                                            onTap: () async {
-                                              await widget.controller.removeAIKey();
-                                              if (mounted) setState(() {});
-                                            },
-                                          ),
-                                      ],
-                                    ),
-                                    if (widget.controller.aiStatus != null) ...[
-                                      const SizedBox(height: 6),
-                                      Text(
-                                        widget.controller.aiStatus!,
-                                        style: TextStyle(fontSize: 11.5, color: c.blue),
-                                      ),
-                                    ],
-                                    Divider(color: c.grid, height: 20),
-                                    _rowSetting(
-                                      c,
-                                      'Captura por voz',
-                                      'Habilita entrada de áudio no celular e desktop.',
-                                      LedgerButton(
-                                        label: ai.voiceEnabled ? 'Ativada' : 'Desativada',
-                                        primary: ai.voiceEnabled,
-                                        onTap: () => widget.controller
-                                            .saveQuickEntryPreferences(
-                                              voiceEnabled: !ai.voiceEnabled,
-                                            ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            LedgerPanel(
-                              title: 'ZONA DE PERIGO',
-                              child: Padding(
-                                padding: const EdgeInsets.all(12),
-                                child: _rowSetting(
-                                  c,
-                                  'Reset de fábrica',
-                                  'Remove permanentemente todos os dados deste dispositivo.',
+                            Divider(color: c.grid, height: 18),
+                            _rowSetting(
+                              c,
+                              'Interface Desktop',
+                              'Ledger Classic (tabelas contábeis) ou Moderna.',
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
                                   LedgerButton(
-                                    label: _busyReset ? 'Apagando...' : 'Resetar app',
-                                    danger: true,
-                                    onTap: _busyReset ? null : _confirmReset,
+                                    label: 'Classic',
+                                    primary: app.isDesktopClassic,
+                                    onTap: () => widget.controller.saveAppearance(
+                                      desktopUiStyle: 'classic',
+                                    ),
                                   ),
-                                ),
+                                  const SizedBox(width: 4),
+                                  LedgerButton(
+                                    label: 'Moderna',
+                                    primary: !app.isDesktopClassic,
+                                    onTap: () => widget.controller.saveAppearance(
+                                      desktopUiStyle: 'modern',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Divider(color: c.grid, height: 18),
+                            _rowSetting(
+                              c,
+                              'Interface Mobile',
+                              'Permite escolher Classic ou Moderna no celular.',
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  LedgerButton(
+                                    label: 'Classic',
+                                    primary: app.isMobileClassic,
+                                    onTap: () => widget.controller.saveAppearance(
+                                      mobileUiStyle: 'classic',
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  LedgerButton(
+                                    label: 'Moderna',
+                                    primary: !app.isMobileClassic,
+                                    onTap: () => widget.controller.saveAppearance(
+                                      mobileUiStyle: 'modern',
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
                         ),
                       ),
-                    ],
-                  ),
-                ],
-              ),
+                    ),
+                    const SizedBox(height: 10),
+                    LedgerPanel(
+                      title: 'PERFIL LOCAL',
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _name,
+                                style: TextStyle(fontSize: 12.5, color: c.ink),
+                                decoration: const InputDecoration(
+                                  labelText: 'Nome de exibição',
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            LedgerButton(
+                              label: 'Salvar',
+                              primary: true,
+                              onTap: _saveName,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    LedgerPanel(
+                      title: 'SINCRONIZAÇÃO CRIPTOGRAFADA (GOOGLE DRIVE)',
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              sync.settings.enabled
+                                  ? 'Conectado: ${sync.settings.accountEmail ?? 'Google Drive'} · Status: ${sync.status.name}'
+                                  : 'Desconectado — dados permanecem apenas neste dispositivo.',
+                              style: TextStyle(fontSize: 12, color: c.ink),
+                            ),
+                            if (sync.errorMessage != null) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                sync.errorMessage!,
+                                style: TextStyle(fontSize: 11.5, color: c.red),
+                              ),
+                            ],
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                if (!sync.settings.enabled)
+                                  LedgerButton(
+                                    label: _busyDrive ? 'Conectando...' : 'Conectar Drive',
+                                    primary: true,
+                                    onTap: _busyDrive ? null : _connectDrive,
+                                  )
+                                else ...[
+                                  LedgerButton(
+                                    label: 'Sincronizar agora',
+                                    primary: true,
+                                    onTap: () => sync.syncNow(),
+                                  ),
+                                  LedgerButton(
+                                    label: 'Desconectar',
+                                    onTap: () => sync.disconnect(),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+                final rightCol = Column(
+                  children: [
+                    LedgerPanel(
+                      title: 'PROVEDOR DE CONSULTAS / IA',
+                      trailing: Text(
+                        widget.controller.hasAIKey ? 'Chave configurada' : 'Sem chave',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: widget.controller.hasAIKey ? c.green : c.muted,
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                for (final p in const [
+                                  ('openai', 'OpenAI'),
+                                  ('openrouter', 'OpenRouter'),
+                                  ('custom', 'Custom'),
+                                ])
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 4),
+                                    child: LedgerButton(
+                                      label: p.$2,
+                                      primary: _provider == p.$1,
+                                      onTap: () {
+                                        setState(() {
+                                          _provider = p.$1;
+                                          if (p.$1 == 'openai') {
+                                            _endpoint.text = 'https://api.openai.com/v1';
+                                            _model.text = 'gpt-4.1-mini';
+                                          } else if (p.$1 == 'openrouter') {
+                                            _endpoint.text = 'https://openrouter.ai/api/v1';
+                                          }
+                                        });
+                                      },
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            TextField(
+                              controller: _endpoint,
+                              style: TextStyle(fontSize: 12.5, color: c.ink),
+                              decoration: const InputDecoration(labelText: 'Endpoint'),
+                            ),
+                            const SizedBox(height: 8),
+                            TextField(
+                              controller: _model,
+                              style: TextStyle(fontSize: 12.5, color: c.ink),
+                              decoration: const InputDecoration(labelText: 'Modelo'),
+                            ),
+                            const SizedBox(height: 8),
+                            TextField(
+                              controller: _apiKey,
+                              obscureText: true,
+                              style: TextStyle(fontSize: 12.5, color: c.ink),
+                              decoration: InputDecoration(
+                                labelText: widget.controller.hasAIKey
+                                    ? 'Nova API Key (deixe em branco para manter)'
+                                    : 'API Key',
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                LedgerButton(
+                                  label: 'Salvar',
+                                  primary: true,
+                                  onTap: () => _saveAI(),
+                                ),
+                                LedgerButton(
+                                  label: 'Testar conexão',
+                                  onTap: () => _saveAI(test: true),
+                                ),
+                                if (widget.controller.hasAIKey)
+                                  LedgerButton(
+                                    label: 'Remover chave',
+                                    danger: true,
+                                    onTap: () async {
+                                      await widget.controller.removeAIKey();
+                                      if (mounted) setState(() {});
+                                    },
+                                  ),
+                              ],
+                            ),
+                            if (widget.controller.aiStatus != null) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                widget.controller.aiStatus!,
+                                style: TextStyle(fontSize: 11.5, color: c.blue),
+                              ),
+                            ],
+                            Divider(color: c.grid, height: 20),
+                            _rowSetting(
+                              c,
+                              'Captura por voz',
+                              'Habilita entrada de áudio no celular e desktop.',
+                              LedgerButton(
+                                label: ai.voiceEnabled ? 'Ativada' : 'Desativada',
+                                primary: ai.voiceEnabled,
+                                onTap: () => widget.controller
+                                    .saveQuickEntryPreferences(
+                                      voiceEnabled: !ai.voiceEnabled,
+                                    ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    LedgerPanel(
+                      title: 'ZONA DE PERIGO',
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: _rowSetting(
+                          c,
+                          'Reset de fábrica',
+                          'Remove permanentemente todos os dados deste dispositivo.',
+                          LedgerButton(
+                            label: _busyReset ? 'Apagando...' : 'Resetar app',
+                            danger: true,
+                            onTap: _busyReset ? null : _confirmReset,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.all(12),
+                  child: stacked
+                      ? Column(
+                          children: [leftCol, const SizedBox(height: 10), rightCol],
+                        )
+                      : Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: leftCol),
+                            const SizedBox(width: 10),
+                            Expanded(child: rightCol),
+                          ],
+                        ),
+                );
+              },
             ),
           ),
         ],
