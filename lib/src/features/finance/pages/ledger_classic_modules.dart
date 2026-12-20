@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../ui/app_theme.dart';
 import '../widgets/transaction_editor.dart';
+import 'ledger_classic/classic_palette.dart';
 
 /// Ledger Classic shared theme & primary transaction entry modal:
 /// - `ledger_classic/classic_theme.dart`: Sharp 3px utilitarian ThemeData.

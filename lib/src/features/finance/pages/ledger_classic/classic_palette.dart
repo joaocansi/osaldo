@@ -232,3 +232,151 @@ class LedgerPanel extends StatelessWidget {
     );
   }
 }
+
+/// Option pair rendered inside [LedgerSelectField].
+typedef LedgerSelectOption<T> = ({T value, String label});
+
+/// Sharp-bordered desktop select control whose popup menu always anchors
+/// directly below (or above if near the bottom edge) the trigger field with
+/// identical width and compact 30px rows — never covering the trigger itself.
+class LedgerSelectField<T> extends StatelessWidget {
+  const LedgerSelectField({
+    super.key,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+    this.label,
+    this.hint = 'Selecione...',
+    this.maxMenuHeight = 230,
+  });
+
+  final T? value;
+  final List<LedgerSelectOption<T>> options;
+  final ValueChanged<T>? onChanged;
+  final String? label;
+  final String hint;
+  final double maxMenuHeight;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = LedgerPalette.of(context);
+    final enabled = onChanged != null && options.isNotEmpty;
+    String? selectedLabel;
+    for (final opt in options) {
+      if (opt.value == value) {
+        selectedLabel = opt.label;
+        break;
+      }
+    }
+
+    final trigger = LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : 220.0;
+        return PopupMenuButton<T>(
+          enabled: enabled,
+          tooltip: '',
+          position: PopupMenuPosition.under,
+          offset: const Offset(0, 2),
+          padding: EdgeInsets.zero,
+          color: c.bg,
+          surfaceTintColor: Colors.transparent,
+          elevation: 3,
+          menuPadding: const EdgeInsets.symmetric(vertical: 2),
+          constraints: BoxConstraints(
+            minWidth: width,
+            maxWidth: width,
+            maxHeight: maxMenuHeight,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(3),
+            side: BorderSide(color: c.border),
+          ),
+          onSelected: (selected) => onChanged?.call(selected),
+          itemBuilder: (_) => [
+            for (final opt in options)
+              PopupMenuItem<T>(
+                value: opt.value,
+                height: 30,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        opt.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: opt.value == value
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                          color: opt.value == value ? c.blue : c.ink,
+                        ),
+                      ),
+                    ),
+                    if (opt.value == value) ...[
+                      const SizedBox(width: 6),
+                      Icon(Icons.check, size: 13, color: c.blue),
+                    ],
+                  ],
+                ),
+              ),
+          ],
+          child: Opacity(
+            opacity: enabled ? 1 : 0.55,
+            child: Container(
+              height: 34,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(
+                color: c.bg,
+                borderRadius: BorderRadius.circular(3),
+                border: Border.all(color: c.border),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      selectedLabel ?? hint,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: selectedLabel == null ? c.muted : c.ink,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    size: 16,
+                    color: c.muted,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+
+    if (label == null) return trigger;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label!,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: c.muted,
+          ),
+        ),
+        const SizedBox(height: 4),
+        trigger,
+      ],
+    );
+  }
+}

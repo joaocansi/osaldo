@@ -164,20 +164,17 @@ class _LedgerAccountDialogState extends State<_LedgerAccountDialog> {
                       const SizedBox(width: 8),
                       Expanded(
                         flex: 2,
-                        child: DropdownButtonFormField<String>(
-                          initialValue: _kinds.any((k) => k.$1 == _kind)
+                        child: LedgerSelectField<String>(
+                          label: 'Tipo',
+                          value: _kinds.any((k) => k.$1 == _kind)
                               ? _kind
                               : 'account',
-                          decoration: const InputDecoration(labelText: 'Tipo'),
-                          items: [
-                            for (final k in _kinds)
-                              DropdownMenuItem(value: k.$1, child: Text(k.$2)),
+                          options: [
+                            for (final k in _kinds) (value: k.$1, label: k.$2),
                           ],
                           onChanged: widget.editing != null
                               ? null
-                              : (v) {
-                                  if (v != null) setState(() => _kind = v);
-                                },
+                              : (v) => setState(() => _kind = v),
                         ),
                       ),
                     ],
@@ -445,16 +442,14 @@ class _LedgerInvoicePaymentDialogState
                     ),
                   ),
                   const SizedBox(height: 10),
-                  DropdownButtonFormField<String>(
-                    initialValue: _cashAccounts.any((a) => a.id == _sourceId)
+                  LedgerSelectField<String>(
+                    label: 'Conta de origem',
+                    value: _cashAccounts.any((a) => a.id == _sourceId)
                         ? _sourceId
                         : null,
-                    decoration: const InputDecoration(
-                      labelText: 'Conta de origem',
-                    ),
-                    items: [
+                    options: [
                       for (final a in _cashAccounts)
-                        DropdownMenuItem(value: a.id, child: Text(a.name)),
+                        (value: a.id, label: a.name),
                     ],
                     onChanged: (v) => setState(() => _sourceId = v),
                   ),

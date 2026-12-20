@@ -328,22 +328,15 @@ class _LedgerTransactionDialogState extends State<_LedgerTransactionDialog> {
                           label: _type == 'transfer'
                               ? 'CONTA DE ORIGEM *'
                               : 'CONTA / CARTÃO *',
-                          child: DropdownButtonFormField<String>(
-                            initialValue: _accountId.isEmpty ? null : _accountId,
-                            isExpanded: true,
-                            style: TextStyle(fontSize: 12.5, color: ink),
-                            items: [
+                          child: LedgerSelectField<String>(
+                            value: _accountId.isEmpty ? null : _accountId,
+                            options: [
                               for (final a in (_type == 'transfer'
                                   ? cashAccounts
                                   : widget.accounts))
-                                DropdownMenuItem(
-                                  value: a.id,
-                                  child: Text(a.name),
-                                ),
+                                (value: a.id, label: a.name),
                             ],
-                            onChanged: (v) {
-                              if (v != null) setState(() => _accountId = v);
-                            },
+                            onChanged: (v) => setState(() => _accountId = v),
                           ),
                         ),
                       ),
@@ -351,17 +344,12 @@ class _LedgerTransactionDialogState extends State<_LedgerTransactionDialog> {
                         child: _type == 'transfer'
                             ? _FieldBox(
                                 label: 'CONTA DE DESTINO *',
-                                child: DropdownButtonFormField<String>(
-                                  initialValue: _targetAccountId,
-                                  isExpanded: true,
-                                  style: TextStyle(fontSize: 12.5, color: ink),
-                                  items: [
+                                child: LedgerSelectField<String>(
+                                  value: _targetAccountId,
+                                  options: [
                                     for (final a in cashAccounts)
                                       if (a.id != _accountId)
-                                        DropdownMenuItem(
-                                          value: a.id,
-                                          child: Text(a.name),
-                                        ),
+                                        (value: a.id, label: a.name),
                                   ],
                                   onChanged: (v) =>
                                       setState(() => _targetAccountId = v),
@@ -369,22 +357,14 @@ class _LedgerTransactionDialogState extends State<_LedgerTransactionDialog> {
                               )
                             : _FieldBox(
                                 label: 'CATEGORIA',
-                                child: DropdownButtonFormField<String>(
-                                  initialValue: _category,
-                                  isExpanded: true,
-                                  style: TextStyle(fontSize: 12.5, color: ink),
-                                  items: [
+                                child: LedgerSelectField<String>(
+                                  value: _category,
+                                  options: [
                                     for (final c in financeCategories)
-                                      DropdownMenuItem(
-                                        value: c,
-                                        child: Text(c),
-                                      ),
+                                      (value: c, label: c),
                                   ],
-                                  onChanged: (v) {
-                                    if (v != null) {
-                                      setState(() => _category = v);
-                                    }
-                                  },
+                                  onChanged: (v) =>
+                                      setState(() => _category = v),
                                 ),
                               ),
                       ),
@@ -420,27 +400,14 @@ class _LedgerTransactionDialogState extends State<_LedgerTransactionDialog> {
                       Expanded(
                         child: _FieldBox(
                           label: 'SITUAÇÃO',
-                          child: DropdownButtonFormField<String>(
-                            initialValue: _status,
-                            isExpanded: true,
-                            style: TextStyle(fontSize: 12.5, color: ink),
-                            items: const [
-                              DropdownMenuItem(
-                                value: 'paid',
-                                child: Text('Pago / Recebido'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'pending',
-                                child: Text('Pendente'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'planned',
-                                child: Text('Previsto'),
-                              ),
+                          child: LedgerSelectField<String>(
+                            value: _status,
+                            options: const [
+                              (value: 'paid', label: 'Pago / Recebido'),
+                              (value: 'pending', label: 'Pendente'),
+                              (value: 'planned', label: 'Previsto'),
                             ],
-                            onChanged: (v) {
-                              if (v != null) setState(() => _status = v);
-                            },
+                            onChanged: (v) => setState(() => _status = v),
                           ),
                         ),
                       ),
@@ -454,27 +421,17 @@ class _LedgerTransactionDialogState extends State<_LedgerTransactionDialog> {
                           flex: 2,
                           child: _FieldBox(
                             label: 'REPETIÇÃO',
-                            child: DropdownButtonFormField<String>(
-                              initialValue: _mode,
-                              isExpanded: true,
-                              style: TextStyle(fontSize: 12.5, color: ink),
-                              items: const [
-                                DropdownMenuItem(
-                                  value: 'single',
-                                  child: Text('Única'),
-                                ),
-                                DropdownMenuItem(
+                            child: LedgerSelectField<String>(
+                              value: _mode,
+                              options: const [
+                                (value: 'single', label: 'Única'),
+                                (
                                   value: 'recurring',
-                                  child: Text('Fixa mensal (Recorrente)'),
+                                  label: 'Fixa mensal (Recorrente)',
                                 ),
-                                DropdownMenuItem(
-                                  value: 'installment',
-                                  child: Text('Parcelada'),
-                                ),
+                                (value: 'installment', label: 'Parcelada'),
                               ],
-                              onChanged: (v) {
-                                if (v != null) setState(() => _mode = v);
-                              },
+                              onChanged: (v) => setState(() => _mode = v),
                             ),
                           ),
                         ),

@@ -190,7 +190,7 @@ void main() {
               final menuBtn = find.byTooltip('Mais abas');
               await tester.tap(menuBtn);
               await tester.pumpAndSettle();
-              await tester.tap(find.text('$fullLabel (Alt+$shortcut)'));
+              await tester.tap(find.text(fullLabel).last);
               await tester.pumpAndSettle();
             } else {
               final label = size.width < 1340 ? compactLabel : fullLabel;

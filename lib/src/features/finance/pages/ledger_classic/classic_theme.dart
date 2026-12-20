@@ -92,5 +92,35 @@ ThemeData buildLedgerClassicTheme(ThemeData base, {required bool dark}) {
       shape: shape3,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
     ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 3,
+      shadowColor: Colors.black.withValues(alpha: dark ? 0.55 : 0.16),
+      menuPadding: const EdgeInsets.symmetric(vertical: 2),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(3),
+        side: BorderSide(color: border),
+      ),
+      textStyle: TextStyle(
+        fontSize: 12.5,
+        fontWeight: FontWeight.w500,
+        color: dark ? const Color(0xffE8ECF4) : const Color(0xff111827),
+      ),
+    ),
+    menuTheme: MenuThemeData(
+      style: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(surface),
+        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        elevation: const WidgetStatePropertyAll(3),
+        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 2)),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(3),
+            side: BorderSide(color: border),
+          ),
+        ),
+      ),
+    ),
   );
 }

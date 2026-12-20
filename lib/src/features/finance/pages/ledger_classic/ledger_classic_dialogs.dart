@@ -350,18 +350,16 @@ class _LedgerBudgetDialogState extends State<_LedgerBudgetDialog> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  DropdownButtonFormField<String>(
-                    initialValue: financeCategories.contains(_category)
+                  LedgerSelectField<String>(
+                    label: 'Categoria',
+                    value: financeCategories.contains(_category)
                         ? _category
                         : financeCategories.first,
-                    decoration: const InputDecoration(labelText: 'Categoria'),
-                    items: [
+                    options: [
                       for (final cat in financeCategories)
-                        DropdownMenuItem(value: cat, child: Text(cat)),
+                        (value: cat, label: cat),
                     ],
-                    onChanged: (v) {
-                      if (v != null) setState(() => _category = v);
-                    },
+                    onChanged: (v) => setState(() => _category = v),
                   ),
                   const SizedBox(height: 10),
                   TextField(

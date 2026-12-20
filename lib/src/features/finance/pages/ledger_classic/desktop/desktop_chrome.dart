@@ -97,20 +97,50 @@ extension _DesktopChrome on _LedgerClassicDesktopShellState {
                       child: PopupMenuButton<String>(
                         tooltip: 'Mais abas',
                         position: PopupMenuPosition.under,
+                        offset: const Offset(0, 1),
+                        padding: EdgeInsets.zero,
+                        color: p.rowEven,
+                        surfaceTintColor: Colors.transparent,
+                        elevation: 3,
+                        menuPadding: const EdgeInsets.symmetric(vertical: 2),
+                        constraints: const BoxConstraints(minWidth: 185),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(3),
+                          side: BorderSide(color: p.border),
+                        ),
                         onSelected: (id) => _update(() => _activeTab = id),
                         itemBuilder: (_) => [
                           for (final tab in overflowTabs)
                             PopupMenuItem(
                               value: tab.id,
-                              height: 34,
-                              child: Text(
-                                '${tab.label} (Alt+${tab.shortcut})',
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: _activeTab == tab.id
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                ),
+                              height: 30,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      tab.label,
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: _activeTab == tab.id
+                                            ? FontWeight.w700
+                                            : FontWeight.w500,
+                                        color: _activeTab == tab.id
+                                            ? p.blue
+                                            : p.ink,
+                                      ),
+                                    ),
+                                  ),
+                                  Text(
+                                    'Alt+${tab.shortcut}',
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      color: p.muted,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                         ],
