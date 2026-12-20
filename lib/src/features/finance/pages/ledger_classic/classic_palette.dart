@@ -238,7 +238,12 @@ typedef LedgerSelectOption<T> = ({T value, String label});
 
 /// Sharp-bordered desktop select control whose popup menu always anchors
 /// directly below (or above if near the bottom edge) the trigger field with
-/// identical width and compact 30px rows — never covering the trigger itself.
+/// identical width and compact rows — never covering the trigger itself.
+///
+/// Optional [iconBuilder], [badgeBuilder], [badgeColorBuilder], and
+/// [groupBuilder] callbacks let callers distinguish look-alike items (such as a
+/// bank account and a credit card sharing the same name) both inside the popup
+/// menu and in the closed trigger box.
 class LedgerSelectField<T> extends StatelessWidget {
   const LedgerSelectField({
     super.key,
@@ -247,7 +252,11 @@ class LedgerSelectField<T> extends StatelessWidget {
     required this.onChanged,
     this.label,
     this.hint = 'Selecione...',
-    this.maxMenuHeight = 230,
+    this.maxMenuHeight = 260,
+    this.iconBuilder,
+    this.badgeBuilder,
+    this.badgeColorBuilder,
+    this.groupBuilder,
   });
 
   final T? value;
@@ -256,18 +265,55 @@ class LedgerSelectField<T> extends StatelessWidget {
   final String? label;
   final String hint;
   final double maxMenuHeight;
+  final IconData? Function(T value)? iconBuilder;
+  final String? Function(T value)? badgeBuilder;
+  final Color? Function(T value)? badgeColorBuilder;
+  final String? Function(T value)? groupBuilder;
+
+  Widget _buildBadge(LedgerPalette c, String text, Color? tint) {
+    final fg = tint ?? c.muted;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+      decoration: BoxDecoration(
+        color: tint != null ? tint.withValues(alpha: c.dark ? 0.16 : 0.1) : c.head,
+        borderRadius: BorderRadius.circular(2),
+        border: Border.all(
+          color: tint != null ? tint.withValues(alpha: 0.35) : c.grid,
+        ),
+      ),
+      child: Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.2,
+          color: fg,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = LedgerPalette.of(context);
     final enabled = onChanged != null && options.isNotEmpty;
-    String? selectedLabel;
+    LedgerSelectOption<T>? selectedOption;
     for (final opt in options) {
       if (opt.value == value) {
-        selectedLabel = opt.label;
+        selectedOption = opt;
         break;
       }
     }
+
+    final triggerIcon =
+        selectedOption != null ? iconBuilder?.call(selectedOption.value) : null;
+    final triggerBadge =
+        selectedOption != null ? badgeBuilder?.call(selectedOption.value) : null;
+    final triggerTint = selectedOption != null
+        ? badgeColorBuilder?.call(selectedOption.value)
+        : null;
 
     final trigger = LayoutBuilder(
       builder: (context, constraints) {
@@ -294,36 +340,82 @@ class LedgerSelectField<T> extends StatelessWidget {
             side: BorderSide(color: c.border),
           ),
           onSelected: (selected) => onChanged?.call(selected),
-          itemBuilder: (_) => [
-            for (final opt in options)
-              PopupMenuItem<T>(
-                value: opt.value,
-                height: 30,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: Row(
-                  children: [
-                    Expanded(
+          itemBuilder: (_) {
+            final entries = <PopupMenuEntry<T>>[];
+            String? lastGroup;
+            for (final opt in options) {
+              if (groupBuilder != null) {
+                final group = groupBuilder!(opt.value);
+                if (group != null && group != lastGroup) {
+                  if (lastGroup != null) {
+                    entries.add(const PopupMenuDivider(height: 1));
+                  }
+                  entries.add(
+                    PopupMenuItem<T>(
+                      enabled: false,
+                      height: 24,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
                       child: Text(
-                        opt.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        group.toUpperCase(),
                         style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: opt.value == value
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                          color: opt.value == value ? c.blue : c.ink,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.5,
+                          color: c.muted,
                         ),
                       ),
                     ),
-                    if (opt.value == value) ...[
-                      const SizedBox(width: 6),
-                      Icon(Icons.check, size: 13, color: c.blue),
+                  );
+                  lastGroup = group;
+                }
+              }
+              final icon = iconBuilder?.call(opt.value);
+              final badge = badgeBuilder?.call(opt.value);
+              final tint = badgeColorBuilder?.call(opt.value);
+              final isSelected = opt.value == value;
+              entries.add(
+                PopupMenuItem<T>(
+                  value: opt.value,
+                  height: 32,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Row(
+                    children: [
+                      if (icon != null) ...[
+                        Icon(
+                          icon,
+                          size: 14,
+                          color: isSelected ? c.blue : (tint ?? c.muted),
+                        ),
+                        const SizedBox(width: 7),
+                      ],
+                      Expanded(
+                        child: Text(
+                          opt.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight:
+                                isSelected ? FontWeight.w700 : FontWeight.w500,
+                            color: isSelected ? c.blue : c.ink,
+                          ),
+                        ),
+                      ),
+                      if (badge != null) ...[
+                        const SizedBox(width: 6),
+                        _buildBadge(c, badge, tint),
+                      ],
+                      if (isSelected) ...[
+                        const SizedBox(width: 6),
+                        Icon(Icons.check, size: 13, color: c.blue),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-          ],
+              );
+            }
+            return entries;
+          },
           child: Opacity(
             opacity: enabled ? 1 : 0.55,
             child: Container(
@@ -336,17 +428,25 @@ class LedgerSelectField<T> extends StatelessWidget {
               ),
               child: Row(
                 children: [
+                  if (triggerIcon != null) ...[
+                    Icon(triggerIcon, size: 14, color: triggerTint ?? c.muted),
+                    const SizedBox(width: 7),
+                  ],
                   Expanded(
                     child: Text(
-                      selectedLabel ?? hint,
+                      selectedOption?.label ?? hint,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 12.5,
-                        color: selectedLabel == null ? c.muted : c.ink,
+                        color: selectedOption == null ? c.muted : c.ink,
                       ),
                     ),
                   ),
+                  if (triggerBadge != null) ...[
+                    const SizedBox(width: 6),
+                    _buildBadge(c, triggerBadge, triggerTint),
+                  ],
                   const SizedBox(width: 4),
                   Icon(
                     Icons.keyboard_arrow_down_rounded,

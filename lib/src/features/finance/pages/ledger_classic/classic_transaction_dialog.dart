@@ -185,6 +185,54 @@ class _LedgerTransactionDialogState extends State<_LedgerTransactionDialog> {
     final cashAccounts = widget.accounts
         .where((a) => !a.isCard)
         .toList(growable: false);
+    final creditCards = widget.accounts
+        .where((a) => a.isCard)
+        .toList(growable: false);
+    // Group cash accounts first and credit cards second so look-alike names
+    // (e.g. "Itaú" account vs "Itaú" card) are clearly separated.
+    final orderedAccounts = <FinanceAccount>[...cashAccounts, ...creditCards];
+    final accountById = <String, FinanceAccount>{
+      for (final a in widget.accounts) a.id: a,
+    };
+    final cardBadgeColor = dark
+        ? const Color(0xff60A5FA)
+        : const Color(0xff1D4ED8);
+
+    IconData accountIcon(String id) {
+      final acc = accountById[id];
+      if (acc == null) return Icons.account_balance_outlined;
+      if (acc.isCard) return Icons.credit_card_outlined;
+      return switch (canonicalAccountKind(acc.kind)) {
+        'cash' => Icons.account_balance_wallet_outlined,
+        'savings' => Icons.savings_outlined,
+        'investment' => Icons.trending_up_rounded,
+        'benefit' => Icons.card_giftcard_outlined,
+        _ => Icons.account_balance_outlined,
+      };
+    }
+
+    String accountBadge(String id) {
+      final acc = accountById[id];
+      if (acc == null) return '';
+      if (acc.isCard) {
+        final tail = acc.lastFourDigits?.trim() ?? '';
+        return tail.isNotEmpty ? 'Cartão ••$tail' : 'Cartão';
+      }
+      return switch (canonicalAccountKind(acc.kind)) {
+        'cash' => 'Carteira',
+        'savings' => 'Reserva',
+        'investment' => 'Invest.',
+        'benefit' => 'Benefício',
+        'digital' => 'Digital',
+        _ => 'Conta',
+      };
+    }
+
+    Color? accountBadgeColor(String id) =>
+        accountById[id]?.isCard == true ? cardBadgeColor : null;
+
+    String? accountGroup(String id) =>
+        accountById[id]?.isCard == true ? 'Cartões de crédito' : 'Contas';
 
     return Theme(
       data: buildLedgerClassicTheme(Theme.of(context), dark: dark),
@@ -333,9 +381,15 @@ class _LedgerTransactionDialogState extends State<_LedgerTransactionDialog> {
                             options: [
                               for (final a in (_type == 'transfer'
                                   ? cashAccounts
-                                  : widget.accounts))
+                                  : orderedAccounts))
                                 (value: a.id, label: a.name),
                             ],
+                            iconBuilder: accountIcon,
+                            badgeBuilder: accountBadge,
+                            badgeColorBuilder: accountBadgeColor,
+                            groupBuilder: _type == 'transfer'
+                                ? null
+                                : accountGroup,
                             onChanged: (v) => setState(() => _accountId = v),
                           ),
                         ),
@@ -351,6 +405,8 @@ class _LedgerTransactionDialogState extends State<_LedgerTransactionDialog> {
                                       if (a.id != _accountId)
                                         (value: a.id, label: a.name),
                                   ],
+                                  iconBuilder: accountIcon,
+                                  badgeBuilder: accountBadge,
                                   onChanged: (v) =>
                                       setState(() => _targetAccountId = v),
                                 ),
