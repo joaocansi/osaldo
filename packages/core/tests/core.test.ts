@@ -1,0 +1,213 @@
+import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'node:crypto';
+import { describe, expect, it } from 'vitest';
+import {
+  InMemoryDatabaseAdapter,
+  SaldoStore,
+  SyncCipher,
+  SyncSnapshotStore,
+  computeBudgetStatuses,
+  computeCardInvoiceSummary,
+  computeCashAccountBalanceCents,
+  computeCashFlowProjection,
+  computeRunningLedger,
+  computeSpendingConcentration,
+  formatBRL,
+  parseBRLToCents,
+  resolveCardInvoiceDueDate,
+  type CryptoAdapter,
+} from '../src/index';
+
+const nodeTestCrypto: CryptoAdapter = {
+  randomBytes: (len) => new Uint8Array(randomBytes(len)),
+  async deriveArgon2id({ password, salt, hashLength }) {
+    return new Uint8Array(scryptSync(password, salt, hashLength));
+  },
+  async encryptAes256Gcm({ key, nonce, plaintext }) {
+    const cipher = createCipheriv('aes-256-gcm', key, nonce);
+    const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()]);
+    return { ciphertext: new Uint8Array(ciphertext), mac: new Uint8Array(cipher.getAuthTag()) };
+  },
+  async decryptAes256Gcm({ key, nonce, ciphertext, mac }) {
+    const decipher = createDecipheriv('aes-256-gcm', key, nonce);
+    decipher.setAuthTag(mac);
+    return new Uint8Array(Buffer.concat([decipher.update(ciphertext), decipher.final()]));
+  },
+};
+
+describe('@saldo/core — money & formatting', () => {
+  it('formats large and negative BRL values with exact pt-BR grouping', () => {
+    expect(formatBRL(155555510)).toBe('R$ 1.555.555,10');
+    expect(formatBRL(-1232333)).toBe('-R$ 12.323,33');
+    expect(parseBRLToCents('1.555.555,10')).toBe(155555510);
+  });
+});
+
+describe('@saldo/core — accounts, cards, invoices & installments', () => {
+  it('computes cash balances, transfers, card invoice cycles, and invoice payments', async () => {
+    const db = new InMemoryDatabaseAdapter();
+    const store = new SaldoStore(db, 'dev-a');
+
+    const wallet = await store.finance.saveAccount({
+      name: 'Carteira',
+      kind: 'carteira',
+      openingBalanceCents: 100000,
+    });
+    const bank = await store.finance.saveAccount({
+      name: 'Itaú',
+      kind: 'conta corrente',
+      openingBalanceCents: 50000,
+    });
+    const card = await store.finance.saveAccount({
+      name: 'Itaú Black',
+      kind: 'cartao',
+      creditLimitCents: 500000,
+      closingDay: 4,
+      dueDay: 10,
+      lastFourDigits: '1234',
+    });
+
+    await store.finance.createTransactions({
+      name: 'Transferência reserva',
+      category: 'Outros',
+      amountCents: 20000,
+      date: '2026-12-02',
+      type: 'transfer',
+      accountId: wallet.id,
+      targetAccountId: bank.id,
+    });
+
+    // Purchase on Dec 5 (after closingDay 4) -> rolls to Jan 2027 invoice (due 2027-01-10)
+    expect(resolveCardInvoiceDueDate('2026-12-05', 4, 10)).toBe('2027-01-10');
+
+    await store.finance.createTransactions({
+      name: 'Notebook',
+      category: 'Compras',
+      amountCents: 100000,
+      date: '2026-12-05',
+      type: 'expense',
+      accountId: card.id,
+      mode: 'installment',
+      installmentCount: 3,
+    });
+
+    await store.hydrate();
+    const snap = store.getSnapshot();
+
+    expect(computeCashAccountBalanceCents(wallet, snap.transactions)).toBe(80000);
+    expect(computeCashAccountBalanceCents(bank, snap.transactions)).toBe(70000);
+
+    const janInvoice = computeCardInvoiceSummary(card, snap.transactions, '2027-01');
+    expect(janInvoice.totalChargesCents).toBe(100000);
+    expect(janInvoice.remainingCents).toBe(100000);
+    expect(janInvoice.availableLimitCents).toBe(200000); // 5000 - 3x1000
+
+    // Paying 1000 from bank (700 balance) requires negative balance confirmation
+    await expect(
+      store.finance.payCardInvoice({
+        cardId: card.id,
+        sourceAccountId: bank.id,
+        amountCents: 100000,
+        paymentDate: '2027-01-10',
+        invoiceDueDate: '2027-01-10',
+      }),
+    ).rejects.toThrow('NEGATIVE_BALANCE_CONFIRMATION_REQUIRED');
+
+    await store.finance.payCardInvoice({
+      cardId: card.id,
+      sourceAccountId: bank.id,
+      amountCents: 100000,
+      paymentDate: '2027-01-10',
+      invoiceDueDate: '2027-01-10',
+      negativeBalanceConfirmed: true,
+    });
+
+    await store.hydrate();
+    const afterPay = store.getSnapshot();
+    expect(computeCardInvoiceSummary(card, afterPay.transactions, '2027-01').remainingCents).toBe(0);
+    expect(computeCashAccountBalanceCents(bank, afterPay.transactions)).toBe(-30000);
+  });
+
+  it('supports scope-aware deletion, budgets, concentration, and running ledger', async () => {
+    const db = new InMemoryDatabaseAdapter();
+    const store = new SaldoStore(db, 'dev-a');
+    const wallet = await store.finance.saveAccount({
+      name: 'Carteira',
+      kind: 'cash',
+      openingBalanceCents: 100000,
+    });
+
+    const created = await store.finance.createTransactions({
+      name: 'Academia',
+      category: 'Saúde',
+      amountCents: 15000,
+      date: '2026-12-05',
+      type: 'expense',
+      accountId: wallet.id,
+      mode: 'installment',
+      installmentCount: 4,
+    });
+
+    // Delete installment 2 and future (2, 3, 4) -> only installment 1 remains
+    await store.finance.deleteTransaction(created[1]!.id, 'thisAndFuture');
+    await store.finance.saveBudget({ category: 'Saúde', limitCents: 16000 });
+    await store.hydrate();
+
+    const snap = store.getSnapshot();
+    expect(snap.transactions).toHaveLength(1);
+
+    const budgets = computeBudgetStatuses(snap.budgets, snap.transactions, '2026-12');
+    expect(budgets[0]!.usagePercent).toBe(94);
+    expect(budgets[0]!.status).toBe('warning');
+
+    const conc = computeSpendingConcentration(snap.transactions);
+    expect(conc.buckets[0].count).toBe(1);
+    expect(conc.buckets[0].percent).toBe(100);
+
+    const ledger = computeRunningLedger({
+      transactions: snap.transactions,
+      openingBaseCents: 100000,
+    });
+    expect(ledger[0]!.runningBalanceCents).toBe(85000);
+
+    const proj = computeCashFlowProjection({
+      transactions: snap.transactions,
+      startMonthKey: '2026-12',
+      months: 4,
+      projectedMonth0BalanceCents: 85000,
+    });
+    expect(proj).toHaveLength(4);
+    expect(proj[0]!.endBalanceCents).toBe(85000);
+  });
+});
+
+describe('@saldo/core — E2EE sync cipher & CRDT snapshot merge', () => {
+  it('encrypts/decrypts Envelope v1 and merges snapshots with tombstones across devices', async () => {
+    const cipher = new SyncCipher(nodeTestCrypto);
+    const material = await cipher.deriveNew('minha-senha-super-segura-2026');
+    const payload = new TextEncoder().encode(JSON.stringify({ hello: 'saldo' }));
+    const encrypted = await cipher.encrypt(payload, material);
+    const derived = await cipher.deriveFromEnvelope('minha-senha-super-segura-2026', encrypted);
+    const decrypted = await cipher.decrypt(encrypted, derived);
+    expect(new TextDecoder().decode(decrypted)).toBe('{"hello":"saldo"}');
+
+    // Sync between Desktop Classic (dbA) and Mobile Modern (dbB)
+    const dbA = new InMemoryDatabaseAdapter();
+    const dbB = new InMemoryDatabaseAdapter();
+    const storeA = new SaldoStore(dbA, 'desktop-classic');
+    const storeB = new SaldoStore(dbB, 'mobile-modern');
+
+    const acc = await storeA.finance.saveAccount({ name: 'Nubank', kind: 'digital', openingBalanceCents: 50000 });
+    const snapA = await new SyncSnapshotStore(dbA).exportSnapshot();
+    const mergeRes = await new SyncSnapshotStore(dbB).merge(snapA);
+    expect(mergeRes.changed).toBe(true);
+
+    await storeB.hydrate();
+    expect(storeB.getSnapshot().accounts.map((a) => a.name)).toEqual(['Nubank']);
+
+    // Delete on Mobile Modern -> tombstone propagates back to Desktop Classic
+    await storeB.finance.deleteAccount(acc.id);
+    const snapB = await new SyncSnapshotStore(dbB).exportSnapshot();
+    await new SyncSnapshotStore(dbA).merge(snapB);
+    expect(await dbA.listTombstones()).toHaveLength(1);
+  });
+});

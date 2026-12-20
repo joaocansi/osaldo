@@ -1,0 +1,19 @@
+{
+  "name": "saldo-monorepo",
+  "private": true,
+  "packageManager": "pnpm@12.24.0",
+  "scripts": {
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "build": "pnpm -r --if-present build",
+    "dev:desktop": "pnpm --filter @saldo/desktop dev",
+    "dev:desktop:classic": "SALDO_UI=classic pnpm --filter @saldo/desktop dev",
+    "dev:desktop:modern": "SALDO_UI=modern pnpm --filter @saldo/desktop dev",
+    "dev:mobile": "pnpm --filter @saldo/mobile start"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.2",
+    "vitest": "^3.1.1"
+  }
+}

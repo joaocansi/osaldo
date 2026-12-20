@@ -1,0 +1,54 @@
+{
+  "$metadata": {
+    "tokenSetOrder": ["classic/light", "classic/dark", "modern/light", "modern/dark", "metrics"]
+  },
+  "classic/light": {
+    "canvas": { "value": "#EAEFF4", "type": "color" },
+    "toolbar": { "value": "#F5F7FA", "type": "color" },
+    "surface": { "value": "#FFFFFF", "type": "color" },
+    "border": { "value": "#BFC7D2", "type": "color" },
+    "ink": { "value": "#111827", "type": "color" },
+    "muted": { "value": "#4B5563", "type": "color" },
+    "accent": { "value": "#1E3A5F", "type": "color" },
+    "green": { "value": "#047857", "type": "color" },
+    "red": { "value": "#B91C1C", "type": "color" },
+    "blue": { "value": "#1D4ED8", "type": "color" },
+    "amber": { "value": "#B45309", "type": "color" }
+  },
+  "classic/dark": {
+    "canvas": { "value": "#0B0E14", "type": "color" },
+    "toolbar": { "value": "#131822", "type": "color" },
+    "surface": { "value": "#0C1017", "type": "color" },
+    "border": { "value": "#273042", "type": "color" },
+    "ink": { "value": "#E8ECF4", "type": "color" },
+    "muted": { "value": "#929CAE", "type": "color" },
+    "accent": { "value": "#F4F5F7", "type": "color" },
+    "green": { "value": "#34D399", "type": "color" },
+    "red": { "value": "#F87171", "type": "color" },
+    "blue": { "value": "#60A5FA", "type": "color" },
+    "amber": { "value": "#FBBF24", "type": "color" }
+  },
+  "modern/light": {
+    "bg": { "value": "#F4F5F7", "type": "color" },
+    "surface": { "value": "#FFFFFF", "type": "color" },
+    "border": { "value": "#E5E7EB", "type": "color" },
+    "ink": { "value": "#0F172A", "type": "color" },
+    "muted": { "value": "#64748B", "type": "color" },
+    "heroBg": { "value": "#0E1116", "type": "color" }
+  },
+  "modern/dark": {
+    "bg": { "value": "#090B0F", "type": "color" },
+    "surface": { "value": "#11151C", "type": "color" },
+    "border": { "value": "#222A38", "type": "color" },
+    "ink": { "value": "#F8FAFC", "type": "color" },
+    "muted": { "value": "#94A3B8", "type": "color" },
+    "heroBg": { "value": "#141923", "type": "color" }
+  },
+  "metrics": {
+    "classicRadius": { "value": "3", "type": "borderRadius" },
+    "classicToolbarControlHeight": { "value": "30", "type": "sizing" },
+    "classicInputHeight": { "value": "34", "type": "sizing" },
+    "modernCardRadius": { "value": "14", "type": "borderRadius" },
+    "modernButtonRadius": { "value": "10", "type": "borderRadius" }
+  }
+}
