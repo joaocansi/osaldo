@@ -199,175 +199,206 @@ extension _DesktopChrome on _LedgerClassicDesktopShellState {
     },
   );
 
-  /// Builds the Ledger register toolbar (primary entry actions, month stepper,
-  /// status filter, inline search input, and CSV export).
+  /// Builds the Ledger register toolbar (primary entry actions, collapsible
+  /// panel toggles on compact widths, month stepper, status filter, inline
+  /// search input, and CSV export).
+  ///
+  /// Uses a single 44px row on wide screens (`>= 1260px`) and wraps cleanly
+  /// into multiple rows below `1260px` so controls never clip into horizontal
+  /// scroll traps.
   Widget _buildToolbar(
     _LedgerPalette p,
     List<FinanceAccount> cashAccounts,
     List<FinanceTransaction> filteredTx,
-  ) => Container(
-    height: 44,
-    padding: const EdgeInsets.symmetric(horizontal: 12),
-    decoration: BoxDecoration(
-      color: p.toolbar,
-      border: Border(bottom: BorderSide(color: p.border)),
-    ),
-    child: Row(
-      children: [
-        Expanded(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                if (MediaQuery.sizeOf(context).width < 1040) ...[
-                  _ClassicBtn(
-                    palette: p,
-                    label: _showNarrowTree ? '◂ Contas' : '▸ Contas',
-                    onTap: () =>
-                        _update(() => _showNarrowTree = !_showNarrowTree),
-                  ),
-                  const SizedBox(width: 6),
-                ],
-                _ClassicBtn(
-                  palette: p,
-                  label: '+ Novo (F2)',
-                  primary: true,
-                  onTap: () => widget.onNewTransaction(null),
-                ),
-                const SizedBox(width: 6),
-                _ClassicBtn(
-                  palette: p,
-                  label: 'Comando (Ctrl+K)',
-                  onTap: widget.onAIQuickEntry,
-                ),
-                const SizedBox(width: 6),
-                _ClassicBtn(
-                  palette: p,
-                  label: '⇄ Transferir (F3)',
-                  onTap: cashAccounts.length < 2
-                      ? null
-                      : () => widget.onNewTransaction(
-                          TransactionDraft.template(
-                            type: 'transfer',
-                            accountId: cashAccounts.first.id,
-                          ),
-                        ),
-                ),
-                const SizedBox(width: 6),
-                _ClassicBtn(
-                  palette: p,
-                  label: '+ Conta',
-                  onTap: widget.onAddAccount,
-                ),
-                Container(
-                  width: 1,
-                  height: 22,
-                  color: p.border,
-                  margin: const EdgeInsets.symmetric(horizontal: 10),
-                ),
-                _ClassicBtn(
-                  palette: p,
-                  label: '‹',
-                  onTap: () =>
-                      widget.onMonthChanged(addMonths(widget.month, -1)),
-                ),
-                const SizedBox(width: 4),
-                Container(
-                  height: 30,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: p.inputBg,
-                    border: Border.all(color: p.border),
-                    borderRadius: BorderRadius.circular(3),
-                  ),
-                  child: Text(
-                    monthLabel(widget.month),
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: p.ink,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 4),
-                _ClassicBtn(
-                  palette: p,
-                  label: '›',
-                  onTap: () =>
-                      widget.onMonthChanged(addMonths(widget.month, 1)),
-                ),
-                const SizedBox(width: 8),
-                _ClassicBtn(
-                  palette: p,
-                  label: _statusFilter == 'all'
-                      ? 'Status: Todos ▾'
-                      : _statusFilter == 'pending'
-                      ? 'Status: Pendentes ▾'
-                      : 'Status: Pagos ▾',
-                  onTap: () => _update(() {
-                    _statusFilter = switch (_statusFilter) {
-                      'all' => 'pending',
-                      'pending' => 'paid',
-                      _ => 'all',
-                    };
-                  }),
-                ),
-              ],
-            ),
+  ) => LayoutBuilder(
+    builder: (context, constraints) {
+      final w = constraints.maxWidth;
+      final compact = w < 1260;
+      final showBottomToggle =
+          compact || MediaQuery.sizeOf(context).height < 700;
+
+      final monthStepper = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _ClassicBtn(
+            palette: p,
+            label: '‹',
+            onTap: () => widget.onMonthChanged(addMonths(widget.month, -1)),
           ),
-        ),
-        const SizedBox(width: 10),
-        SizedBox(
-          width: MediaQuery.sizeOf(context).width >= 1200
-              ? 270
-              : (MediaQuery.sizeOf(context).width >= 920 ? 210 : 150),
-          height: 30,
-          child: TextField(
-            controller: _searchCtrl,
-            focusNode: _searchFocus,
-            maxLines: 1,
-            textAlignVertical: TextAlignVertical.center,
-            onChanged: (v) => _update(() => _query = v),
-            style: TextStyle(fontSize: 12.5, color: p.ink),
-            decoration: InputDecoration(
-              hintText: 'Filtrar descrição, categoria…',
-              hintStyle: TextStyle(fontSize: 12, color: p.muted),
-              prefixIcon: Icon(Icons.search_rounded, size: 15, color: p.muted),
-              prefixIconConstraints: const BoxConstraints(
-                minWidth: 30,
-                maxWidth: 30,
-                minHeight: 30,
-                maxHeight: 30,
-              ),
-              isDense: true,
-              filled: true,
-              fillColor: p.inputBg,
-              constraints: const BoxConstraints.tightFor(height: 30),
-              contentPadding: const EdgeInsets.only(right: 10),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(3),
-                borderSide: BorderSide(color: p.border),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(3),
-                borderSide: BorderSide(color: p.border),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(3),
-                borderSide: BorderSide(color: p.blue, width: 1.5),
+          const SizedBox(width: 4),
+          Container(
+            height: 30,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: p.inputBg,
+              border: Border.all(color: p.border),
+              borderRadius: BorderRadius.circular(3),
+            ),
+            child: Text(
+              monthLabel(widget.month),
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: p.ink,
               ),
             ),
           ),
-        ),
-        const SizedBox(width: 6),
+          const SizedBox(width: 4),
+          _ClassicBtn(
+            palette: p,
+            label: '›',
+            onTap: () => widget.onMonthChanged(addMonths(widget.month, 1)),
+          ),
+        ],
+      );
+
+      final searchAndCsv = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: compact ? (w < 680 ? 185 : 230) : 260,
+            height: 30,
+            child: TextField(
+              controller: _searchCtrl,
+              focusNode: _searchFocus,
+              maxLines: 1,
+              textAlignVertical: TextAlignVertical.center,
+              onChanged: (v) => _update(() => _query = v),
+              style: TextStyle(fontSize: 12.5, color: p.ink),
+              decoration: InputDecoration(
+                hintText: 'Filtrar descrição, categoria…',
+                hintStyle: TextStyle(fontSize: 12, color: p.muted),
+                prefixIcon: Icon(
+                  Icons.search_rounded,
+                  size: 15,
+                  color: p.muted,
+                ),
+                prefixIconConstraints: const BoxConstraints(
+                  minWidth: 30,
+                  maxWidth: 30,
+                  minHeight: 30,
+                  maxHeight: 30,
+                ),
+                isDense: true,
+                filled: true,
+                fillColor: p.inputBg,
+                constraints: const BoxConstraints.tightFor(height: 30),
+                contentPadding: const EdgeInsets.only(right: 10),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(3),
+                  borderSide: BorderSide(color: p.border),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(3),
+                  borderSide: BorderSide(color: p.border),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(3),
+                  borderSide: BorderSide(color: p.blue, width: 1.5),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          _ClassicBtn(
+            palette: p,
+            label: 'CSV',
+            onTap: filteredTx.isEmpty ? null : () => _exportCsv(filteredTx),
+          ),
+        ],
+      );
+
+      final statusBtn = _ClassicBtn(
+        palette: p,
+        label: _statusFilter == 'all'
+            ? 'Status: Todos ▾'
+            : _statusFilter == 'pending'
+            ? 'Status: Pendentes ▾'
+            : 'Status: Pagos ▾',
+        onTap: () => _update(() {
+          _statusFilter = switch (_statusFilter) {
+            'all' => 'pending',
+            'pending' => 'paid',
+            _ => 'all',
+          };
+        }),
+      );
+
+      final primaryActions = <Widget>[
+        if (compact)
+          _ClassicBtn(
+            palette: p,
+            label: _showNarrowTree ? '◂ Contas' : '▸ Contas',
+            primary: _showNarrowTree,
+            onTap: () => _update(() {
+              _showNarrowTree = !_showNarrowTree;
+              if (_showNarrowTree) _showBottomDrawer = false;
+            }),
+          ),
+        if (showBottomToggle)
+          _ClassicBtn(
+            palette: p,
+            label: _showBottomDrawer ? '▾ Resumo' : '▴ Resumo',
+            primary: _showBottomDrawer,
+            onTap: () => _update(() {
+              _showBottomDrawer = !_showBottomDrawer;
+              if (_showBottomDrawer) _showNarrowTree = false;
+            }),
+          ),
         _ClassicBtn(
           palette: p,
-          label: 'CSV',
-          onTap: filteredTx.isEmpty ? null : () => _exportCsv(filteredTx),
+          label: '+ Novo (F2)',
+          primary: true,
+          onTap: () => widget.onNewTransaction(null),
         ),
-      ],
-    ),
+        _ClassicBtn(
+          palette: p,
+          label: 'Comando (Ctrl+K)',
+          onTap: widget.onAIQuickEntry,
+        ),
+        _ClassicBtn(
+          palette: p,
+          label: '⇄ Transferir (F3)',
+          onTap: cashAccounts.length < 2
+              ? null
+              : () => widget.onNewTransaction(
+                  TransactionDraft.template(
+                    type: 'transfer',
+                    accountId: cashAccounts.first.id,
+                  ),
+                ),
+        ),
+        _ClassicBtn(palette: p, label: '+ Conta', onTap: widget.onAddAccount),
+      ];
+
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: p.toolbar,
+          border: Border(bottom: BorderSide(color: p.border)),
+        ),
+        child: Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            ...primaryActions,
+            if (!compact)
+              Container(
+                width: 1,
+                height: 22,
+                color: p.border,
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+              ),
+            monthStepper,
+            statusBtn,
+            searchAndCsv,
+          ],
+        ),
+      );
+    },
   );
 
   /// Builds the 6-KPI financial summary strip.

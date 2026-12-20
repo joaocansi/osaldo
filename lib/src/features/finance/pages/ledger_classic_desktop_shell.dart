@@ -107,6 +107,8 @@ class _LedgerClassicDesktopShellState extends State<LedgerClassicDesktopShell> {
   ];
 
   bool _showNarrowTree = false;
+  bool _showBottomDrawer = false;
+  int _bottomNarrowTab = 0;
   String _activeTab = 'ledger';
   String? _selectedAccountId;
   String _statusFilter = 'all';
@@ -399,60 +401,143 @@ class _LedgerClassicDesktopShellState extends State<LedgerClassicDesktopShell> {
                   Expanded(
                     child: LayoutBuilder(
                       builder: (context, constraints) {
-                        // Collapse account tree automatically on narrow windows
-                        // (< 1040px) while keeping it toggleable from toolbar.
-                        final wideTree = constraints.maxWidth >= 1040;
-                        final showTree = wideTree || _showNarrowTree;
-                        final showBottom = constraints.maxHeight >= 460;
-                        final wideBottom = constraints.maxWidth >= 820;
+                        // Dock side account tree and bottom analytics only when
+                        // the window has room for full unclipped tables; below
+                        // 1260px they collapse into smooth slide-over drawers.
+                        final dockTree = constraints.maxWidth >= 1260;
+                        final dockBottom =
+                            constraints.maxWidth >= 1260 &&
+                            constraints.maxHeight >= 520;
+                        final treeOpen = !dockTree && _showNarrowTree;
+                        final bottomOpen = !dockBottom && _showBottomDrawer;
+                        final treeWidth = constraints.maxWidth < 400
+                            ? constraints.maxWidth * 0.82
+                            : 272.0;
+                        final drawerHeight = (constraints.maxHeight * 0.65)
+                            .clamp(210.0, 260.0);
 
-                        return Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                        final treeWidget = _buildAccountTree(
+                          p: p,
+                          cashAccounts: cashAccounts,
+                          cards: cards,
+                          cashSummary: cashSummary,
+                          cardsSummary: cardsSummary,
+                          netWorth: netWorth,
+                          fixedMonth: fixedMonth,
+                          fixedTotal: fixedTotal,
+                        );
+
+                        final bottomWidget = _buildBottomSplit(
+                          p: p,
+                          projRows: projRows,
+                          pTotals: breakdown.periodTotals,
+                          pCounts: breakdown.periodCounts,
+                          totalExp: breakdown.totalExpense,
+                          topCats: breakdown.topCategories.take(2).toList(),
+                          onClose: !dockBottom
+                              ? () => _update(() => _showBottomDrawer = false)
+                              : null,
+                        );
+
+                        return Stack(
                           children: [
-                            if (showTree)
-                              SizedBox(
-                                width: wideTree ? 280 : 230,
-                                child: _buildAccountTree(
-                                  p: p,
-                                  cashAccounts: cashAccounts,
-                                  cards: cards,
-                                  cashSummary: cashSummary,
-                                  cardsSummary: cardsSummary,
-                                  netWorth: netWorth,
-                                  fixedMonth: fixedMonth,
-                                  fixedTotal: fixedTotal,
-                                ),
-                              ),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Expanded(
-                                    child: _buildRegisterPane(
-                                      p: p,
-                                      rows: ledger.rows,
-                                      accById: accById,
-                                      openingBase: ledger.openingBase,
-                                    ),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (dockTree)
+                                  SizedBox(width: 272, child: treeWidget),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Expanded(
+                                        child: _buildRegisterPane(
+                                          p: p,
+                                          rows: ledger.rows,
+                                          accById: accById,
+                                          openingBase: ledger.openingBase,
+                                        ),
+                                      ),
+                                      if (dockBottom)
+                                        SizedBox(
+                                          height: 240,
+                                          child: bottomWidget,
+                                        ),
+                                    ],
                                   ),
-                                  if (showBottom)
-                                    SizedBox(
-                                      height: 240,
-                                      child: _buildBottomSplit(
-                                        p: p,
-                                        projRows: projRows,
-                                        pTotals: breakdown.periodTotals,
-                                        pCounts: breakdown.periodCounts,
-                                        totalExp: breakdown.totalExpense,
-                                        topCats: breakdown.topCategories
-                                            .take(2)
-                                            .toList(),
-                                        showRightPanel: wideBottom,
+                                ),
+                              ],
+                            ),
+                            if (!dockTree || !dockBottom)
+                              IgnorePointer(
+                                ignoring: !(treeOpen || bottomOpen),
+                                child: GestureDetector(
+                                  onTap: () => _update(() {
+                                    _showNarrowTree = false;
+                                    _showBottomDrawer = false;
+                                  }),
+                                  child: AnimatedOpacity(
+                                    duration: const Duration(milliseconds: 180),
+                                    opacity: (treeOpen || bottomOpen) ? 1 : 0,
+                                    child: Container(
+                                      color: Colors.black.withValues(
+                                        alpha: widget.dark ? 0.45 : 0.18,
                                       ),
                                     ),
-                                ],
+                                  ),
+                                ),
                               ),
-                            ),
+                            if (!dockTree)
+                              AnimatedPositioned(
+                                duration: const Duration(milliseconds: 200),
+                                curve: Curves.easeOutCubic,
+                                top: 0,
+                                bottom: 0,
+                                left: treeOpen ? 0 : -(treeWidth + 12),
+                                width: treeWidth,
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    boxShadow: treeOpen
+                                        ? [
+                                            BoxShadow(
+                                              color: Colors.black.withValues(
+                                                alpha: widget.dark ? 0.5 : 0.16,
+                                              ),
+                                              blurRadius: 14,
+                                              offset: const Offset(4, 0),
+                                            ),
+                                          ]
+                                        : null,
+                                  ),
+                                  child: treeWidget,
+                                ),
+                              ),
+                            if (!dockBottom)
+                              AnimatedPositioned(
+                                duration: const Duration(milliseconds: 200),
+                                curve: Curves.easeOutCubic,
+                                left: 0,
+                                right: 0,
+                                bottom: bottomOpen ? 0 : -(drawerHeight + 12),
+                                height: drawerHeight,
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    boxShadow: bottomOpen
+                                        ? [
+                                            BoxShadow(
+                                              color: Colors.black.withValues(
+                                                alpha: widget.dark ? 0.5 : 0.18,
+                                              ),
+                                              blurRadius: 16,
+                                              offset: const Offset(0, -4),
+                                            ),
+                                          ]
+                                        : null,
+                                  ),
+                                  child: bottomWidget,
+                                ),
+                              ),
                           ],
                         );
                       },

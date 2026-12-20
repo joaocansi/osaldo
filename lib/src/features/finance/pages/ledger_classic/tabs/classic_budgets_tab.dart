@@ -63,7 +63,7 @@ class LedgerClassicBudgetsTab extends StatelessWidget {
           ),
           Expanded(
             child: _ResponsiveSheet(
-              minWidth: 940,
+              minWidth: 1120,
               header: _SheetHeader(
                 c: c,
                 cells: const [
@@ -73,7 +73,7 @@ class LedgerClassicBudgetsTab extends StatelessWidget {
                   (label: 'RESTANTE', flex: 2, right: true),
                   (label: '% USO', flex: 1, right: true),
                   (label: 'SITUAÇÃO', flex: 2, right: true),
-                  (label: 'AÇÕES', flex: 2, right: true),
+                  (label: 'AÇÕES', flex: 3, right: true),
                 ],
               ),
               body: budgets.isEmpty
@@ -144,7 +144,7 @@ class LedgerClassicBudgetsTab extends StatelessWidget {
                                       : (pct >= 80 ? c.amber : c.green),
                                 ),
                                 Expanded(
-                                  flex: 2,
+                                  flex: 3,
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 8,

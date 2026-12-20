@@ -1,9 +1,10 @@
 part of '../../ledger_classic_desktop_shell.dart';
 
 /// Bottom analytics split beneath the main register:
-/// - Left: 4-month numerical cash-flow projection table.
-/// - Right (hidden below 820px): month-period concentration (days 1-10, 11-20,
-///   21-31) plus the top 2 spending categories.
+/// - Wide (`>= 960px`): side-by-side 4-month numerical projection table +
+///   month-period concentration & top categories.
+/// - Compact (`< 960px`): full-width tabbed view so neither table ever
+///   truncates numbers.
 extension _DesktopBottomAnalytics on _LedgerClassicDesktopShellState {
   Widget _buildBottomSplit({
     required _LedgerPalette p,
@@ -12,32 +13,156 @@ extension _DesktopBottomAnalytics on _LedgerClassicDesktopShellState {
     required List<int> pCounts,
     required double totalExp,
     required List<MapEntry<String, ({int count, double total})>> topCats,
-    bool showRightPanel = true,
+    VoidCallback? onClose,
+  }) => LayoutBuilder(
+    builder: (context, constraints) {
+      final splitSideBySide = constraints.maxWidth >= 960;
+      final leftPane = _buildProjectionPane(
+        p: p,
+        projRows: projRows,
+        withRightBorder: splitSideBySide,
+        showHeader: splitSideBySide,
+      );
+      final rightPane = _buildConcentrationPane(
+        p: p,
+        pTotals: pTotals,
+        pCounts: pCounts,
+        totalExp: totalExp,
+        topCats: topCats,
+        showHeader: splitSideBySide,
+      );
+
+      if (splitSideBySide) {
+        return Container(
+          decoration: BoxDecoration(
+            color: p.treeBg,
+            border: Border(top: BorderSide(color: p.border, width: 2)),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(flex: 12, child: leftPane),
+              Expanded(flex: 10, child: rightPane),
+            ],
+          ),
+        );
+      }
+
+      return Container(
+        decoration: BoxDecoration(
+          color: p.rowEven,
+          border: Border(top: BorderSide(color: p.border, width: 2)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              height: 30,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(
+                color: p.subHead,
+                border: Border(bottom: BorderSide(color: p.border)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          _bottomTabPill(
+                            p,
+                            label: 'PROJEÇÃO (4 MESES)',
+                            active: _bottomNarrowTab == 0,
+                            onTap: () => _update(() => _bottomNarrowTab = 0),
+                          ),
+                          const SizedBox(width: 6),
+                          _bottomTabPill(
+                            p,
+                            label: 'CONCENTRAÇÃO & CATEGORIAS',
+                            active: _bottomNarrowTab == 1,
+                            onTap: () => _update(() => _bottomNarrowTab = 1),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (onClose != null) ...[
+                    const SizedBox(width: 6),
+                    InkWell(
+                      onTap: onClose,
+                      child: Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: Icon(
+                          Icons.close_rounded,
+                          size: 15,
+                          color: p.muted,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            Expanded(
+              child: _bottomNarrowTab == 0 ? leftPane : rightPane,
+            ),
+          ],
+        ),
+      );
+    },
+  );
+
+  Widget _bottomTabPill(
+    _LedgerPalette p, {
+    required String label,
+    required bool active,
+    required VoidCallback onTap,
+  }) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(2),
+    child: Container(
+      height: 22,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: active ? p.rowEven : Colors.transparent,
+        borderRadius: BorderRadius.circular(2),
+        border: Border.all(color: active ? p.border : Colors.transparent),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 10.5,
+          fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+          letterSpacing: 0.3,
+          color: active ? p.ink : p.muted,
+        ),
+      ),
+    ),
+  );
+
+  Widget _buildProjectionPane({
+    required _LedgerPalette p,
+    required List<_MonthlyProjectionRow> projRows,
+    required bool withRightBorder,
+    required bool showHeader,
   }) => Container(
     decoration: BoxDecoration(
-      color: p.treeBg,
-      border: Border(top: BorderSide(color: p.border, width: 2)),
+      color: p.rowEven,
+      border: withRightBorder
+          ? Border(right: BorderSide(color: p.border))
+          : null,
     ),
-    child: Row(
+    child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          flex: 12,
-          child: Container(
-            decoration: BoxDecoration(
-              color: p.rowEven,
-              border: showRightPanel
-                  ? Border(right: BorderSide(color: p.border))
-                  : null,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _PaneHeader(
-                  palette: p,
-                  left: 'PROJEÇÃO TRIMESTRAL (TABELA NUMÉRICA)',
-                  right: '4 MESES',
-                ),
+        if (showHeader)
+          _PaneHeader(
+            palette: p,
+            left: 'PROJEÇÃO TRIMESTRAL (TABELA NUMÉRICA)',
+            right: '4 MESES',
+          ),
                 Container(
                   decoration: BoxDecoration(
                     color: p.subHead,
@@ -166,23 +291,28 @@ extension _DesktopBottomAnalytics on _LedgerClassicDesktopShellState {
                     ),
                   ),
                 ),
-              ],
-            ),
+      ],
+    ),
+  );
+
+  Widget _buildConcentrationPane({
+    required _LedgerPalette p,
+    required List<double> pTotals,
+    required List<int> pCounts,
+    required double totalExp,
+    required List<MapEntry<String, ({int count, double total})>> topCats,
+    required bool showHeader,
+  }) => Container(
+    color: p.rowEven,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (showHeader)
+          _PaneHeader(
+            palette: p,
+            left: 'CONCENTRAÇÃO & CATEGORIAS',
+            right: 'Total: ${money(totalExp)}',
           ),
-        ),
-        if (showRightPanel)
-          Expanded(
-            flex: 10,
-            child: Container(
-              color: p.rowEven,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _PaneHeader(
-                    palette: p,
-                    left: 'CONCENTRAÇÃO & CATEGORIAS',
-                    right: 'Total: ${money(totalExp)}',
-                  ),
                   Container(
                     decoration: BoxDecoration(
                       color: p.subHead,
@@ -275,9 +405,5 @@ extension _DesktopBottomAnalytics on _LedgerClassicDesktopShellState {
                   ),
                 ],
               ),
-            ),
-          ),
-      ],
-    ),
-  );
+            );
 }
