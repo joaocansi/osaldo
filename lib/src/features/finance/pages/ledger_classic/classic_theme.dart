@@ -49,6 +49,7 @@ ThemeData buildLedgerClassicTheme(ThemeData base, {required bool dark}) {
       style: ButtonStyle(
         backgroundColor: WidgetStatePropertyAll(primary),
         foregroundColor: WidgetStatePropertyAll(onPrimary),
+        visualDensity: VisualDensity.standard,
         minimumSize: const WidgetStatePropertyAll(Size(0, 30)),
         maximumSize: const WidgetStatePropertyAll(Size(double.infinity, 30)),
         padding: const WidgetStatePropertyAll(
@@ -63,6 +64,7 @@ ThemeData buildLedgerClassicTheme(ThemeData base, {required bool dark}) {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: ButtonStyle(
+        visualDensity: VisualDensity.standard,
         minimumSize: const WidgetStatePropertyAll(Size(0, 30)),
         maximumSize: const WidgetStatePropertyAll(Size(double.infinity, 30)),
         padding: const WidgetStatePropertyAll(
