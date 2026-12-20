@@ -64,8 +64,9 @@ Whenever adding a **new feature** OR **updating an existing feature**, you MUST 
      - [ ] Electron — **Modern**
      - [ ] React Native — **Classic**
      - [ ] React Native — **Modern**
-5. **Update Figma Documentation (`docs/design/figma-spec.md`)**
-   - Every new screen, modal, component, or visual update MUST be recorded in [`docs/design/figma-spec.md`](docs/design/figma-spec.md) with its Figma page, frame name, states (light/dark, empty/populated/error), and sync status so Figma stays the visual source of truth for all interfaces.
+5. **Update Figma Documentation (`docs/design/figma-spec.md` + Live Figma File)**
+   - Master Figma file: `https://www.figma.com/design/OfzwUMxJ88JidIvLzvH4e6` (`fileKey: OfzwUMxJ88JidIvLzvH4e6`, pages `0:1`, `1:4`, `1:5`).
+   - Every new screen, modal, component, or visual update MUST be created/updated in Figma via the Figma MCP (`use_figma`) and recorded in [`docs/design/figma-spec.md`](docs/design/figma-spec.md) so Figma stays the visual source of truth for all interfaces.
 6. **Verify Before Finishing**
    - Run typecheck (`tsc --noEmit`), linter, unit tests (`packages/core`), and UI/component tests.
    - Ensure no file violates the size limit and no business logic leaked into UI layers.

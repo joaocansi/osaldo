@@ -4,18 +4,19 @@ Figma is the **visual source of truth** for all 4 Saldo interfaces (**Desktop Cl
 
 ---
 
-## 1. Figma File & Page Structure
+## 1. Live Figma File & Page Structure
 
-Use a single master Figma file: **`Saldo — Product Design System & Screens`** organized into 6 canonical pages:
+- **Master File:** [`Saldo — Design System & Interfaces`](https://www.figma.com/design/OfzwUMxJ88JidIvLzvH4e6)
+- **File Key (`fileKey`):** `OfzwUMxJ88JidIvLzvH4e6`
+- **Variable Collection:** `Saldo Tokens` (`VariableCollectionId:1:6`, 29 scoped tokens with CSS `var(--saldo-...)` syntax)
 
-| Page | Contents |
-| --- | --- |
-| `00 — Design Tokens & Components` | Brand mark (`Saldo`), Light & Dark color variables (Classic & Modern), typography scales (tabular numerals), radii (`3px` Classic vs `12–16px` Modern), and reusable component sets (`LedgerButton`, `LedgerTextField`, `LedgerSelectField` with account/card badges, `LedgerTable`, `ModernCard`, `BottomBar + VoiceFab`, `MonthStepper`). |
-| `01 — Desktop Classic (Electron)` | High-density accounting frames at **`1440×900`** (docked panels) and **`1024×720`** (wrapped toolbar + slide-over `Contas` / `Resumo` drawers): Razão, Contas, Cartões, Fixos & Agenda, Orçamento, Análises, Consultas + `Ctrl+K`, Configurações. |
-| `02 — Desktop Modern (Electron)` | Editorial desktop frames at **`1440×900`** and **`1024×720`**: Início, Contas, Cartões, Extrato (Lista & Agenda), Fixos, Orçamentos, Análises, Assistente, Configurações. |
-| `03 — Mobile Classic (React Native)` | Dense utilitarian mobile frames at **`390×844`** (Light & Dark): Razão, Contas, Cartões, Fixos, Orçamento, Análises, Consultas, Configurações. |
-| `04 — Mobile Modern (React Native)` | Modern mobile frames at **`390×844`** (Light & Dark): Início, Contas (category cards), Cartões (Option 2 rich cards), Extrato (Lista & Agenda), Bottom Bar + Hold-to-Talk Mic states (`idle`, `listening`, `processing`), Assistente, Configurações. |
-| `05 — Shared Modals & Flows` | Cross-shell flows in Classic & Modern variants: Onboarding, Novo/Editar Lançamento (with grouped Account/Card selector), Nova Conta / Novo Cartão, Pagar Fatura, Novo Orçamento, Escopo de Recorrência/Parcela, Sync Passphrase & Account Change Confirm, Factory Reset Confirm. |
+Organized into 3 canonical pages (Starter plan limit, grouped by sections inside each page):
+
+| Page | Page ID | Contents & Starter Frames |
+| --- | --- | --- |
+| `00 — Tokens & Components` | `0:1` | Color swatches, `Saldo Tokens` variables, and reusable components: `Classic / LedgerButton / Primary` (`1:77`), `Classic / LedgerTextField` (`1:79`), `Classic / LedgerSelectField (Card)` (`1:83`), `Modern / HeroBalanceCard` (`1:90`), plus shared modals. |
+| `01 — Classic (Desktop & Mobile)` | `1:4` | Desktop Classic (`1440×900`, Razão `2:2`) + Mobile Classic (`390×844`, Razão `2:113`) — all Classic tabs & slide-over panels. |
+| `02 — Modern (Desktop & Mobile)` | `1:5` | Desktop Modern (`1440×900`, Início `2:140`) + Mobile Modern (`390×844`, Início + Option 1 Bottom Bar `2:181`) — all Modern screens & sheets. |
 
 ---
 
