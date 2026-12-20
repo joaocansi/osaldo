@@ -319,23 +319,32 @@ extension _DesktopChrome on _LedgerClassicDesktopShellState {
         ),
         const SizedBox(width: 10),
         SizedBox(
-          width: MediaQuery.sizeOf(context).width < 820 ? 140 : 200,
+          width: MediaQuery.sizeOf(context).width >= 1200
+              ? 270
+              : (MediaQuery.sizeOf(context).width >= 920 ? 210 : 150),
           height: 30,
           child: TextField(
             controller: _searchCtrl,
             focusNode: _searchFocus,
+            maxLines: 1,
+            textAlignVertical: TextAlignVertical.center,
             onChanged: (v) => _update(() => _query = v),
             style: TextStyle(fontSize: 12.5, color: p.ink),
             decoration: InputDecoration(
               hintText: 'Filtrar descrição, categoria…',
               hintStyle: TextStyle(fontSize: 12, color: p.muted),
+              prefixIcon: Icon(Icons.search_rounded, size: 15, color: p.muted),
+              prefixIconConstraints: const BoxConstraints(
+                minWidth: 30,
+                maxWidth: 30,
+                minHeight: 30,
+                maxHeight: 30,
+              ),
               isDense: true,
               filled: true,
               fillColor: p.inputBg,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 6,
-              ),
+              constraints: const BoxConstraints.tightFor(height: 30),
+              contentPadding: const EdgeInsets.only(right: 10),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(3),
                 borderSide: BorderSide(color: p.border),

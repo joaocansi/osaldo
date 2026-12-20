@@ -103,19 +103,13 @@ class _InlineMonthStepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
     spacing: 4,
     children: [
-      OutlinedButton(
-        onPressed: () => onChanged(addMonths(month, -1)),
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size(30, 30),
-          padding: EdgeInsets.zero,
-        ),
-        child: const Text('‹'),
-      ),
+      _stepperBtn('‹', () => onChanged(addMonths(month, -1))),
       Container(
         height: 30,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: c.rowEven,
@@ -131,19 +125,35 @@ class _InlineMonthStepper extends StatelessWidget {
           ),
         ),
       ),
-      OutlinedButton(
-        onPressed: () => onChanged(addMonths(month, 1)),
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size(30, 30),
-          padding: EdgeInsets.zero,
-        ),
-        child: const Text('›'),
-      ),
+      _stepperBtn('›', () => onChanged(addMonths(month, 1))),
     ],
+  );
+
+  Widget _stepperBtn(String glyph, VoidCallback onTap) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(3),
+    child: Container(
+      width: 30,
+      height: 30,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: c.rowEven,
+        border: Border.all(color: c.border),
+        borderRadius: BorderRadius.circular(3),
+      ),
+      child: Text(
+        glyph,
+        style: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: c.ink,
+        ),
+      ),
+    ),
   );
 }
 
-/// Sharp-cornered filter toggle chip used in tab toolbars.
+/// Sharp-cornered 30px filter toggle chip used in tab toolbars.
 class _TabFilterChip extends StatelessWidget {
   const _TabFilterChip({
     required this.c,
@@ -158,27 +168,37 @@ class _TabFilterChip extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    child: Container(
-      height: 28,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: selected ? c.ink : c.rowEven,
-        border: Border.all(color: selected ? c.ink : c.border),
-        borderRadius: BorderRadius.circular(3),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          color: selected ? c.bg : c.muted,
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final activeBorder = dark
+        ? const Color(0xff60A5FA)
+        : const Color(0xff1E3A5F);
+    final activeBg = dark
+        ? const Color(0xff1A2438)
+        : const Color(0xffE5ECF5);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(3),
+      child: Container(
+        height: 30,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: selected ? activeBg : c.rowEven,
+          border: Border.all(color: selected ? activeBorder : c.border),
+          borderRadius: BorderRadius.circular(3),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: selected ? c.ink : c.muted,
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Keeps spreadsheet headers and rows aligned while enabling smooth horizontal

@@ -1,6 +1,7 @@
 import 'package:core/core.dart';
 import 'package:flutter/material.dart';
 
+import '../ledger_classic_modules.dart';
 import 'classic_palette.dart';
 
 /// Sharp-bordered Ledger Classic confirmation dialog (replaces modern AlertDialog).
@@ -177,69 +178,74 @@ Future<String?> showLedgerPromptDialog(
     context: context,
     builder: (ctx) {
       final c = LedgerPalette.of(ctx);
-      return Dialog(
-        backgroundColor: c.bg,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(3),
-          side: BorderSide(color: c.border),
-        ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Container(
-                height: 34,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(
-                  color: c.head,
-                  border: Border(bottom: BorderSide(color: c.border)),
-                ),
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  title.toUpperCase(),
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: c.ink,
+      return Theme(
+        data: buildLedgerClassicTheme(Theme.of(ctx), dark: c.dark),
+        child: Dialog(
+          backgroundColor: c.bg,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(3),
+            side: BorderSide(color: c.border),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  height: 34,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    color: c.head,
+                    border: Border(bottom: BorderSide(color: c.border)),
+                  ),
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    title.toUpperCase(),
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: c.ink,
+                    ),
                   ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(14),
-                child: TextField(
-                  controller: controller,
-                  obscureText: obscure,
-                  autofocus: true,
-                  style: TextStyle(fontSize: 13, color: c.ink),
-                  decoration: InputDecoration(hintText: hint),
-                  onSubmitted: (v) => Navigator.pop(ctx, v),
+                Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: LedgerTextField(
+                    controller: controller,
+                    obscureText: obscure,
+                    autofocus: true,
+                    hint: hint,
+                    onSubmitted: (v) => Navigator.pop(ctx, v),
+                  ),
                 ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: c.toolbar,
-                  border: Border(top: BorderSide(color: c.border)),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: c.toolbar,
+                    border: Border(top: BorderSide(color: c.border)),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      LedgerButton(
+                        label: 'Cancelar',
+                        onTap: () => Navigator.pop(ctx),
+                      ),
+                      const SizedBox(width: 6),
+                      LedgerButton(
+                        label: confirmLabel,
+                        primary: true,
+                        onTap: () => Navigator.pop(ctx, controller.text),
+                      ),
+                    ],
+                  ),
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    LedgerButton(
-                      label: 'Cancelar',
-                      onTap: () => Navigator.pop(ctx),
-                    ),
-                    const SizedBox(width: 6),
-                    LedgerButton(
-                      label: confirmLabel,
-                      primary: true,
-                      onTap: () => Navigator.pop(ctx, controller.text),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       );
@@ -314,93 +320,100 @@ class _LedgerBudgetDialogState extends State<_LedgerBudgetDialog> {
   @override
   Widget build(BuildContext context) {
     final c = LedgerPalette.of(context);
-    return Dialog(
-      backgroundColor: c.bg,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(3),
-        side: BorderSide(color: c.border),
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              height: 34,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: c.head,
-                border: Border(bottom: BorderSide(color: c.border)),
-              ),
-              alignment: Alignment.centerLeft,
-              child: Text(
-                widget.editing == null
-                    ? 'NOVO ORÇAMENTO MENSAL'
-                    : 'EDITAR ORÇAMENTO',
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  color: c.ink,
+    return Theme(
+      data: buildLedgerClassicTheme(Theme.of(context), dark: c.dark),
+      child: Dialog(
+        backgroundColor: c.bg,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(3),
+          side: BorderSide(color: c.border),
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                height: 34,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: c.head,
+                  border: Border(bottom: BorderSide(color: c.border)),
+                ),
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  widget.editing == null
+                      ? 'NOVO ORÇAMENTO MENSAL'
+                      : 'EDITAR ORÇAMENTO',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: c.ink,
+                  ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  LedgerSelectField<String>(
-                    label: 'Categoria',
-                    value: financeCategories.contains(_category)
-                        ? _category
-                        : financeCategories.first,
-                    options: [
-                      for (final cat in financeCategories)
-                        (value: cat, label: cat),
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    LedgerSelectField<String>(
+                      label: 'Categoria',
+                      value: financeCategories.contains(_category)
+                          ? _category
+                          : financeCategories.first,
+                      options: [
+                        for (final cat in financeCategories)
+                          (value: cat, label: cat),
+                      ],
+                      onChanged: (v) => setState(() => _category = v),
+                    ),
+                    const SizedBox(height: 10),
+                    LedgerTextField(
+                      controller: _limit,
+                      label: 'Limite mensal (R\$)',
+                      hint: '0,00',
+                      autofocus: true,
+                      mono: true,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      onSubmitted: (_) => _save(),
+                    ),
+                    if (_error != null) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        _error!,
+                        style: TextStyle(fontSize: 11.5, color: c.red),
+                      ),
                     ],
-                    onChanged: (v) => setState(() => _category = v),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: _limit,
-                    autofocus: true,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    style: c.mono(size: 13),
-                    decoration: const InputDecoration(
-                      labelText: 'Limite mensal (R\$)',
-                      hintText: '0,00',
-                    ),
-                    onSubmitted: (_) => _save(),
-                  ),
-                  if (_error != null) ...[
-                    const SizedBox(height: 6),
-                    Text(_error!, style: TextStyle(fontSize: 11.5, color: c.red)),
                   ],
-                ],
+                ),
               ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: c.toolbar,
-                border: Border(top: BorderSide(color: c.border)),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: c.toolbar,
+                  border: Border(top: BorderSide(color: c.border)),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    LedgerButton(
+                      label: 'Cancelar',
+                      onTap: () => Navigator.pop(context),
+                    ),
+                    const SizedBox(width: 6),
+                    LedgerButton(label: 'Salvar', primary: true, onTap: _save),
+                  ],
+                ),
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  LedgerButton(
-                    label: 'Cancelar',
-                    onTap: () => Navigator.pop(context),
-                  ),
-                  const SizedBox(width: 6),
-                  LedgerButton(label: 'Salvar', primary: true, onTap: _save),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

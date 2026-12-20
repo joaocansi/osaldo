@@ -2,6 +2,7 @@ import 'package:core/core.dart';
 import 'package:flutter/material.dart';
 
 import '../../widgets/invoice_payment_sheet.dart';
+import '../ledger_classic_modules.dart';
 import 'classic_palette.dart';
 import 'ledger_classic_dialogs.dart';
 
@@ -114,153 +115,156 @@ class _LedgerAccountDialogState extends State<_LedgerAccountDialog> {
   Widget build(BuildContext context) {
     final c = LedgerPalette.of(context);
     final isCard = _kind == 'card';
-    return Dialog(
-      backgroundColor: c.bg,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(3),
-        side: BorderSide(color: c.border),
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              height: 34,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: c.head,
-                border: Border(bottom: BorderSide(color: c.border)),
-              ),
-              alignment: Alignment.centerLeft,
-              child: Text(
-                widget.editing == null
-                    ? (isCard ? 'NOVO CARTÃO DE CRÉDITO' : 'NOVA CONTA')
-                    : 'EDITAR ${widget.editing!.name.toUpperCase()}',
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  color: c.ink,
+    return Theme(
+      data: buildLedgerClassicTheme(Theme.of(context), dark: c.dark),
+      child: Dialog(
+        backgroundColor: c.bg,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(3),
+          side: BorderSide(color: c.border),
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                height: 34,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: c.head,
+                  border: Border(bottom: BorderSide(color: c.border)),
+                ),
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  widget.editing == null
+                      ? (isCard ? 'NOVO CARTÃO DE CRÉDITO' : 'NOVA CONTA')
+                      : 'EDITAR ${widget.editing!.name.toUpperCase()}',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: c.ink,
+                  ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        flex: 3,
-                        child: TextField(
-                          controller: _name,
-                          autofocus: true,
-                          style: TextStyle(fontSize: 13, color: c.ink),
-                          decoration: const InputDecoration(labelText: 'Nome'),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        flex: 2,
-                        child: LedgerSelectField<String>(
-                          label: 'Tipo',
-                          value: _kinds.any((k) => k.$1 == _kind)
-                              ? _kind
-                              : 'account',
-                          options: [
-                            for (final k in _kinds) (value: k.$1, label: k.$2),
-                          ],
-                          onChanged: widget.editing != null
-                              ? null
-                              : (v) => setState(() => _kind = v),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: _balanceOrLimit,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                      signed: true,
-                    ),
-                    style: c.mono(size: 13),
-                    decoration: InputDecoration(
-                      labelText: isCard
-                          ? 'Limite total (R\$)'
-                          : 'Saldo inicial (R\$)',
-                      hintText: '0,00',
-                    ),
-                  ),
-                  if (isCard) ...[
-                    const SizedBox(height: 10),
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
-                          child: TextField(
-                            controller: _closingDay,
-                            keyboardType: TextInputType.number,
-                            style: c.mono(size: 13),
-                            decoration: const InputDecoration(
-                              labelText: 'Dia fechamento',
-                            ),
+                          flex: 3,
+                          child: LedgerTextField(
+                            controller: _name,
+                            label: 'Nome',
+                            hint: isCard ? 'Ex.: Itaú Black' : 'Ex.: Conta Itaú',
+                            autofocus: true,
                           ),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: TextField(
-                            controller: _dueDay,
-                            keyboardType: TextInputType.number,
-                            style: c.mono(size: 13),
-                            decoration: const InputDecoration(
-                              labelText: 'Dia vencimento',
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: TextField(
-                            controller: _lastFour,
-                            maxLength: 4,
-                            keyboardType: TextInputType.number,
-                            style: c.mono(size: 13),
-                            decoration: const InputDecoration(
-                              labelText: 'Final (4 díg.)',
-                              counterText: '',
-                            ),
+                          flex: 2,
+                          child: LedgerSelectField<String>(
+                            label: 'Tipo',
+                            value: _kinds.any((k) => k.$1 == _kind)
+                                ? _kind
+                                : 'account',
+                            options: [
+                              for (final k in _kinds)
+                                (value: k.$1, label: k.$2),
+                            ],
+                            onChanged: widget.editing != null
+                                ? null
+                                : (v) => setState(() => _kind = v),
                           ),
                         ),
                       ],
                     ),
+                    const SizedBox(height: 10),
+                    LedgerTextField(
+                      controller: _balanceOrLimit,
+                      label: isCard
+                          ? 'Limite total (R\$)'
+                          : 'Saldo inicial (R\$)',
+                      hint: '0,00',
+                      mono: true,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                        signed: true,
+                      ),
+                    ),
+                    if (isCard) ...[
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: LedgerTextField(
+                              controller: _closingDay,
+                              label: 'Dia fechamento',
+                              mono: true,
+                              keyboardType: TextInputType.number,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: LedgerTextField(
+                              controller: _dueDay,
+                              label: 'Dia vencimento',
+                              mono: true,
+                              keyboardType: TextInputType.number,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: LedgerTextField(
+                              controller: _lastFour,
+                              label: 'Final (4 díg.)',
+                              hint: '1234',
+                              mono: true,
+                              maxLength: 4,
+                              keyboardType: TextInputType.number,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                    if (_error != null) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        _error!,
+                        style: TextStyle(fontSize: 11.5, color: c.red),
+                      ),
+                    ],
                   ],
-                  if (_error != null) ...[
-                    const SizedBox(height: 6),
-                    Text(_error!, style: TextStyle(fontSize: 11.5, color: c.red)),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: c.toolbar,
+                  border: Border(top: BorderSide(color: c.border)),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    LedgerButton(
+                      label: 'Cancelar',
+                      onTap: () => Navigator.pop(context),
+                    ),
+                    const SizedBox(width: 6),
+                    LedgerButton(label: 'Salvar', primary: true, onTap: _save),
                   ],
-                ],
+                ),
               ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: c.toolbar,
-                border: Border(top: BorderSide(color: c.border)),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  LedgerButton(
-                    label: 'Cancelar',
-                    onTap: () => Navigator.pop(context),
-                  ),
-                  const SizedBox(width: 6),
-                  LedgerButton(label: 'Salvar', primary: true, onTap: _save),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -390,144 +394,196 @@ class _LedgerInvoicePaymentDialogState
   @override
   Widget build(BuildContext context) {
     final c = LedgerPalette.of(context);
-    return Dialog(
-      backgroundColor: c.bg,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(3),
-        side: BorderSide(color: c.border),
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 460),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              height: 34,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: c.head,
-                border: Border(bottom: BorderSide(color: c.border)),
-              ),
-              alignment: Alignment.centerLeft,
-              child: Text(
-                'PAGAR FATURA · ${widget.summary.card.name.toUpperCase()} (${monthLabel(widget.summary.period)})',
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  color: c.ink,
+    return Theme(
+      data: buildLedgerClassicTheme(Theme.of(context), dark: c.dark),
+      child: Dialog(
+        backgroundColor: c.bg,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(3),
+          side: BorderSide(color: c.border),
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                height: 34,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: c.head,
+                  border: Border(bottom: BorderSide(color: c.border)),
+                ),
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'PAGAR FATURA · ${widget.summary.card.name.toUpperCase()} (${monthLabel(widget.summary.period)})',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: c.ink,
+                  ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: c.rowOdd,
-                      border: Border.all(color: c.grid),
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: c.rowOdd,
+                        border: Border.all(color: c.grid),
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Em aberto na fatura:',
+                            style: TextStyle(fontSize: 12, color: c.muted),
+                          ),
+                          Text(
+                            money(widget.summary.remaining),
+                            style: c.mono(
+                              size: 13,
+                              weight: FontWeight.w700,
+                              color: c.red,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    const SizedBox(height: 10),
+                    LedgerSelectField<String>(
+                      label: 'Conta de origem',
+                      value: _cashAccounts.any((a) => a.id == _sourceId)
+                          ? _sourceId
+                          : null,
+                      options: [
+                        for (final a in _cashAccounts)
+                          (value: a.id, label: a.name),
+                      ],
+                      onChanged: (v) => setState(() => _sourceId = v),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Em aberto na fatura:', style: TextStyle(fontSize: 12, color: c.muted)),
-                        Text(
-                          money(widget.summary.remaining),
-                          style: c.mono(size: 13, weight: FontWeight.w700, color: c.red),
+                        Expanded(
+                          child: LedgerTextField(
+                            controller: _amount,
+                            label: 'Valor a pagar (R\$)',
+                            mono: true,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Data do pagamento',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: c.muted,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              InkWell(
+                                borderRadius: BorderRadius.circular(3),
+                                onTap: () async {
+                                  final picked = await showDatePicker(
+                                    context: context,
+                                    initialDate: _date,
+                                    firstDate: DateTime(2000),
+                                    lastDate: DateTime(2100),
+                                  );
+                                  if (picked != null) {
+                                    setState(() => _date = picked);
+                                  }
+                                },
+                                child: Container(
+                                  height: 34,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: c.bg,
+                                    borderRadius: BorderRadius.circular(3),
+                                    border: Border.all(color: c.border),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          shortDate(_date),
+                                          style: c.mono(size: 13),
+                                        ),
+                                      ),
+                                      Icon(
+                                        Icons.calendar_today_outlined,
+                                        size: 13,
+                                        color: c.muted,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                  LedgerSelectField<String>(
-                    label: 'Conta de origem',
-                    value: _cashAccounts.any((a) => a.id == _sourceId)
-                        ? _sourceId
-                        : null,
-                    options: [
-                      for (final a in _cashAccounts)
-                        (value: a.id, label: a.name),
-                    ],
-                    onChanged: (v) => setState(() => _sourceId = v),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _amount,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          style: c.mono(size: 13),
-                          decoration: const InputDecoration(
-                            labelText: 'Valor a pagar (R\$)',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: InkWell(
-                          onTap: () async {
-                            final picked = await showDatePicker(
-                              context: context,
-                              initialDate: _date,
-                              firstDate: DateTime(2000),
-                              lastDate: DateTime(2100),
-                            );
-                            if (picked != null) setState(() => _date = picked);
-                          },
-                          child: InputDecorator(
-                            decoration: const InputDecoration(
-                              labelText: 'Data do pagamento',
-                            ),
-                            child: Text(shortDate(_date), style: c.mono(size: 13)),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: _notes,
-                    style: TextStyle(fontSize: 12.5, color: c.ink),
-                    decoration: const InputDecoration(
-                      labelText: 'Observação (opcional)',
+                    const SizedBox(height: 10),
+                    LedgerTextField(
+                      controller: _notes,
+                      label: 'Observação (opcional)',
+                      hint: 'Ex.: Pagamento total',
                     ),
-                  ),
-                  if (_error != null) ...[
-                    const SizedBox(height: 6),
-                    Text(_error!, style: TextStyle(fontSize: 11.5, color: c.red)),
+                    if (_error != null) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        _error!,
+                        style: TextStyle(fontSize: 11.5, color: c.red),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: c.toolbar,
-                border: Border(top: BorderSide(color: c.border)),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: c.toolbar,
+                  border: Border(top: BorderSide(color: c.border)),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    LedgerButton(
+                      label: 'Cancelar',
+                      onTap: () => Navigator.pop(context),
+                    ),
+                    const SizedBox(width: 6),
+                    LedgerButton(
+                      label: 'Registrar pagamento',
+                      primary: true,
+                      onTap: _submit,
+                    ),
+                  ],
+                ),
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  LedgerButton(
-                    label: 'Cancelar',
-                    onTap: () => Navigator.pop(context),
-                  ),
-                  const SizedBox(width: 6),
-                  LedgerButton(
-                    label: 'Registrar pagamento',
-                    primary: true,
-                    onTap: _submit,
-                  ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

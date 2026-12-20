@@ -135,7 +135,7 @@ class LedgerButton extends StatelessWidget {
       child: Opacity(
         opacity: onTap == null ? 0.45 : 1,
         child: Container(
-          height: 28,
+          height: 30,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
             color: bg,
@@ -376,6 +376,93 @@ class LedgerSelectField<T> extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         trigger,
+      ],
+    );
+  }
+}
+
+/// Sharp-bordered 34px Ledger Classic text input with a static top label,
+/// matching [LedgerSelectField] pixel-for-pixel when placed side by side.
+class LedgerTextField extends StatelessWidget {
+  const LedgerTextField({
+    super.key,
+    required this.controller,
+    this.label,
+    this.hint,
+    this.autofocus = false,
+    this.obscureText = false,
+    this.mono = false,
+    this.keyboardType,
+    this.maxLength,
+    this.onSubmitted,
+  });
+
+  final TextEditingController controller;
+  final String? label;
+  final String? hint;
+  final bool autofocus;
+  final bool obscureText;
+  final bool mono;
+  final TextInputType? keyboardType;
+  final int? maxLength;
+  final ValueChanged<String>? onSubmitted;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = LedgerPalette.of(context);
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(3),
+      borderSide: BorderSide(color: c.border),
+    );
+    final field = SizedBox(
+      height: 34,
+      child: TextField(
+        controller: controller,
+        autofocus: autofocus,
+        obscureText: obscureText,
+        keyboardType: keyboardType,
+        maxLength: maxLength,
+        maxLines: 1,
+        textAlignVertical: TextAlignVertical.center,
+        style: mono
+            ? c.mono(size: 13)
+            : TextStyle(fontSize: 12.5, color: c.ink),
+        onSubmitted: onSubmitted,
+        decoration: InputDecoration(
+          hintText: hint,
+          hintStyle: TextStyle(fontSize: 12, color: c.muted),
+          counterText: '',
+          filled: true,
+          fillColor: c.bg,
+          isDense: true,
+          constraints: const BoxConstraints.tightFor(height: 34),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 10,
+            vertical: 0,
+          ),
+          border: border,
+          enabledBorder: border,
+          focusedBorder: border.copyWith(
+            borderSide: BorderSide(color: c.blue, width: 1.5),
+          ),
+        ),
+      ),
+    );
+    if (label == null) return field;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label!,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: c.muted,
+          ),
+        ),
+        const SizedBox(height: 4),
+        field,
       ],
     );
   }
