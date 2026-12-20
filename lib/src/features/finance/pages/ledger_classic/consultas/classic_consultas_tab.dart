@@ -113,15 +113,23 @@ class _LedgerClassicConsultasTabState extends State<LedgerClassicConsultasTab> {
               children: [
                 Expanded(
                   child: SizedBox(
-                    height: 34,
+                    height: 30,
                     child: TextField(
                       controller: _ctrl,
+                      maxLines: 1,
+                      textAlignVertical: TextAlignVertical.center,
                       onSubmitted: (_) => _execute(),
-                      style: TextStyle(fontSize: 13, color: ink),
+                      style: TextStyle(fontSize: 12.5, color: ink),
                       decoration: InputDecoration(
                         hintText:
                             'Pergunte sobre seus dados ou digite um lançamento…',
                         hintStyle: TextStyle(fontSize: 12.5, color: muted),
+                        isDense: true,
+                        constraints: const BoxConstraints.tightFor(height: 30),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 0,
+                        ),
                       ),
                     ),
                   ),

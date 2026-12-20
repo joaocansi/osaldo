@@ -63,7 +63,7 @@ class LedgerClassicBudgetsTab extends StatelessWidget {
           ),
           Expanded(
             child: _ResponsiveSheet(
-              minWidth: 820,
+              minWidth: 940,
               header: _SheetHeader(
                 c: c,
                 cells: const [
@@ -73,6 +73,7 @@ class LedgerClassicBudgetsTab extends StatelessWidget {
                   (label: 'RESTANTE', flex: 2, right: true),
                   (label: '% USO', flex: 1, right: true),
                   (label: 'SITUAÇÃO', flex: 2, right: true),
+                  (label: 'AÇÕES', flex: 2, right: true),
                 ],
               ),
               body: budgets.isEmpty
@@ -142,19 +143,29 @@ class LedgerClassicBudgetsTab extends StatelessWidget {
                                       ? c.red
                                       : (pct >= 80 ? c.amber : c.green),
                                 ),
-                                IconButton(
-                                  tooltip: 'Excluir meta',
-                                  icon: Icon(
-                                    Icons.delete_outline,
-                                    size: 15,
-                                    color: c.muted,
+                                Expanded(
+                                  flex: 2,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.end,
+                                      spacing: 6,
+                                      children: [
+                                        _MiniAction(
+                                          c,
+                                          'Editar',
+                                          () => onEditBudget(b),
+                                        ),
+                                        _MiniAction(
+                                          c,
+                                          'Excluir',
+                                          () => onDeleteBudget(b),
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                  padding: EdgeInsets.zero,
-                                  constraints: const BoxConstraints(
-                                    minWidth: 28,
-                                    minHeight: 28,
-                                  ),
-                                  onPressed: () => onDeleteBudget(b),
                                 ),
                               ],
                             ),
