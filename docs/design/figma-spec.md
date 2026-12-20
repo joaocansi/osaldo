@@ -12,11 +12,11 @@ Figma is the **visual source of truth** for all 4 Saldo interfaces (**Desktop Cl
 
 Organized into 3 canonical pages (Starter plan limit, grouped by sections inside each page):
 
-| Page | Page ID | Contents & Starter Frames |
+| Page | Page ID | Contents & Live Frame IDs |
 | --- | --- | --- |
-| `00 — Tokens & Components` | `0:1` | Color swatches, `Saldo Tokens` variables, and reusable components: `Classic / LedgerButton / Primary` (`1:77`), `Classic / LedgerTextField` (`1:79`), `Classic / LedgerSelectField (Card)` (`1:83`), `Modern / HeroBalanceCard` (`1:90`), plus shared modals. |
-| `01 — Classic (Desktop & Mobile)` | `1:4` | Desktop Classic (`1440×900`, Razão `2:2`) + Mobile Classic (`390×844`, Razão `2:113`) — all Classic tabs & slide-over panels. |
-| `02 — Modern (Desktop & Mobile)` | `1:5` | Desktop Modern (`1440×900`, Início `2:140`) + Mobile Modern (`390×844`, Início + Option 1 Bottom Bar `2:181`) — all Modern screens & sheets. |
+| `00 — Tokens & Components` | `0:1` | Color swatches, `Saldo Tokens` (29 variables), reusable components: `LedgerButton` (`1:77`), `LedgerTextField` (`1:79`), `LedgerSelectField` (`1:83`), `HeroBalanceCard` (`1:90`). |
+| `01 — Classic (Desktop & Mobile)` | `1:4` | **8 Desktop Classic (`1440×900`):** Razão (`6:2`), Contas (`6:215`), Cartões (`6:298`), Fixos & Agenda (`6:359`), Orçamento (`6:438`), Análises (`6:508`), Consultas (`6:594`), Configurações (`6:629`). **4 Mobile Classic (`390×844`):** Razão (`6:688`), Contas & Cartões Dark (`6:719`), Fixos & Orçamento (`6:750`), Consultas & Config. (`6:781`). |
+| `02 — Modern (Desktop & Mobile)` | `1:5` | **8 Desktop Modern (`1440×900`):** Início Dark Bento (`7:2`), Contas (`7:97`), Cartões Option 2 (`7:152`), Extrato & Agenda (`7:193`), Fixos & Orçamentos (`7:290`), Análises (`7:324`), Assistente (`7:367`), Configurações (`7:402`). **6 Mobile Modern (`390×844`):** Início (`8:13`), Contas Option 3 (`8:34`), Cartões Option 2 (`8:53`), Extrato Agenda (`8:68`), Voz Hold-to-Talk (`8:84`), Configurações (`8:101`). |
 
 ---
 
