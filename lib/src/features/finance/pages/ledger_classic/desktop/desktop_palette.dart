@@ -120,21 +120,25 @@ class _ClassicBtn extends StatelessWidget {
         child: Container(
           height: 30,
           padding: const EdgeInsets.symmetric(horizontal: 11),
-          alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(3),
             border: Border.all(
               color: primary ? palette.primaryBtnBorder : palette.border,
             ),
           ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-              color: primary
-                  ? palette.primaryBtnFg
-                  : (enabled ? palette.ink : palette.muted.withValues(alpha: .5)),
+          child: Center(
+            widthFactor: 1,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: primary
+                    ? palette.primaryBtnFg
+                    : (enabled
+                          ? palette.ink
+                          : palette.muted.withValues(alpha: .5)),
+              ),
             ),
           ),
         ),
