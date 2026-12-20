@@ -1,0 +1,20 @@
+{
+  "name": "@saldo/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "main": "src/App.tsx",
+  "dependencies": {
+    "@saldo/core": "workspace:*",
+    "@saldo/design-tokens": "workspace:*",
+    "@saldo/shared-hooks": "workspace:*",
+    "react": "^19.0.0",
+    "react-native": "0.78.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "start": "react-native start"
+  }
+}

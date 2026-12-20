@@ -1,0 +1,140 @@
+import { useMemo, useState } from 'react';
+import {
+  computeBudgetStatuses,
+  computeCashFlowProjection,
+  computeSpendingConcentration,
+  toMonthKey,
+  type FinanceTransaction,
+} from '@saldo/core';
+import { useSaldo } from './context';
+import { useCashAccounts, useCreditCards } from './useAccountsAndCards';
+
+export type FixedFilterKind = 'all' | 'recurring' | 'installment';
+
+/** Hook for monthly recurring bills and installment purchases (`Fixos & Agenda`). */
+export function useFixedAndInstallments() {
+  const { snapshot, month } = useSaldo();
+  const [filterKind, setFilterKind] = useState<FixedFilterKind>('all');
+
+  const allFixed = useMemo(
+    () =>
+      snapshot.transactions
+        .filter(
+          (t) =>
+            t.type === 'expense' &&
+            toMonthKey(t.dueDate) === month &&
+            (Boolean(t.seriesId) || t.installmentCount > 1),
+        )
+        .sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
+    [snapshot.transactions, month],
+  );
+
+  const items = useMemo(() => {
+    if (filterKind === 'recurring') return allFixed.filter((t) => Boolean(t.seriesId));
+    if (filterKind === 'installment') return allFixed.filter((t) => t.installmentCount > 1);
+    return allFixed;
+  }, [allFixed, filterKind]);
+
+  const totalCommittedCents = useMemo(
+    () => allFixed.reduce((sum, t) => sum + t.amountCents, 0),
+    [allFixed],
+  );
+
+  return { allFixed, items, filterKind, setFilterKind, totalCommittedCents };
+}
+
+/** Hook for monthly category budgets with live threshold alerts (`ok`, `warning`, `exceeded`). */
+export function useBudgets() {
+  const { snapshot, store, month, refresh } = useSaldo();
+
+  const statuses = useMemo(
+    () => computeBudgetStatuses(snapshot.budgets, snapshot.transactions, month),
+    [snapshot.budgets, snapshot.transactions, month],
+  );
+
+  const saveBudget = async (input: { id?: string; category: string; limitCents: number }) => {
+    const saved = await store.finance.saveBudget(input);
+    await refresh();
+    return saved;
+  };
+
+  const deleteBudget = async (id: string) => {
+    await store.finance.deleteBudget(id);
+    await refresh();
+  };
+
+  return { statuses, saveBudget, deleteBudget };
+}
+
+/** Hook computing projections, spending concentration, and expense X-ray across Classic & Modern. */
+export function useAnalytics(projectionMonths = 4) {
+  const { snapshot, month } = useSaldo();
+  const { totals: cash } = useCashAccounts();
+  const { totals: cards } = useCreditCards();
+
+  const monthTransactions = useMemo(
+    () =>
+      snapshot.transactions.filter(
+        (t) => toMonthKey(t.type === 'cardPayment' ? t.date : t.dueDate) === month,
+      ),
+    [snapshot.transactions, month],
+  );
+
+  const projectedAfterCardsCents = cash.projectedCents - cards.totalOpenInvoicesCents;
+
+  const projections = useMemo(
+    () =>
+      computeCashFlowProjection({
+        transactions: snapshot.transactions,
+        startMonthKey: month,
+        months: projectionMonths,
+        projectedMonth0BalanceCents: projectedAfterCardsCents,
+      }),
+    [snapshot.transactions, month, projectionMonths, projectedAfterCardsCents],
+  );
+
+  const concentration = useMemo(
+    () => computeSpendingConcentration(monthTransactions),
+    [monthTransactions],
+  );
+
+  const expenseXRay = useMemo(() => {
+    let fixedCents = 0;
+    let installmentCents = 0;
+    let variableCents = 0;
+    for (const tx of monthTransactions) {
+      if (tx.type !== 'expense') continue;
+      if (tx.seriesId) fixedCents += tx.amountCents;
+      else if (tx.installmentCount > 1) installmentCents += tx.amountCents;
+      else variableCents += tx.amountCents;
+    }
+    const total = fixedCents + installmentCents + variableCents;
+    return { fixedCents, installmentCents, variableCents, totalCents: total };
+  }, [monthTransactions]);
+
+  return {
+    projectedAfterCardsCents,
+    projections,
+    concentration,
+    expenseXRay,
+    monthTransactions,
+  };
+}
+
+/** Persistent `Lista` vs `Agenda` state with day selection for pre-filling new transactions. */
+export function useAgendaView(monthTransactions: readonly FinanceTransaction[]) {
+  const [viewMode, setViewMode] = useState<'list' | 'agenda'>('list');
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+
+  const byDate = useMemo(() => {
+    const map = new Map<string, FinanceTransaction[]>();
+    for (const tx of monthTransactions) {
+      const list = map.get(tx.date) ?? [];
+      list.push(tx);
+      map.set(tx.date, list);
+    }
+    return map;
+  }, [monthTransactions]);
+
+  return { viewMode, setViewMode, selectedDate, setSelectedDate, byDate };
+}
