@@ -423,22 +423,31 @@ class _LedgerClassicAnalyticsTabState extends State<LedgerClassicAnalyticsTab> {
           child: Row(
             children: [
               Expanded(
-                child: Text(rows[i].$1, style: TextStyle(fontSize: 12, color: c.ink)),
+                child: Text(
+                  rows[i].$1,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: c.ink),
+                ),
               ),
               SizedBox(
-                width: 90,
+                width: 68,
                 child: Text(
                   rows[i].$3 > 0
                       ? '${(rows[i].$2 / rows[i].$3 * 100).toStringAsFixed(1)}%'
                       : '0,0%',
+                  maxLines: 1,
+                  softWrap: false,
                   textAlign: TextAlign.right,
                   style: c.mono(size: 11.5, color: c.muted),
                 ),
               ),
               SizedBox(
-                width: 115,
+                width: 130,
                 child: Text(
                   money(rows[i].$2),
+                  maxLines: 1,
+                  softWrap: false,
                   textAlign: TextAlign.right,
                   style: c.mono(size: 12, weight: FontWeight.w600),
                 ),
@@ -465,30 +474,41 @@ class _LedgerClassicAnalyticsTabState extends State<LedgerClassicAnalyticsTab> {
           child: Row(
             children: [
               Expanded(
-                child: Text(rows[i].$1, style: TextStyle(fontSize: 12, color: c.ink)),
+                child: Text(
+                  rows[i].$1,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: c.ink),
+                ),
               ),
               SizedBox(
-                width: 56,
+                width: 66,
                 child: Text(
                   '${rows[i].$2} lanç.',
+                  maxLines: 1,
+                  softWrap: false,
                   textAlign: TextAlign.right,
                   style: c.mono(size: 11, color: c.muted),
                 ),
               ),
               SizedBox(
-                width: 58,
+                width: 48,
                 child: Text(
                   rows[i].$4 > 0
                       ? '${(rows[i].$3 / rows[i].$4 * 100).toStringAsFixed(0)}%'
                       : '0%',
+                  maxLines: 1,
+                  softWrap: false,
                   textAlign: TextAlign.right,
                   style: c.mono(size: 11.5, color: c.blue, weight: FontWeight.w600),
                 ),
               ),
               SizedBox(
-                width: 110,
+                width: 130,
                 child: Text(
                   money(rows[i].$3),
+                  maxLines: 1,
+                  softWrap: false,
                   textAlign: TextAlign.right,
                   style: c.mono(size: 12, weight: FontWeight.w600),
                 ),
@@ -502,53 +522,66 @@ class _LedgerClassicAnalyticsTabState extends State<LedgerClassicAnalyticsTab> {
   Widget _seriesTable(
     LedgerPalette c,
     List<({DateTime month, double income, double expense, double net})> rows,
-  ) => Column(
-    children: [
-      Container(
-        height: 26,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(
-          color: c.head,
-          border: Border(bottom: BorderSide(color: c.border)),
-        ),
-        child: Row(
-          children: [
-            Expanded(child: Text('MÊS', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: c.muted))),
-            SizedBox(width: 110, child: Text('ENTRADAS', textAlign: TextAlign.right, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: c.muted))),
-            SizedBox(width: 110, child: Text('SAÍDAS', textAlign: TextAlign.right, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: c.muted))),
-            SizedBox(width: 115, child: Text('RESULTADO', textAlign: TextAlign.right, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: c.muted))),
-          ],
-        ),
-      ),
-      for (var i = 0; i < rows.length; i++)
-        Container(
-          height: 29,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            color: i.isEven ? c.rowEven : c.rowOdd,
-            border: Border(bottom: BorderSide(color: c.grid)),
-          ),
-          child: Row(
+  ) => LayoutBuilder(
+    builder: (context, constraints) {
+      final w = constraints.maxWidth > 540 ? constraints.maxWidth : 540.0;
+      return SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: SizedBox(
+          width: w,
+          child: Column(
             children: [
-              Expanded(child: Text(monthLabel(rows[i].month), style: c.mono(size: 12))),
-              SizedBox(width: 110, child: Text('+${money(rows[i].income)}', textAlign: TextAlign.right, style: c.mono(size: 12, color: c.green))),
-              SizedBox(width: 110, child: Text('-${money(rows[i].expense)}', textAlign: TextAlign.right, style: c.mono(size: 12, color: c.red))),
-              SizedBox(
-                width: 115,
-                child: Text(
-                  '${rows[i].net >= 0 ? '+' : ''}${money(rows[i].net)}',
-                  textAlign: TextAlign.right,
-                  style: c.mono(
-                    size: 12,
-                    weight: FontWeight.w700,
-                    color: rows[i].net >= 0 ? c.green : c.red,
-                  ),
+              Container(
+                height: 26,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                decoration: BoxDecoration(
+                  color: c.head,
+                  border: Border(bottom: BorderSide(color: c.border)),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(child: Text('MÊS', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: c.muted))),
+                    SizedBox(width: 128, child: Text('ENTRADAS', textAlign: TextAlign.right, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: c.muted))),
+                    SizedBox(width: 128, child: Text('SAÍDAS', textAlign: TextAlign.right, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: c.muted))),
+                    SizedBox(width: 132, child: Text('RESULTADO', textAlign: TextAlign.right, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: c.muted))),
+                  ],
                 ),
               ),
+              for (var i = 0; i < rows.length; i++)
+                Container(
+                  height: 29,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: i.isEven ? c.rowEven : c.rowOdd,
+                    border: Border(bottom: BorderSide(color: c.grid)),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(child: Text(monthLabel(rows[i].month), maxLines: 1, overflow: TextOverflow.ellipsis, style: c.mono(size: 12))),
+                      SizedBox(width: 128, child: Text('+${money(rows[i].income)}', maxLines: 1, softWrap: false, textAlign: TextAlign.right, style: c.mono(size: 12, color: c.green))),
+                      SizedBox(width: 128, child: Text('-${money(rows[i].expense)}', maxLines: 1, softWrap: false, textAlign: TextAlign.right, style: c.mono(size: 12, color: c.red))),
+                      SizedBox(
+                        width: 132,
+                        child: Text(
+                          '${rows[i].net >= 0 ? '+' : ''}${money(rows[i].net)}',
+                          maxLines: 1,
+                          softWrap: false,
+                          textAlign: TextAlign.right,
+                          style: c.mono(
+                            size: 12,
+                            weight: FontWeight.w700,
+                            color: rows[i].net >= 0 ? c.green : c.red,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
             ],
           ),
         ),
-    ],
+      );
+    },
   );
 
   Widget _catRow(
@@ -567,10 +600,10 @@ class _LedgerClassicAnalyticsTabState extends State<LedgerClassicAnalyticsTab> {
     ),
     child: Row(
       children: [
-        Expanded(child: Text(cat, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: c.ink))),
-        SizedBox(width: 44, child: Text('${count}x', textAlign: TextAlign.right, style: c.mono(size: 11, color: c.muted))),
-        SizedBox(width: 50, child: Text(all > 0 ? '${(total / all * 100).toStringAsFixed(0)}%' : '0%', textAlign: TextAlign.right, style: c.mono(size: 11, color: c.muted))),
-        SizedBox(width: 105, child: Text(money(total), textAlign: TextAlign.right, style: c.mono(size: 12, weight: FontWeight.w600))),
+        Expanded(child: Text(cat, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: c.ink))),
+        SizedBox(width: 40, child: Text('${count}x', maxLines: 1, softWrap: false, textAlign: TextAlign.right, style: c.mono(size: 11, color: c.muted))),
+        SizedBox(width: 44, child: Text(all > 0 ? '${(total / all * 100).toStringAsFixed(0)}%' : '0%', maxLines: 1, softWrap: false, textAlign: TextAlign.right, style: c.mono(size: 11, color: c.muted))),
+        SizedBox(width: 126, child: Text(money(total), maxLines: 1, softWrap: false, textAlign: TextAlign.right, style: c.mono(size: 12, weight: FontWeight.w600))),
       ],
     ),
   );

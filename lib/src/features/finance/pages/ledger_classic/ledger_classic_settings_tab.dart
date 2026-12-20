@@ -155,20 +155,25 @@ class _LedgerClassicSettingsTabState extends State<LedgerClassicSettingsTab> {
           LedgerBar(
             children: [
               Text(
-                'CONFIGURAÇÕES DO SISTEMA',
+                'CONFIGURAÇÕES',
                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c.ink),
               ),
-              const Spacer(),
-              Text(
-                'Armazenamento local SQLite · Privacidade total',
-                style: TextStyle(fontSize: 11, color: c.muted),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Armazenamento local SQLite · Privacidade total',
+                  textAlign: TextAlign.right,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11, color: c.muted),
+                ),
               ),
             ],
           ),
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final stacked = constraints.maxWidth < 780;
+                final stacked = constraints.maxWidth < 1000;
                 final leftCol = Column(
                   children: [
                     LedgerPanel(
@@ -337,30 +342,29 @@ class _LedgerClassicSettingsTabState extends State<LedgerClassicSettingsTab> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
+                            Wrap(
+                              spacing: 4,
+                              runSpacing: 4,
                               children: [
                                 for (final p in const [
                                   ('openai', 'OpenAI'),
                                   ('openrouter', 'OpenRouter'),
                                   ('custom', 'Custom'),
                                 ])
-                                  Padding(
-                                    padding: const EdgeInsets.only(right: 4),
-                                    child: LedgerButton(
-                                      label: p.$2,
-                                      primary: _provider == p.$1,
-                                      onTap: () {
-                                        setState(() {
-                                          _provider = p.$1;
-                                          if (p.$1 == 'openai') {
-                                            _endpoint.text = 'https://api.openai.com/v1';
-                                            _model.text = 'gpt-4.1-mini';
-                                          } else if (p.$1 == 'openrouter') {
-                                            _endpoint.text = 'https://openrouter.ai/api/v1';
-                                          }
-                                        });
-                                      },
-                                    ),
+                                  LedgerButton(
+                                    label: p.$2,
+                                    primary: _provider == p.$1,
+                                    onTap: () {
+                                      setState(() {
+                                        _provider = p.$1;
+                                        if (p.$1 == 'openai') {
+                                          _endpoint.text = 'https://api.openai.com/v1';
+                                          _model.text = 'gpt-4.1-mini';
+                                        } else if (p.$1 == 'openrouter') {
+                                          _endpoint.text = 'https://openrouter.ai/api/v1';
+                                        }
+                                      });
+                                    },
                                   ),
                               ],
                             ),

@@ -132,28 +132,30 @@ class _LedgerClassicAccountsTabState extends State<LedgerClassicAccountsTab> {
               onChanged: widget.onMonthChanged,
             ),
           ),
-          _SheetHeader(
-            c: c,
-            cells: const [
-              (label: 'CONTA', flex: 3, right: false),
-              (label: 'CATEGORIA', flex: 2, right: false),
-              (label: 'SALDO ATUAL', flex: 2, right: true),
-              (label: 'ENTRADAS', flex: 2, right: true),
-              (label: 'SAÍDAS', flex: 2, right: true),
-              (label: 'VARIAÇÃO MÊS', flex: 2, right: true),
-              (label: 'PROJETADO', flex: 2, right: true),
-              (label: 'AÇÕES', flex: 2, right: true),
-            ],
-          ),
           Expanded(
-            child: rows.isEmpty
-                ? Center(
-                    child: Text(
-                      'Nenhuma conta cadastrada.',
-                      style: TextStyle(color: c.muted, fontSize: 13),
-                    ),
-                  )
-                : ListView.builder(
+            child: _ResponsiveSheet(
+              minWidth: 1320,
+              header: _SheetHeader(
+                c: c,
+                cells: const [
+                  (label: 'CONTA', flex: 3, right: false),
+                  (label: 'CATEGORIA', flex: 2, right: false),
+                  (label: 'SALDO ATUAL', flex: 2, right: true),
+                  (label: 'ENTRADAS', flex: 2, right: true),
+                  (label: 'SAÍDAS', flex: 2, right: true),
+                  (label: 'VARIAÇÃO MÊS', flex: 2, right: true),
+                  (label: 'PROJETADO', flex: 2, right: true),
+                  (label: 'AÇÕES', flex: 3, right: true),
+                ],
+              ),
+              body: rows.isEmpty
+                  ? Center(
+                      child: Text(
+                        'Nenhuma conta cadastrada.',
+                        style: TextStyle(color: c.muted, fontSize: 13),
+                      ),
+                    )
+                  : ListView.builder(
                     itemCount: rows.length,
                     itemBuilder: (_, i) {
                       final item = rows[i];
@@ -213,7 +215,7 @@ class _LedgerClassicAccountsTabState extends State<LedgerClassicAccountsTab> {
                                 color: c.blue,
                               ),
                               Expanded(
-                                flex: 2,
+                                flex: 3,
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 8,
@@ -244,6 +246,7 @@ class _LedgerClassicAccountsTabState extends State<LedgerClassicAccountsTab> {
                       );
                     },
                   ),
+            ),
           ),
         ],
       ),
@@ -307,28 +310,30 @@ class LedgerClassicCardsTab extends StatelessWidget {
               onChanged: onMonthChanged,
             ),
           ),
-          _SheetHeader(
-            c: c,
-            cells: const [
-              (label: 'CARTÃO', flex: 3, right: false),
-              (label: 'CICLO', flex: 2, right: false),
-              (label: 'LIMITE TOTAL', flex: 2, right: true),
-              (label: 'USADO', flex: 2, right: true),
-              (label: 'DISPONÍVEL', flex: 2, right: true),
-              (label: '% USO', flex: 1, right: true),
-              (label: 'FATURA ATUAL', flex: 2, right: true),
-              (label: 'AÇÕES', flex: 2, right: true),
-            ],
-          ),
           Expanded(
-            child: rows.isEmpty
-                ? Center(
-                    child: Text(
-                      'Nenhum cartão cadastrado.',
-                      style: TextStyle(color: c.muted, fontSize: 13),
-                    ),
-                  )
-                : ListView.builder(
+            child: _ResponsiveSheet(
+              minWidth: 1120,
+              header: _SheetHeader(
+                c: c,
+                cells: const [
+                  (label: 'CARTÃO', flex: 3, right: false),
+                  (label: 'CICLO', flex: 2, right: false),
+                  (label: 'LIMITE TOTAL', flex: 2, right: true),
+                  (label: 'USADO', flex: 2, right: true),
+                  (label: 'DISPONÍVEL', flex: 2, right: true),
+                  (label: '% USO', flex: 1, right: true),
+                  (label: 'FATURA ATUAL', flex: 2, right: true),
+                  (label: 'AÇÕES', flex: 3, right: true),
+                ],
+              ),
+              body: rows.isEmpty
+                  ? Center(
+                      child: Text(
+                        'Nenhum cartão cadastrado.',
+                        style: TextStyle(color: c.muted, fontSize: 13),
+                      ),
+                    )
+                  : ListView.builder(
                     itemCount: rows.length,
                     itemBuilder: (_, i) {
                       final item = rows[i];
@@ -393,7 +398,7 @@ class LedgerClassicCardsTab extends StatelessWidget {
                                     : c.muted,
                               ),
                               Expanded(
-                                flex: 2,
+                                flex: 3,
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 8,
@@ -424,6 +429,7 @@ class LedgerClassicCardsTab extends StatelessWidget {
                       );
                     },
                   ),
+            ),
           ),
         ],
       ),
@@ -523,28 +529,30 @@ class _LedgerClassicFixedTabState extends State<LedgerClassicFixedTab> {
               onChanged: widget.onMonthChanged,
             ),
           ),
-          _SheetHeader(
-            c: c,
-            cells: const [
-              (label: 'VENC.', flex: 1, right: false),
-              (label: 'STATUS', flex: 1, right: false),
-              (label: 'DESCRIÇÃO', flex: 4, right: false),
-              (label: 'TIPO', flex: 2, right: false),
-              (label: 'CATEGORIA', flex: 2, right: false),
-              (label: 'CONTA', flex: 2, right: false),
-              (label: 'VALOR', flex: 2, right: true),
-              (label: 'AÇÕES', flex: 2, right: true),
-            ],
-          ),
           Expanded(
-            child: rows.isEmpty
-                ? Center(
-                    child: Text(
-                      'Nenhum gasto fixo ou parcelado neste mês.',
-                      style: TextStyle(color: c.muted, fontSize: 13),
-                    ),
-                  )
-                : ListView.builder(
+            child: _ResponsiveSheet(
+              minWidth: 1120,
+              header: _SheetHeader(
+                c: c,
+                cells: const [
+                  (label: 'VENC.', flex: 1, right: false),
+                  (label: 'STATUS', flex: 1, right: false),
+                  (label: 'DESCRIÇÃO', flex: 4, right: false),
+                  (label: 'TIPO', flex: 2, right: false),
+                  (label: 'CATEGORIA', flex: 2, right: false),
+                  (label: 'CONTA', flex: 2, right: false),
+                  (label: 'VALOR', flex: 2, right: true),
+                  (label: 'AÇÕES', flex: 3, right: true),
+                ],
+              ),
+              body: rows.isEmpty
+                  ? Center(
+                      child: Text(
+                        'Nenhum gasto fixo ou parcelado neste mês.',
+                        style: TextStyle(color: c.muted, fontSize: 13),
+                      ),
+                    )
+                  : ListView.builder(
                     itemCount: rows.length,
                     itemBuilder: (_, i) {
                       final tx = rows[i];
@@ -596,7 +604,7 @@ class _LedgerClassicFixedTabState extends State<LedgerClassicFixedTab> {
                                 color: c.red,
                               ),
                               Expanded(
-                                flex: 2,
+                                flex: 3,
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 8,
@@ -627,6 +635,7 @@ class _LedgerClassicFixedTabState extends State<LedgerClassicFixedTab> {
                       );
                     },
                   ),
+            ),
           ),
         ],
       ),
@@ -692,26 +701,28 @@ class LedgerClassicBudgetsTab extends StatelessWidget {
               onChanged: onMonthChanged,
             ),
           ),
-          _SheetHeader(
-            c: c,
-            cells: const [
-              (label: 'CATEGORIA', flex: 3, right: false),
-              (label: 'LIMITE', flex: 2, right: true),
-              (label: 'GASTO NO MÊS', flex: 2, right: true),
-              (label: 'RESTANTE', flex: 2, right: true),
-              (label: '% USO', flex: 1, right: true),
-              (label: 'SITUAÇÃO', flex: 2, right: true),
-            ],
-          ),
           Expanded(
-            child: budgets.isEmpty
-                ? Center(
-                    child: Text(
-                      'Nenhuma meta de orçamento definida.',
-                      style: TextStyle(color: c.muted, fontSize: 13),
-                    ),
-                  )
-                : ListView.builder(
+            child: _ResponsiveSheet(
+              minWidth: 820,
+              header: _SheetHeader(
+                c: c,
+                cells: const [
+                  (label: 'CATEGORIA', flex: 3, right: false),
+                  (label: 'LIMITE', flex: 2, right: true),
+                  (label: 'GASTO NO MÊS', flex: 2, right: true),
+                  (label: 'RESTANTE', flex: 2, right: true),
+                  (label: '% USO', flex: 1, right: true),
+                  (label: 'SITUAÇÃO', flex: 2, right: true),
+                ],
+              ),
+              body: budgets.isEmpty
+                  ? Center(
+                      child: Text(
+                        'Nenhuma meta de orçamento definida.',
+                        style: TextStyle(color: c.muted, fontSize: 13),
+                      ),
+                    )
+                  : ListView.builder(
                     itemCount: budgets.length,
                     itemBuilder: (_, i) {
                       final b = budgets[i];
@@ -789,6 +800,7 @@ class LedgerClassicBudgetsTab extends StatelessWidget {
                       );
                     },
                   ),
+            ),
           ),
         ],
       ),
@@ -913,6 +925,40 @@ class _TabFilterChip extends StatelessWidget {
   );
 }
 
+class _ResponsiveSheet extends StatelessWidget {
+  const _ResponsiveSheet({
+    required this.minWidth,
+    required this.header,
+    required this.body,
+  });
+
+  final double minWidth;
+  final Widget header;
+  final Widget body;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final w = constraints.maxWidth > minWidth
+          ? constraints.maxWidth
+          : minWidth;
+      return SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: SizedBox(
+          width: w,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              header,
+              Expanded(child: body),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
 class _SheetHeader extends StatelessWidget {
   const _SheetHeader({required this.c, required this.cells});
   final _ClassicTabColors c;
@@ -938,6 +984,8 @@ class _SheetHeader extends StatelessWidget {
               ),
               child: Text(
                 cells[i].label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 textAlign: cells[i].right ? TextAlign.right : TextAlign.left,
                 style: TextStyle(
                   fontSize: 10.5,

@@ -459,7 +459,7 @@ class _LedgerClassicDesktopShellState extends State<LedgerClassicDesktopShell> {
                                 ),
                                 if (showBottom)
                                   SizedBox(
-                                    height: 224,
+                                    height: 240,
                                     child: _buildBottomSplit(
                                       p: p,
                                       projRows: projRows,
@@ -489,76 +489,159 @@ class _LedgerClassicDesktopShellState extends State<LedgerClassicDesktopShell> {
     );
   }
 
-  Widget _buildMenuBar(_LedgerPalette p) => Container(
-    height: 36,
-    padding: const EdgeInsets.symmetric(horizontal: 12),
-    decoration: BoxDecoration(
-      color: p.chrome,
-      border: Border(bottom: BorderSide(color: p.border)),
-    ),
-    child: Row(
-      children: [
-        Text(
-          'Saldo',
-          style: TextStyle(
-            fontWeight: FontWeight.w800,
-            fontSize: 14,
-            color: p.ink,
-            letterSpacing: -0.3,
-          ),
+  Widget _buildMenuBar(_LedgerPalette p) => LayoutBuilder(
+    builder: (context, constraints) {
+      final w = constraints.maxWidth;
+      final compactLabels = w < 1340;
+      final visibleCount = w >= 1340
+          ? _tabs.length
+          : (w >= 920 ? 5 : (w >= 720 ? 4 : 3));
+      final visibleTabs = _tabs.take(visibleCount).toList();
+      final overflowTabs = _tabs.skip(visibleCount).toList();
+      final overflowActive = overflowTabs.any((t) => t.id == _activeTab);
+
+      String labelFor(({String id, String label, String shortcut}) tab) {
+        if (!compactLabels) return tab.label;
+        return switch (tab.id) {
+          'fixed' => 'Fixos',
+          'settings' => 'Config.',
+          _ => tab.label,
+        };
+      }
+
+      return Container(
+        height: 36,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: p.chrome,
+          border: Border(bottom: BorderSide(color: p.border)),
         ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final tab in _tabs)
-                  InkWell(
-                    onTap: () => setState(() => _activeTab = tab.id),
-                    child: Container(
-                      height: 36,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: _activeTab == tab.id
-                            ? p.toolbar
-                            : Colors.transparent,
-                        border: Border(
-                          bottom: BorderSide(
-                            color: _activeTab == tab.id
-                                ? (widget.dark
-                                      ? const Color(0xffC9AA78)
-                                      : p.primaryBtnBg)
-                                : Colors.transparent,
-                            width: 2.2,
+        child: Row(
+          children: [
+            Text(
+              'Saldo',
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 14,
+                color: p.ink,
+                letterSpacing: -0.3,
+              ),
+            ),
+            SizedBox(width: compactLabels ? 10 : 16),
+            Expanded(
+              child: Row(
+                children: [
+                  for (final tab in visibleTabs)
+                    InkWell(
+                      onTap: () => setState(() => _activeTab = tab.id),
+                      child: Container(
+                        height: 36,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: compactLabels ? 8 : 12,
+                        ),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: _activeTab == tab.id
+                              ? p.toolbar
+                              : Colors.transparent,
+                          border: Border(
+                            bottom: BorderSide(
+                              color: _activeTab == tab.id
+                                  ? (widget.dark
+                                        ? const Color(0xffC9AA78)
+                                        : p.primaryBtnBg)
+                                  : Colors.transparent,
+                              width: 2.2,
+                            ),
+                          ),
+                        ),
+                        child: Text(
+                          labelFor(tab),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: _activeTab == tab.id
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            color: _activeTab == tab.id ? p.ink : p.muted,
                           ),
                         ),
                       ),
-                      child: Text(
-                        tab.label,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: _activeTab == tab.id
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                          color: _activeTab == tab.id ? p.ink : p.muted,
+                    ),
+                  if (overflowTabs.isNotEmpty)
+                    Flexible(
+                      child: PopupMenuButton<String>(
+                      tooltip: 'Mais abas',
+                      position: PopupMenuPosition.under,
+                      onSelected: (id) => setState(() => _activeTab = id),
+                      itemBuilder: (_) => [
+                        for (final tab in overflowTabs)
+                          PopupMenuItem(
+                            value: tab.id,
+                            height: 34,
+                            child: Text(
+                              '${tab.label} (Alt+${tab.shortcut})',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: _activeTab == tab.id
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                      ],
+                      child: Container(
+                        height: 36,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        decoration: BoxDecoration(
+                          color: overflowActive
+                              ? p.toolbar
+                              : Colors.transparent,
+                          border: Border(
+                            bottom: BorderSide(
+                              color: overflowActive
+                                  ? (widget.dark
+                                        ? const Color(0xffC9AA78)
+                                        : p.primaryBtnBg)
+                                  : Colors.transparent,
+                              width: 2.2,
+                            ),
+                          ),
+                        ),
+                        child: Center(
+                          widthFactor: 1,
+                          child: Text(
+                            overflowActive
+                                ? '${labelFor(overflowTabs.firstWhere((t) => t.id == _activeTab))} ▾'
+                                : 'Mais ▾',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: overflowActive
+                                  ? FontWeight.w700
+                                  : FontWeight.w600,
+                              color: overflowActive ? p.ink : p.muted,
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-              ],
+                    ),
+                ],
+              ),
             ),
-          ),
+            const SizedBox(width: 8),
+            _ClassicBtn(
+              palette: p,
+              label: w < 720
+                  ? (widget.dark ? '☀' : '☾')
+                  : (widget.dark ? '☀ Claro' : '☾ Escuro'),
+              onTap: widget.onToggleTheme,
+            ),
+          ],
         ),
-        const SizedBox(width: 8),
-        _ClassicBtn(
-          palette: p,
-          label: widget.dark ? '☀ Claro' : '☾ Escuro',
-          onTap: widget.onToggleTheme,
-        ),
-      ],
-    ),
+      );
+    },
   );
 
   Widget _buildToolbar(
@@ -1364,53 +1447,63 @@ class _LedgerClassicDesktopShellState extends State<LedgerClassicDesktopShell> {
                     ],
                   ),
                 ),
-                for (final row in [
-                  ('Início do mês (dias 1–10)', pCounts[0], pTotals[0]),
-                  ('Meio do mês (dias 11–20)', pCounts[1], pTotals[1]),
-                  ('Final do mês (dias 21–31)', pCounts[2], pTotals[2]),
-                  for (var i = 0; i < topCats.length; i++)
-                    (
-                      'Top ${i + 1}: ${topCats[i].key}',
-                      topCats[i].value.count,
-                      topCats[i].value.total,
-                    ),
-                ])
-                  Container(
-                    decoration: BoxDecoration(
-                      border: Border(bottom: BorderSide(color: p.gridLine)),
-                    ),
-                    child: Row(
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Column(
                       children: [
-                        Expanded(
-                          flex: 5,
-                          child: _Td(palette: p, text: row.$1),
-                        ),
-                        _Td(
-                          palette: p,
-                          text: '${row.$2}',
-                          width: 52,
-                          alignRight: true,
-                          color: p.muted,
-                        ),
-                        _Td(
-                          palette: p,
-                          text: _fmtNum(row.$3),
-                          width: 108,
-                          alignRight: true,
-                        ),
-                        _Td(
-                          palette: p,
-                          text: totalExp > 0
-                              ? '${(row.$3 / totalExp * 100).toStringAsFixed(1)}%'
-                              : '0,0%',
-                          width: 68,
-                          alignRight: true,
-                          bold: true,
-                          last: true,
-                        ),
+                        for (final row in [
+                          ('Início do mês (dias 1–10)', pCounts[0], pTotals[0]),
+                          ('Meio do mês (dias 11–20)', pCounts[1], pTotals[1]),
+                          ('Final do mês (dias 21–31)', pCounts[2], pTotals[2]),
+                          for (var i = 0; i < topCats.length; i++)
+                            (
+                              'Top ${i + 1}: ${topCats[i].key}',
+                              topCats[i].value.count,
+                              topCats[i].value.total,
+                            ),
+                        ])
+                          Container(
+                            decoration: BoxDecoration(
+                              border: Border(
+                                bottom: BorderSide(color: p.gridLine),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  flex: 5,
+                                  child: _Td(palette: p, text: row.$1),
+                                ),
+                                _Td(
+                                  palette: p,
+                                  text: '${row.$2}',
+                                  width: 52,
+                                  alignRight: true,
+                                  color: p.muted,
+                                ),
+                                _Td(
+                                  palette: p,
+                                  text: _fmtNum(row.$3),
+                                  width: 108,
+                                  alignRight: true,
+                                ),
+                                _Td(
+                                  palette: p,
+                                  text: totalExp > 0
+                                      ? '${(row.$3 / totalExp * 100).toStringAsFixed(1)}%'
+                                      : '0,0%',
+                                  width: 68,
+                                  alignRight: true,
+                                  bold: true,
+                                  last: true,
+                                ),
+                              ],
+                            ),
+                          ),
                       ],
                     ),
                   ),
+                ),
               ],
             ),
           ),
