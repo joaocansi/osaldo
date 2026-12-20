@@ -14,6 +14,10 @@ import 'pages/budgets_page.dart';
 import 'pages/card_account_details_page.dart';
 import 'pages/dashboard_page.dart';
 import 'pages/fixed_installments_page.dart';
+import 'pages/ledger_classic_consultas.dart';
+import 'pages/ledger_classic_desktop_shell.dart';
+import 'pages/ledger_classic_modules.dart';
+import 'pages/ledger_classic_tabs.dart';
 import 'pages/reports_page.dart';
 import 'pages/transactions_page.dart';
 import 'widgets/command_palette.dart';
@@ -165,6 +169,146 @@ class _FinanceShellState extends State<FinanceShell>
     };
     final syncHealthy = _sync.status != SyncStatus.error;
 
+    if (!loading && desktop) {
+      return LedgerClassicDesktopShell(
+        dark: widget.dark,
+        accounts: _controller.accounts,
+        transactions: _controller.transactions,
+        month: _controller.selectedMonth,
+        balanceFor: _controller.accountBalance,
+        invoiceSummaryFor: _controller.invoiceSummary,
+        availableFor: _controller.cardAvailableLimit,
+        onMonthChanged: _controller.selectMonth,
+        onToggleTheme: _toggleTheme,
+        onNewTransaction: (draft) => _openTransaction(null, draft),
+        onAIQuickEntry: () => showLedgerCommandDialog(
+          context,
+          service: _assistant,
+          settings: _settings.ai,
+          accounts: _controller.accounts,
+          onSaveDraftDirectly: _saveDraftDirectly,
+          onEditDraft: (draft) async {
+            await _openTransaction(null, draft);
+          },
+          onAccountDraft: _openAccountDraft,
+        ),
+        onEditTransaction: _openTransaction,
+        onDeleteTransaction: _deleteTransaction,
+        onMarkPaid: _markAsPaid,
+        onAddAccount: () => showAccountEditor(context).then((created) {
+          if (created != null) _addAccount(created);
+        }),
+        onOpenAccount: _openAccount,
+        onPayCard: (_, invoice) => _openInvoicePayment(invoice),
+        moduleBuilder: (tabId) => switch (tabId) {
+          'accounts' => LedgerClassicAccountsTab(
+            summary: CashAccountsSummary.compute(
+              cashAccounts: _controller.accounts
+                  .where((a) => !a.isCard)
+                  .toList(growable: false),
+              transactions: _controller.transactions,
+              month: _controller.selectedMonth,
+              balanceFor: _controller.accountBalance,
+            ),
+            month: _controller.selectedMonth,
+            onMonthChanged: _controller.selectMonth,
+            onCreateAccount: () => showAccountEditor(
+              context,
+              initialDraft: const AccountDraft(name: '', kind: 'account'),
+            ).then((created) {
+              if (created != null) _addAccount(created);
+            }),
+            onTransfer:
+                _controller.accounts.where((a) => !a.isCard).length < 2
+                ? null
+                : () => _openTransaction(
+                    null,
+                    TransactionDraft.template(
+                      type: 'transfer',
+                      accountId: _controller.accounts
+                          .firstWhere((a) => !a.isCard)
+                          .id,
+                    ),
+                  ),
+            onOpenAccount: _openAccount,
+            onEditAccount: (acc) => showAccountEditor(
+              context,
+              editing: acc,
+            ).then((updated) {
+              if (updated != null) _updateAccount(updated);
+            }),
+            onDeleteAccount: _deleteAccount,
+          ),
+          'cards' => LedgerClassicCardsTab(
+            summary: CreditCardsSummary.compute(
+              cards: _controller.accounts
+                  .where((a) => a.isCard)
+                  .toList(growable: false),
+              transactions: _controller.transactions,
+              month: _controller.selectedMonth,
+              invoiceSummaryFor: _controller.invoiceSummary,
+              availableFor: _controller.cardAvailableLimit,
+            ),
+            month: _controller.selectedMonth,
+            onMonthChanged: _controller.selectMonth,
+            onCreateCard: () => showAccountEditor(
+              context,
+              initialDraft: const AccountDraft(name: '', kind: 'card'),
+            ).then((created) {
+              if (created != null) _addAccount(created);
+            }),
+            onOpenCard: _openAccount,
+            onEditCard: (card) => showAccountEditor(
+              context,
+              editing: card,
+            ).then((updated) {
+              if (updated != null) _updateAccount(updated);
+            }),
+            onPayCard: (_, invoice) => _openInvoicePayment(invoice),
+          ),
+          'fixed' => LedgerClassicFixedTab(
+            transactions: _controller.transactions,
+            accounts: _controller.accounts,
+            month: _controller.selectedMonth,
+            onMonthChanged: _controller.selectMonth,
+            onNewFixed: () => _openTransaction(
+              null,
+              TransactionDraft.template(
+                type: 'expense',
+                mode: 'recurring',
+                accountId: _controller.accounts.firstOrNull?.id ?? '',
+              ),
+            ),
+            onEdit: _openTransaction,
+            onMarkPaid: _markAsPaid,
+            onDelete: _deleteTransaction,
+          ),
+          'budgets' => LedgerClassicBudgetsTab(
+            budgets: _controller.budgets,
+            transactions: _controller.transactions,
+            month: _controller.selectedMonth,
+            onMonthChanged: _controller.selectMonth,
+            onDeleteBudget: _deleteBudget,
+            onOpenStandardBudgets: () {},
+          ),
+          'analytics' => _buildPage(FinancePageIndex.analytics),
+          'assistant' => LedgerClassicConsultasTab(
+            service: _assistant,
+            settings: _settings.ai,
+            accounts: _controller.accounts,
+            onSaveDraftDirectly: _saveDraftDirectly,
+            onEditDraft: (draft) async {
+              await _openTransaction(null, draft);
+            },
+            onAccountDraft: _openAccountDraft,
+          ),
+          'settings' => _buildPage(FinancePageIndex.settings),
+          _ => const SizedBox.shrink(),
+        },
+        syncStatusLabel: 'Banco SQLite local · Status: $syncLabel',
+      );
+    }
+
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.keyK, control: true):
@@ -292,7 +436,7 @@ class _FinanceShellState extends State<FinanceShell>
     ],
   );
 
-  Widget _buildPage() => switch (_page) {
+  Widget _buildPage([int? pageIndex]) => switch (pageIndex ?? _page) {
     FinancePageIndex.dashboard => DashboardPage(
       displayName: widget.displayName,
       month: _controller.selectedMonth,

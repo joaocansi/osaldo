@@ -119,14 +119,22 @@ extension _FinanceShellSheets on _FinanceShellState {
                 _selectedCalendarDate != null
             ? TransactionDraft.template(date: _selectedCalendarDate)
             : null);
-    final result = await showAdaptiveSheet<TransactionSaveResult>(
-      context: context,
-      builder: (_) => TransactionEditor(
-        accounts: _controller.accounts,
-        editing: editing,
-        initialDraft: effectiveDraft,
-      ),
-    );
+    final isClassicDesktop = MediaQuery.sizeOf(context).width >= 900;
+    final result = isClassicDesktop
+        ? await showLedgerTransactionDialog(
+            context,
+            accounts: _controller.accounts,
+            editing: editing,
+            initialDraft: effectiveDraft,
+          )
+        : await showAdaptiveSheet<TransactionSaveResult>(
+            context: context,
+            builder: (_) => TransactionEditor(
+              accounts: _controller.accounts,
+              editing: editing,
+              initialDraft: effectiveDraft,
+            ),
+          );
     if (result == null || result.items.isEmpty) return false;
     var applyToFuture = false;
     if (editing != null && (editing.isInstallment || editing.isRecurring)) {
