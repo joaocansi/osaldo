@@ -108,6 +108,7 @@ class LedgerButton extends StatelessWidget {
     this.primary = false,
     this.danger = false,
     this.icon,
+    this.height = 30,
   });
 
   final String label;
@@ -115,6 +116,7 @@ class LedgerButton extends StatelessWidget {
   final bool primary;
   final bool danger;
   final IconData? icon;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
@@ -135,7 +137,7 @@ class LedgerButton extends StatelessWidget {
       child: Opacity(
         opacity: onTap == null ? 0.45 : 1,
         child: Container(
-          height: 30,
+          height: height,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
             color: bg,

@@ -257,20 +257,21 @@ class _LedgerClassicSettingsTabState extends State<LedgerClassicSettingsTab> {
                       child: Padding(
                         padding: const EdgeInsets.all(12),
                         child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             Expanded(
-                              child: TextField(
+                              child: LedgerTextField(
                                 controller: _name,
-                                style: TextStyle(fontSize: 12.5, color: c.ink),
-                                decoration: const InputDecoration(
-                                  labelText: 'Nome de exibição',
-                                ),
+                                label: 'Nome de exibição',
+                                hint: 'Como você prefere ser chamado',
+                                onSubmitted: (_) => _saveName(),
                               ),
                             ),
                             const SizedBox(width: 8),
                             LedgerButton(
                               label: 'Salvar',
                               primary: true,
+                              height: 34,
                               onTap: _saveName,
                             ),
                           ],
@@ -371,30 +372,31 @@ class _LedgerClassicSettingsTabState extends State<LedgerClassicSettingsTab> {
                                   ),
                               ],
                             ),
-                            const SizedBox(height: 10),
-                            TextField(
+                            const SizedBox(height: 12),
+                            LedgerTextField(
                               controller: _endpoint,
-                              style: TextStyle(fontSize: 12.5, color: c.ink),
-                              decoration: const InputDecoration(labelText: 'Endpoint'),
-                            ),
-                            const SizedBox(height: 8),
-                            TextField(
-                              controller: _model,
-                              style: TextStyle(fontSize: 12.5, color: c.ink),
-                              decoration: const InputDecoration(labelText: 'Modelo'),
-                            ),
-                            const SizedBox(height: 8),
-                            TextField(
-                              controller: _apiKey,
-                              obscureText: true,
-                              style: TextStyle(fontSize: 12.5, color: c.ink),
-                              decoration: InputDecoration(
-                                labelText: widget.controller.hasAIKey
-                                    ? 'Nova API Key (deixe em branco para manter)'
-                                    : 'API Key',
-                              ),
+                              label: 'Endpoint',
+                              hint: 'https://api.openai.com/v1',
+                              mono: true,
                             ),
                             const SizedBox(height: 10),
+                            LedgerTextField(
+                              controller: _model,
+                              label: 'Modelo',
+                              hint: 'gpt-4.1-mini',
+                              mono: true,
+                            ),
+                            const SizedBox(height: 10),
+                            LedgerTextField(
+                              controller: _apiKey,
+                              label: widget.controller.hasAIKey
+                                  ? 'Nova API Key (deixe em branco para manter)'
+                                  : 'API Key',
+                              hint: 'sk-...',
+                              obscureText: true,
+                              mono: true,
+                            ),
+                            const SizedBox(height: 12),
                             Wrap(
                               spacing: 6,
                               runSpacing: 6,
