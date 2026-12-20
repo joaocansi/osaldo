@@ -1,92 +1,96 @@
 import { useState } from 'react';
+import type { CardInvoiceSummary, FinanceAccount } from '@saldo/core';
 import { modernDarkPalette, modernLightPalette } from '@saldo/design-tokens';
-import { useBudgets, useCashAccounts, useLedgerRegister, useSaldo } from '@saldo/shared-hooks';
+import {
+  useBudgets,
+  useCashAccounts,
+  useCreditCards,
+  useLedgerRegister,
+  useSaldo,
+} from '@saldo/shared-hooks';
 import {
   ModernAccountModal,
   ModernBudgetModal,
+  ModernInvoicePaymentModal,
   ModernTransactionModal,
 } from './components/ModernModals';
+import { ModernAccountsTab } from './features/ModernAccountsTab';
+import { ModernAnalyticsTab } from './features/ModernAnalyticsTab';
+import { ModernAssistantTab } from './features/ModernAssistantTab';
+import { ModernCardsTab } from './features/ModernCardsTab';
 import { ModernDashboardTab } from './features/ModernDashboardTab';
-import {
-  ModernAccountsTab,
-  ModernCardsTab,
-  ModernExtratoTab,
-  ModernPlanningAndSettingsTab,
-} from './features/ModernViews';
+import { ModernExtratoTab } from './features/ModernExtratoTab';
+import { ModernBudgetsTab, ModernFixedTab } from './features/ModernFixedAndBudgets';
+import { ModernSettingsTab } from './features/ModernSettingsTab';
+import { ModernSidebar, type ModernNavId } from './layout/ModernSidebar';
 
-const NAV_ITEMS = [
-  ['home', 'Início'],
-  ['extrato', 'Extrato'],
-  ['accounts', 'Contas'],
-  ['cards', 'Cartões'],
-  ['fixed', 'Fixos'],
-  ['budgets', 'Orçamentos'],
-  ['analytics', 'Análises'],
-  ['assistant', 'Assistente'],
-  ['settings', 'Configurações'],
-] as const;
-
-type ModernTabId = (typeof NAV_ITEMS)[number][0];
-
-/** Isolated Modern Desktop Shell (Electron + React). */
+/**
+ * Isolated Modern Desktop Shell (Electron + React) replicating the complete
+ * Flutter Modern feature set, Matte Obsidian palette, SaldoMark SVG, icons,
+ * bank card themes, charts, persistent Agenda mode, and modals.
+ */
 export function ModernDesktopShell() {
-  const { snapshot } = useSaldo();
-  const { saveAccount } = useCashAccounts();
+  const { snapshot, month } = useSaldo();
+  const { cashAccounts, saveAccount } = useCashAccounts();
+  const { payInvoice } = useCreditCards();
   const { createTransaction } = useLedgerRegister();
   const { saveBudget } = useBudgets();
 
-  const [active, setActive] = useState<ModernTabId>('home');
-  const [txModal, setTxModal] = useState<{ type: 'expense' | 'transfer'; date?: string } | null>(null);
-  const [accModal, setAccModal] = useState<'account' | 'card' | null>(null);
+  const [active, setActive] = useState<ModernNavId>('home');
+  const [extratoMode, setExtratoMode] = useState<'list' | 'agenda'>('list');
+  const [txModal, setTxModal] = useState<{ type: 'expense' | 'income' | 'transfer'; date?: string } | null>(null);
+  const [accModal, setAccModal] = useState<{ kind: 'account' | 'card'; editing?: FinanceAccount } | null>(null);
+  const [payModal, setPayModal] = useState<CardInvoiceSummary | null>(null);
   const [budgetModal, setBudgetModal] = useState(false);
 
-  const dark = snapshot.appearance.themeMode === 'dark';
-  const p = dark ? modernDarkPalette : modernLightPalette;
+  const p = snapshot.appearance.themeMode === 'dark' ? modernDarkPalette : modernLightPalette;
 
   return (
     <div style={{ height: '100vh', display: 'flex', background: p.bg, color: p.ink, fontFamily: 'Inter, system-ui, sans-serif' }}>
-      <aside style={{ width: 232, background: p.surface, borderRight: `1px solid ${p.border}`, padding: '22px 14px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <div style={{ fontSize: 18, fontWeight: 800, padding: '0 10px 14px', color: p.ink }}>Saldo</div>
-        {NAV_ITEMS.map(([id, label]) => {
-          const isAct = active === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setActive(id)}
-              style={{
-                height: 38,
-                padding: '0 12px',
-                borderRadius: 10,
-                border: 'none',
-                background: isAct ? p.primary : 'transparent',
-                color: isAct ? p.onPrimary : p.muted,
-                fontSize: 13.5,
-                fontWeight: isAct ? 600 : 500,
-                textAlign: 'left',
-                cursor: 'pointer',
-              }}
-            >
-              {label}
-            </button>
-          );
-        })}
-      </aside>
+      <ModernSidebar p={p} active={active} onSelect={setActive} />
 
-      <main style={{ flex: 1, overflow: 'auto', padding: 28 }}>
+      <main style={{ flex: 1, overflow: 'auto', padding: '26px 32px' }}>
         {active === 'home' && (
-          <ModernDashboardTab p={p} onRegister={() => setTxModal({ type: 'expense' })} onOpenExtrato={() => setActive('extrato')} />
+          <ModernDashboardTab
+            p={p}
+            onNewExpense={() => setTxModal({ type: 'expense' })}
+            onNewIncome={() => setTxModal({ type: 'income' })}
+            onTransfer={() => setTxModal({ type: 'transfer' })}
+            onOpenAI={() => setActive('assistant')}
+            onOpenExtrato={() => setActive('extrato')}
+            onOpenFixed={() => setActive('fixed')}
+            onSelectAccount={(acc) => setActive(acc.kind === 'card' ? 'cards' : 'accounts')}
+          />
+        )}
+        {active === 'extrato' && (
+          <ModernExtratoTab
+            p={p}
+            viewMode={extratoMode}
+            onViewModeChange={setExtratoMode}
+            onNewTxAtDate={(date) => setTxModal({ type: 'expense', date })}
+          />
         )}
         {active === 'accounts' && (
-          <ModernAccountsTab p={p} onNewAccount={() => setAccModal('account')} onTransfer={() => setTxModal({ type: 'transfer' })} />
+          <ModernAccountsTab
+            p={p}
+            onNewAccount={() => setAccModal({ kind: 'account' })}
+            onEditAccount={(editing) => setAccModal({ kind: 'account', editing })}
+            onTransfer={() => setTxModal({ type: 'transfer' })}
+          />
         )}
-        {active === 'cards' && <ModernCardsTab p={p} onNewCard={() => setAccModal('card')} />}
-        {active === 'extrato' && (
-          <ModernExtratoTab p={p} onNewTxAtDate={(date) => setTxModal({ type: 'expense', date })} />
+        {active === 'cards' && (
+          <ModernCardsTab
+            p={p}
+            onNewCard={() => setAccModal({ kind: 'card' })}
+            onEditCard={(editing) => setAccModal({ kind: 'card', editing })}
+            onPayInvoice={(summary) => setPayModal(summary)}
+          />
         )}
-        {(active === 'fixed' || active === 'budgets' || active === 'analytics' || active === 'assistant' || active === 'settings') && (
-          <ModernPlanningAndSettingsTab p={p} tab={active} onNewBudget={() => setBudgetModal(true)} />
-        )}
+        {active === 'fixed' && <ModernFixedTab p={p} onNewFixed={() => setTxModal({ type: 'expense' })} />}
+        {active === 'budgets' && <ModernBudgetsTab p={p} onNewBudget={() => setBudgetModal(true)} />}
+        {active === 'analytics' && <ModernAnalyticsTab p={p} />}
+        {active === 'assistant' && <ModernAssistantTab p={p} />}
+        {active === 'settings' && <ModernSettingsTab p={p} />}
       </main>
 
       {txModal && (
@@ -102,9 +106,29 @@ export function ModernDesktopShell() {
       {accModal && (
         <ModernAccountModal
           p={p}
-          initialKind={accModal}
+          editing={accModal.editing}
+          initialKind={accModal.kind}
           onClose={() => setAccModal(null)}
           onSubmit={async (d) => { await saveAccount(d); }}
+        />
+      )}
+      {payModal && (
+        <ModernInvoicePaymentModal
+          p={p}
+          summary={payModal}
+          cashAccounts={cashAccounts}
+          onClose={() => setPayModal(null)}
+          onSubmit={async (d) => {
+            const dueDay = String(payModal.card.dueDay).padStart(2, '0');
+            await payInvoice({
+              cardId: payModal.card.id,
+              sourceAccountId: d.sourceAccountId,
+              amountCents: d.amountCents,
+              paymentDate: d.paymentDate,
+              invoiceDueDate: `${month}-${dueDay}`,
+              negativeBalanceConfirmed: d.negativeConfirmed,
+            });
+          }}
         />
       )}
       {budgetModal && (
