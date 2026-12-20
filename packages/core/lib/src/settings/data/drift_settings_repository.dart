@@ -13,6 +13,7 @@ class DriftSettingsRepository implements SettingsRepository {
 
   static const aiKey = 'settings.ai';
   static const syncKey = 'settings.sync';
+  static const appearanceKey = 'settings.appearance';
   static const displayNameKey = 'profile.displayName';
 
   final AppDatabase _database;
@@ -44,6 +45,14 @@ class DriftSettingsRepository implements SettingsRepository {
   @override
   Future<void> saveSyncSettings(SyncSettings settings) =>
       _writeJson(syncKey, settings.toJson());
+
+  @override
+  Future<AppearanceSettings> readAppearanceSettings() async =>
+      AppearanceSettings.fromJson(await _readJson(appearanceKey));
+
+  @override
+  Future<void> saveAppearanceSettings(AppearanceSettings settings) =>
+      _writeJson(appearanceKey, settings.toJson(), synchronizable: false);
 
   Future<Map<String, dynamic>?> _readJson(String key) async {
     final row = await (_database.select(

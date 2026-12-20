@@ -123,6 +123,7 @@ class _MemorySettingsRepository implements SettingsRepository {
     accountEmail: 'user@example.com',
   );
   AISettings ai = const AISettings();
+  AppearanceSettings appearance = const AppearanceSettings();
 
   @override
   Future<String?> readDisplayName() async => null;
@@ -134,6 +135,9 @@ class _MemorySettingsRepository implements SettingsRepository {
   Future<SyncSettings> readSyncSettings() async => sync;
 
   @override
+  Future<AppearanceSettings> readAppearanceSettings() async => appearance;
+
+  @override
   Future<void> saveAISettings(AISettings settings) async => ai = settings;
 
   @override
@@ -141,6 +145,10 @@ class _MemorySettingsRepository implements SettingsRepository {
 
   @override
   Future<void> saveSyncSettings(SyncSettings settings) async => sync = settings;
+
+  @override
+  Future<void> saveAppearanceSettings(AppearanceSettings settings) async =>
+      appearance = settings;
 }
 
 class _MemorySecretStore implements SecretStore {

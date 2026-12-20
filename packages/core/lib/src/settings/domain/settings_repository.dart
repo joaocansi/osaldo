@@ -7,4 +7,6 @@ abstract interface class SettingsRepository {
   Future<void> saveAISettings(AISettings settings);
   Future<SyncSettings> readSyncSettings();
   Future<void> saveSyncSettings(SyncSettings settings);
+  Future<AppearanceSettings> readAppearanceSettings();
+  Future<void> saveAppearanceSettings(AppearanceSettings settings);
 }

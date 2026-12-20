@@ -32,33 +32,44 @@ extension _FinanceShellActions on _FinanceShellState {
       await _deleteInvoicePayment(transaction);
       return;
     }
-    final confirmed =
-        await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: Text(
-              futureGroup
-                  ? 'Excluir esta e as próximas?'
-                  : 'Excluir transação?',
-            ),
-            content: Text(
-              futureGroup
-                  ? '“${transaction.name}” e todas as ocorrências posteriores desta série serão excluídas. Esta ação não pode ser desfeita.'
-                  : '“${transaction.name}” será excluída somente desta data. Esta ação não pode ser desfeita.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('Cancelar'),
+    final confirmed = _useClassicUi
+        ? await showLedgerConfirmDialog(
+            context,
+            title: futureGroup
+                ? 'Excluir esta e as próximas?'
+                : 'Excluir transação?',
+            message: futureGroup
+                ? '“${transaction.name}” e todas as ocorrências posteriores desta série serão excluídas. Esta ação não pode ser desfeita.'
+                : '“${transaction.name}” será excluída somente desta data. Esta ação não pode ser desfeita.',
+            confirmLabel: 'Excluir',
+            danger: true,
+          )
+        : (await showDialog<bool>(
+              context: context,
+              builder: (context) => AlertDialog(
+                title: Text(
+                  futureGroup
+                      ? 'Excluir esta e as próximas?'
+                      : 'Excluir transação?',
+                ),
+                content: Text(
+                  futureGroup
+                      ? '“${transaction.name}” e todas as ocorrências posteriores desta série serão excluídas. Esta ação não pode ser desfeita.'
+                      : '“${transaction.name}” será excluída somente desta data. Esta ação não pode ser desfeita.',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    child: const Text('Cancelar'),
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    child: const Text('Excluir'),
+                  ),
+                ],
               ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('Excluir'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
+            ) ??
+            false);
     if (!confirmed) return;
     try {
       await _controller.deleteTransaction(
@@ -85,48 +96,62 @@ extension _FinanceShellActions on _FinanceShellState {
   }
 
   Future<bool?> _askTransactionEditScope(FinanceTransaction transaction) =>
-      showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Aplicar alteração'),
-          content: Text(
-            transaction.isInstallment
-                ? 'Esta transação faz parte de um parcelamento. Onde deseja aplicar as alterações?'
-                : 'Esta transação faz parte de uma recorrência. Onde deseja aplicar as alterações?',
+      _useClassicUi
+      ? showLedgerScopeDialog(
+          context,
+          isInstallment: transaction.isInstallment,
+        )
+      : showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Aplicar alteração'),
+            content: Text(
+              transaction.isInstallment
+                  ? 'Esta transação faz parte de um parcelamento. Onde deseja aplicar as alterações?'
+                  : 'Esta transação faz parte de uma recorrência. Onde deseja aplicar as alterações?',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Cancelar'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Somente esta'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Esta e as próximas'),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancelar'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Somente esta'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Esta e as próximas'),
-            ),
-          ],
-        ),
-      );
+        );
 
   Future<void> _openInvoicePayment(
     CardInvoiceSummary summary, {
     FinanceTransaction? editing,
   }) async {
     if (!_allowMutation()) return;
-    final result = await showAdaptiveSheet<InvoicePaymentSaveResult>(
-      context: context,
-      desktopWidth: 460,
-      builder: (_) => InvoicePaymentSheet(
-        summary: summary,
-        accounts: _controller.accounts,
-        editing: editing,
-        validate: (draft) =>
-            _controller.validateInvoicePayment(draft, editing: editing),
-      ),
-    );
+    final result = _useClassicUi
+        ? await showLedgerInvoicePaymentDialog(
+            context,
+            summary: summary,
+            accounts: _controller.accounts,
+            editing: editing,
+            validate: (draft) =>
+                _controller.validateInvoicePayment(draft, editing: editing),
+          )
+        : await showAdaptiveSheet<InvoicePaymentSaveResult>(
+            context: context,
+            desktopWidth: 460,
+            builder: (_) => InvoicePaymentSheet(
+              summary: summary,
+              accounts: _controller.accounts,
+              editing: editing,
+              validate: (draft) =>
+                  _controller.validateInvoicePayment(draft, editing: editing),
+            ),
+          );
     if (result == null) return;
     try {
       await _controller.saveInvoicePayment(
@@ -154,28 +179,37 @@ extension _FinanceShellActions on _FinanceShellState {
 
   Future<void> _deleteInvoicePayment(FinanceTransaction payment) async {
     if (!_allowMutation()) return;
-    final confirmed =
-        await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Estornar pagamento?'),
-            content: Text(
-              'O valor de ${money(payment.amount)} voltar\u00e1 para a conta de '
-              'origem e a fatura ser\u00e1 reaberta.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('Cancelar'),
+    final confirmed = _useClassicUi
+        ? await showLedgerConfirmDialog(
+            context,
+            title: 'Estornar pagamento?',
+            message:
+                'O valor de ${money(payment.amount)} voltar\u00e1 para a conta de '
+                'origem e a fatura ser\u00e1 reaberta.',
+            confirmLabel: 'Estornar',
+            danger: true,
+          )
+        : (await showDialog<bool>(
+              context: context,
+              builder: (context) => AlertDialog(
+                title: const Text('Estornar pagamento?'),
+                content: Text(
+                  'O valor de ${money(payment.amount)} voltar\u00e1 para a conta de '
+                  'origem e a fatura ser\u00e1 reaberta.',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    child: const Text('Cancelar'),
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    child: const Text('Estornar'),
+                  ),
+                ],
               ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('Estornar'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
+            ) ??
+            false);
     if (!confirmed) return;
     await _controller.deleteInvoicePayment(payment);
     _sync.markLocalChange();
@@ -192,29 +226,38 @@ extension _FinanceShellActions on _FinanceShellState {
     if (!_allowMutation()) return;
     final linked = _controller.transactionsLinkedTo(account);
     final entity = account.isCard ? 'cartão' : 'conta';
-    final confirmed =
-        await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: Text('Excluir $entity?'),
-            content: Text(
-              linked.isEmpty
-                  ? '“${account.name}” será excluído permanentemente.'
-                  : '“${account.name}” possui ${linked.length} ${linked.length == 1 ? 'transação vinculada' : 'transações vinculadas'}. Ao continuar, elas também serão excluídas, incluindo transferências ou pagamentos relacionados. Esta ação não pode ser desfeita.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('Cancelar'),
+    final confirmed = _useClassicUi
+        ? await showLedgerConfirmDialog(
+            context,
+            title: 'Excluir $entity?',
+            message: linked.isEmpty
+                ? '“${account.name}” será excluído permanentemente.'
+                : '“${account.name}” possui ${linked.length} ${linked.length == 1 ? 'transação vinculada' : 'transações vinculadas'}. Ao continuar, elas também serão excluídas, incluindo transferências ou pagamentos relacionados. Esta ação não pode ser desfeita.',
+            confirmLabel: linked.isEmpty ? 'Excluir' : 'Excluir tudo',
+            danger: true,
+          )
+        : (await showDialog<bool>(
+              context: context,
+              builder: (context) => AlertDialog(
+                title: Text('Excluir $entity?'),
+                content: Text(
+                  linked.isEmpty
+                      ? '“${account.name}” será excluído permanentemente.'
+                      : '“${account.name}” possui ${linked.length} ${linked.length == 1 ? 'transação vinculada' : 'transações vinculadas'}. Ao continuar, elas também serão excluídas, incluindo transferências ou pagamentos relacionados. Esta ação não pode ser desfeita.',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    child: const Text('Cancelar'),
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    child: Text(linked.isEmpty ? 'Excluir' : 'Excluir tudo'),
+                  ),
+                ],
               ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: Text(linked.isEmpty ? 'Excluir' : 'Excluir tudo'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
+            ) ??
+            false);
     if (!confirmed || !mounted) return;
     final deleted = await _controller.deleteAccount(
       account,
@@ -255,7 +298,9 @@ extension _FinanceShellActions on _FinanceShellState {
 
   Future<FinanceAccount?> _openAccountDraft(AccountDraft draft) async {
     if (!_allowMutation()) return null;
-    final account = await showAccountEditor(context, initialDraft: draft);
+    final account = _useClassicUi
+        ? await showLedgerAccountDialog(context, initialDraft: draft)
+        : await showAccountEditor(context, initialDraft: draft);
     if (!mounted || account == null || !_allowMutation()) return null;
     try {
       await _addAccount(account);

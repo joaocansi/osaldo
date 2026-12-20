@@ -561,92 +561,103 @@ class _LedgerClassicDesktopShellState extends State<LedgerClassicDesktopShell> {
     ),
     child: Row(
       children: [
-        _ClassicBtn(
-          palette: p,
-          label: '+ Novo (F2)',
-          primary: true,
-          onTap: () => widget.onNewTransaction(null),
-        ),
-        const SizedBox(width: 6),
-        _ClassicBtn(
-          palette: p,
-          label: 'Comando (Ctrl+K)',
-          onTap: widget.onAIQuickEntry,
-        ),
-        const SizedBox(width: 6),
-        _ClassicBtn(
-          palette: p,
-          label: '⇄ Transferir (F3)',
-          onTap: cashAccounts.length < 2
-              ? null
-              : () => widget.onNewTransaction(
-                  TransactionDraft.template(
-                    type: 'transfer',
-                    accountId: cashAccounts.first.id,
+        Expanded(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _ClassicBtn(
+                  palette: p,
+                  label: '+ Novo (F2)',
+                  primary: true,
+                  onTap: () => widget.onNewTransaction(null),
+                ),
+                const SizedBox(width: 6),
+                _ClassicBtn(
+                  palette: p,
+                  label: 'Comando (Ctrl+K)',
+                  onTap: widget.onAIQuickEntry,
+                ),
+                const SizedBox(width: 6),
+                _ClassicBtn(
+                  palette: p,
+                  label: '⇄ Transferir (F3)',
+                  onTap: cashAccounts.length < 2
+                      ? null
+                      : () => widget.onNewTransaction(
+                          TransactionDraft.template(
+                            type: 'transfer',
+                            accountId: cashAccounts.first.id,
+                          ),
+                        ),
+                ),
+                const SizedBox(width: 6),
+                _ClassicBtn(
+                  palette: p,
+                  label: '+ Conta',
+                  onTap: widget.onAddAccount,
+                ),
+                Container(
+                  width: 1,
+                  height: 22,
+                  color: p.border,
+                  margin: const EdgeInsets.symmetric(horizontal: 10),
+                ),
+                _ClassicBtn(
+                  palette: p,
+                  label: '‹',
+                  onTap: () =>
+                      widget.onMonthChanged(addMonths(widget.month, -1)),
+                ),
+                const SizedBox(width: 4),
+                Container(
+                  height: 30,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: p.inputBg,
+                    border: Border.all(color: p.border),
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                  child: Text(
+                    monthLabel(widget.month),
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: p.ink,
+                    ),
                   ),
                 ),
-        ),
-        const SizedBox(width: 6),
-        _ClassicBtn(
-          palette: p,
-          label: '+ Conta',
-          onTap: widget.onAddAccount,
-        ),
-        Container(
-          width: 1,
-          height: 22,
-          color: p.border,
-          margin: const EdgeInsets.symmetric(horizontal: 10),
-        ),
-        _ClassicBtn(
-          palette: p,
-          label: '‹',
-          onTap: () => widget.onMonthChanged(addMonths(widget.month, -1)),
-        ),
-        const SizedBox(width: 4),
-        Container(
-          height: 30,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: p.inputBg,
-            border: Border.all(color: p.border),
-            borderRadius: BorderRadius.circular(3),
-          ),
-          child: Text(
-            monthLabel(widget.month),
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
-              color: p.ink,
+                const SizedBox(width: 4),
+                _ClassicBtn(
+                  palette: p,
+                  label: '›',
+                  onTap: () =>
+                      widget.onMonthChanged(addMonths(widget.month, 1)),
+                ),
+                const SizedBox(width: 8),
+                _ClassicBtn(
+                  palette: p,
+                  label: _statusFilter == 'all'
+                      ? 'Status: Todos ▾'
+                      : _statusFilter == 'pending'
+                      ? 'Status: Pendentes ▾'
+                      : 'Status: Pagos ▾',
+                  onTap: () => setState(() {
+                    _statusFilter = switch (_statusFilter) {
+                      'all' => 'pending',
+                      'pending' => 'paid',
+                      _ => 'all',
+                    };
+                  }),
+                ),
+              ],
             ),
           ),
         ),
-        const SizedBox(width: 4),
-        _ClassicBtn(
-          palette: p,
-          label: '›',
-          onTap: () => widget.onMonthChanged(addMonths(widget.month, 1)),
-        ),
-        const SizedBox(width: 8),
-        _ClassicBtn(
-          palette: p,
-          label: _statusFilter == 'all'
-              ? 'Status: Todos ▾'
-              : _statusFilter == 'pending'
-              ? 'Status: Pendentes ▾'
-              : 'Status: Pagos ▾',
-          onTap: () => setState(() {
-            _statusFilter = switch (_statusFilter) {
-              'all' => 'pending',
-              'pending' => 'paid',
-              _ => 'all',
-            };
-          }),
-        ),
-        const Spacer(),
+        const SizedBox(width: 10),
         SizedBox(
-          width: 220,
+          width: 200,
           height: 30,
           child: TextField(
             controller: _searchCtrl,
@@ -1347,10 +1358,18 @@ class _LedgerClassicDesktopShellState extends State<LedgerClassicDesktopShell> {
           widget.syncStatusLabel,
           style: TextStyle(fontSize: 11.5, color: p.muted),
         ),
-        const Spacer(),
-        Text(
-          'Alt+1–8 Abas · F2 Novo · F3 Transferir · Ctrl+K Comando · Ctrl+F Filtrar · Duplo clique edita',
-          style: TextStyle(fontSize: 11.5, color: p.muted, fontFeatures: _tabular),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            'Alt+1–8 Abas · F2 Novo · F3 Transferir · Ctrl+K Comando · Ctrl+F Filtrar · Duplo clique edita',
+            textAlign: TextAlign.right,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11.5,
+              color: p.muted,
+              fontFeatures: _tabular,
+            ),
+          ),
         ),
       ],
     ),

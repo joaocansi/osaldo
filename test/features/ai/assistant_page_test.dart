@@ -770,10 +770,14 @@ class _MemoryAIConversationRepository implements AIConversationRepository {
 class _MemorySettingsRepository implements SettingsRepository {
   AISettings ai = const AISettings();
   SyncSettings sync = const SyncSettings();
+  AppearanceSettings appearance = const AppearanceSettings();
   String? name;
 
   @override
   Future<AISettings> readAISettings() async => ai;
+
+  @override
+  Future<AppearanceSettings> readAppearanceSettings() async => appearance;
 
   @override
   Future<String?> readDisplayName() async => name;
@@ -783,6 +787,10 @@ class _MemorySettingsRepository implements SettingsRepository {
 
   @override
   Future<void> saveAISettings(AISettings settings) async => ai = settings;
+
+  @override
+  Future<void> saveAppearanceSettings(AppearanceSettings settings) async =>
+      appearance = settings;
 
   @override
   Future<void> saveDisplayName(String name) async => this.name = name;

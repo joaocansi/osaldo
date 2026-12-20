@@ -17,6 +17,7 @@ class SettingsController extends CoreNotifier {
 
   AISettings ai = const AISettings();
   SyncSettings sync = const SyncSettings();
+  AppearanceSettings appearance = const AppearanceSettings();
   String? displayName;
   bool hasAIKey = false;
   bool loading = true;
@@ -32,6 +33,7 @@ class SettingsController extends CoreNotifier {
     displayName = await _repository.readDisplayName();
     ai = await _repository.readAISettings();
     sync = await _repository.readSyncSettings();
+    appearance = await _repository.readAppearanceSettings();
     hasAIKey =
         (await _secretStore.read(SecretKeys.aiApiKey))?.isNotEmpty == true;
     notifyListeners();
@@ -133,6 +135,23 @@ class SettingsController extends CoreNotifier {
   Future<void> saveSync(SyncSettings value) async {
     sync = value;
     await _repository.saveSyncSettings(value);
+    notifyListeners();
+  }
+
+  Future<void> saveAppearance({
+    String? desktopUiStyle,
+    String? mobileUiStyle,
+  }) async {
+    final next = appearance.copyWith(
+      desktopUiStyle: desktopUiStyle == null
+          ? null
+          : (desktopUiStyle == 'modern' ? 'modern' : 'classic'),
+      mobileUiStyle: mobileUiStyle == null
+          ? null
+          : (mobileUiStyle == 'modern' ? 'modern' : 'classic'),
+    );
+    appearance = next;
+    await _repository.saveAppearanceSettings(next);
     notifyListeners();
   }
 

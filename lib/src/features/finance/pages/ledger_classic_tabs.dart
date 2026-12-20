@@ -643,7 +643,8 @@ class LedgerClassicBudgetsTab extends StatelessWidget {
     required this.month,
     required this.onMonthChanged,
     required this.onDeleteBudget,
-    required this.onOpenStandardBudgets,
+    required this.onCreateBudget,
+    required this.onEditBudget,
   });
 
   final List<FinanceBudget> budgets;
@@ -651,7 +652,8 @@ class LedgerClassicBudgetsTab extends StatelessWidget {
   final DateTime month;
   final ValueChanged<DateTime> onMonthChanged;
   final ValueChanged<FinanceBudget> onDeleteBudget;
-  final VoidCallback onOpenStandardBudgets;
+  final VoidCallback onCreateBudget;
+  final ValueChanged<FinanceBudget> onEditBudget;
 
   @override
   Widget build(BuildContext context) {
@@ -677,6 +679,11 @@ class LedgerClassicBudgetsTab extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                   color: c.ink,
                 ),
+              ),
+              const SizedBox(width: 12),
+              FilledButton(
+                onPressed: onCreateBudget,
+                child: const Text('+ Nova meta'),
               ),
             ],
             right: _InlineMonthStepper(
@@ -714,53 +721,70 @@ class LedgerClassicBudgetsTab extends StatelessWidget {
                           ? (spent / b.limit * 100).round()
                           : 0;
                       final over = remaining < 0;
-                      return Container(
-                        decoration: BoxDecoration(
-                          color: i.isOdd ? c.rowOdd : c.rowEven,
-                          border: Border(bottom: BorderSide(color: c.grid)),
-                        ),
-                        child: Row(
-                          children: [
-                            _Cell(c, b.category, flex: 3, bold: true),
-                            _Cell(c, money(b.limit), flex: 2, right: true),
-                            _Cell(
-                              c,
-                              money(spent),
-                              flex: 2,
-                              right: true,
-                              color: over ? c.red : c.ink,
-                            ),
-                            _Cell(
-                              c,
-                              money(remaining),
-                              flex: 2,
-                              right: true,
-                              bold: true,
-                              color: over ? c.red : c.green,
-                            ),
-                            _Cell(
-                              c,
-                              '$pct%',
-                              flex: 1,
-                              right: true,
-                              bold: true,
-                              color: over
-                                  ? c.red
-                                  : (pct >= 80 ? c.amber : c.blue),
-                            ),
-                            _Cell(
-                              c,
-                              over
-                                  ? 'ESTOURADO'
-                                  : (pct >= 80 ? 'ATENÇÃO' : 'OK'),
-                              flex: 2,
-                              right: true,
-                              bold: true,
-                              color: over
-                                  ? c.red
-                                  : (pct >= 80 ? c.amber : c.green),
-                            ),
-                          ],
+                      return InkWell(
+                        onTap: () => onEditBudget(b),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: i.isOdd ? c.rowOdd : c.rowEven,
+                            border: Border(bottom: BorderSide(color: c.grid)),
+                          ),
+                          child: Row(
+                            children: [
+                              _Cell(c, b.category, flex: 3, bold: true),
+                              _Cell(c, money(b.limit), flex: 2, right: true),
+                              _Cell(
+                                c,
+                                money(spent),
+                                flex: 2,
+                                right: true,
+                                color: over ? c.red : c.ink,
+                              ),
+                              _Cell(
+                                c,
+                                money(remaining),
+                                flex: 2,
+                                right: true,
+                                bold: true,
+                                color: over ? c.red : c.green,
+                              ),
+                              _Cell(
+                                c,
+                                '$pct%',
+                                flex: 1,
+                                right: true,
+                                bold: true,
+                                color: over
+                                    ? c.red
+                                    : (pct >= 80 ? c.amber : c.blue),
+                              ),
+                              _Cell(
+                                c,
+                                over
+                                    ? 'ESTOURADO'
+                                    : (pct >= 80 ? 'ATENÇÃO' : 'OK'),
+                                flex: 2,
+                                right: true,
+                                bold: true,
+                                color: over
+                                    ? c.red
+                                    : (pct >= 80 ? c.amber : c.green),
+                              ),
+                              IconButton(
+                                tooltip: 'Excluir meta',
+                                icon: Icon(
+                                  Icons.delete_outline,
+                                  size: 15,
+                                  color: c.muted,
+                                ),
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(
+                                  minWidth: 28,
+                                  minHeight: 28,
+                                ),
+                                onPressed: () => onDeleteBudget(b),
+                              ),
+                            ],
+                          ),
                         ),
                       );
                     },

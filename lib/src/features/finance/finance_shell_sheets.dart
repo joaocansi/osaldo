@@ -119,8 +119,7 @@ extension _FinanceShellSheets on _FinanceShellState {
                 _selectedCalendarDate != null
             ? TransactionDraft.template(date: _selectedCalendarDate)
             : null);
-    final isClassicDesktop = MediaQuery.sizeOf(context).width >= 900;
-    final result = isClassicDesktop
+    final result = _useClassicUi
         ? await showLedgerTransactionDialog(
             context,
             accounts: _controller.accounts,

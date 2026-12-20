@@ -14,6 +14,12 @@ import 'pages/budgets_page.dart';
 import 'pages/card_account_details_page.dart';
 import 'pages/dashboard_page.dart';
 import 'pages/fixed_installments_page.dart';
+import 'pages/ledger_classic/ledger_classic_account_details.dart';
+import 'pages/ledger_classic/ledger_classic_account_dialog.dart';
+import 'pages/ledger_classic/ledger_classic_analytics_tab.dart';
+import 'pages/ledger_classic/ledger_classic_dialogs.dart';
+import 'pages/ledger_classic/ledger_classic_mobile_shell.dart';
+import 'pages/ledger_classic/ledger_classic_settings_tab.dart';
 import 'pages/ledger_classic_consultas.dart';
 import 'pages/ledger_classic_desktop_shell.dart';
 import 'pages/ledger_classic_modules.dart';
@@ -169,7 +175,7 @@ class _FinanceShellState extends State<FinanceShell>
     };
     final syncHealthy = _sync.status != SyncStatus.error;
 
-    if (!loading && desktop) {
+    if (!loading && desktop && _settings.appearance.isDesktopClassic) {
       return LedgerClassicDesktopShell(
         dark: widget.dark,
         accounts: _controller.accounts,
@@ -195,7 +201,7 @@ class _FinanceShellState extends State<FinanceShell>
         onEditTransaction: _openTransaction,
         onDeleteTransaction: _deleteTransaction,
         onMarkPaid: _markAsPaid,
-        onAddAccount: () => showAccountEditor(context).then((created) {
+        onAddAccount: () => showLedgerAccountDialog(context).then((created) {
           if (created != null) _addAccount(created);
         }),
         onOpenAccount: _openAccount,
@@ -212,7 +218,7 @@ class _FinanceShellState extends State<FinanceShell>
             ),
             month: _controller.selectedMonth,
             onMonthChanged: _controller.selectMonth,
-            onCreateAccount: () => showAccountEditor(
+            onCreateAccount: () => showLedgerAccountDialog(
               context,
               initialDraft: const AccountDraft(name: '', kind: 'account'),
             ).then((created) {
@@ -231,7 +237,7 @@ class _FinanceShellState extends State<FinanceShell>
                     ),
                   ),
             onOpenAccount: _openAccount,
-            onEditAccount: (acc) => showAccountEditor(
+            onEditAccount: (acc) => showLedgerAccountDialog(
               context,
               editing: acc,
             ).then((updated) {
@@ -251,14 +257,14 @@ class _FinanceShellState extends State<FinanceShell>
             ),
             month: _controller.selectedMonth,
             onMonthChanged: _controller.selectMonth,
-            onCreateCard: () => showAccountEditor(
+            onCreateCard: () => showLedgerAccountDialog(
               context,
               initialDraft: const AccountDraft(name: '', kind: 'card'),
             ).then((created) {
               if (created != null) _addAccount(created);
             }),
             onOpenCard: _openAccount,
-            onEditCard: (card) => showAccountEditor(
+            onEditCard: (card) => showLedgerAccountDialog(
               context,
               editing: card,
             ).then((updated) {
@@ -289,9 +295,22 @@ class _FinanceShellState extends State<FinanceShell>
             month: _controller.selectedMonth,
             onMonthChanged: _controller.selectMonth,
             onDeleteBudget: _deleteBudget,
-            onOpenStandardBudgets: () {},
+            onCreateBudget: () => showLedgerBudgetDialog(context).then((b) {
+              if (b != null) _saveBudget(b);
+            }),
+            onEditBudget: (editing) =>
+                showLedgerBudgetDialog(context, editing: editing).then((b) {
+                  if (b != null) _saveBudget(b);
+                }),
           ),
-          'analytics' => _buildPage(FinancePageIndex.analytics),
+          'analytics' => LedgerClassicAnalyticsTab(
+            transactions: _controller.transactions,
+            accounts: _controller.accounts,
+            month: _controller.selectedMonth,
+            onMonthChanged: _controller.selectMonth,
+            balanceFor: _controller.accountBalance,
+            invoiceSummaryFor: _controller.invoiceSummary,
+          ),
           'assistant' => LedgerClassicConsultasTab(
             service: _assistant,
             settings: _settings.ai,
@@ -302,10 +321,48 @@ class _FinanceShellState extends State<FinanceShell>
             },
             onAccountDraft: _openAccountDraft,
           ),
-          'settings' => _buildPage(FinancePageIndex.settings),
+          'settings' => LedgerClassicSettingsTab(
+            controller: _settings,
+            sync: _sync,
+            dark: widget.dark,
+            onTheme: _toggleTheme,
+            onFactoryReset: _factoryReset,
+          ),
           _ => const SizedBox.shrink(),
         },
         syncStatusLabel: 'Banco SQLite local · Status: $syncLabel',
+      );
+    }
+
+    if (!loading && !desktop && _settings.appearance.isMobileClassic) {
+      return Theme(
+        data: buildLedgerClassicTheme(Theme.of(context), dark: widget.dark),
+        child: LedgerClassicMobileShell(
+          dark: widget.dark,
+          accounts: _controller.accounts,
+          transactions: _controller.transactions,
+          budgets: _controller.budgets,
+          month: _controller.selectedMonth,
+          settings: _settings,
+          sync: _sync,
+          assistant: _assistant,
+          balanceFor: _controller.accountBalance,
+          invoiceSummaryFor: _controller.invoiceSummary,
+          availableFor: _controller.cardAvailableLimit,
+          onMonthChanged: _controller.selectMonth,
+          onToggleTheme: _toggleTheme,
+          onNewTransaction: (draft) => _openTransaction(null, draft),
+          onEditTransaction: _openTransaction,
+          onMarkPaid: _markAsPaid,
+          onAddAccount: () => showLedgerAccountDialog(context).then((created) {
+            if (created != null) _addAccount(created);
+          }),
+          onOpenAccount: _openAccount,
+          onPayCard: (_, invoice) => _openInvoicePayment(invoice),
+          onSaveDraftDirectly: _saveDraftDirectly,
+          onAccountDraft: _openAccountDraft,
+          onFactoryReset: _factoryReset,
+        ),
       );
     }
 
@@ -555,7 +612,40 @@ class _FinanceShellState extends State<FinanceShell>
     ),
   };
 
+  bool get _useClassicUi {
+    final desktop = MediaQuery.sizeOf(context).width >= 920;
+    return desktop
+        ? _settings.appearance.isDesktopClassic
+        : _settings.appearance.isMobileClassic;
+  }
+
   void _openAccount(FinanceAccount account) {
+    if (_useClassicUi) {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (routeCtx) => Theme(
+            data: buildLedgerClassicTheme(
+              Theme.of(routeCtx),
+              dark: widget.dark,
+            ),
+            child: LedgerClassicAccountDetailsPage(
+              account: account,
+              controller: _controller,
+              onEditAccount: (acc) =>
+                  showLedgerAccountDialog(routeCtx, editing: acc).then((u) {
+                    if (u != null) _updateAccount(u);
+                  }),
+              onNewTransaction: (draft) => _openTransaction(null, draft),
+              onEditTransaction: _openTransaction,
+              onDeleteTransaction: _deleteTransaction,
+              onMarkPaid: _markAsPaid,
+              onPayInvoice: _openInvoicePayment,
+            ),
+          ),
+        ),
+      );
+      return;
+    }
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => account.isCard

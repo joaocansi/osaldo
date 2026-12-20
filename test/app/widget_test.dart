@@ -4,6 +4,8 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:osaldo/src/app/app_dependencies.dart';
 import 'package:osaldo/src/features/ai/assistant_page.dart';
+import 'package:osaldo/src/features/finance/pages/ledger_classic/ledger_classic_mobile_shell.dart';
+import 'package:osaldo/src/features/finance/pages/ledger_classic_desktop_shell.dart';
 import 'package:osaldo/src/features/onboarding/onboarding_page.dart';
 import 'package:osaldo/main.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,6 +24,12 @@ void main() {
     );
     const profileName = 'Maria Silva';
     await dependencies.settingsRepository.saveDisplayName(profileName);
+    await dependencies.settingsRepository.saveAppearanceSettings(
+      const AppearanceSettings(
+        desktopUiStyle: 'modern',
+        mobileUiStyle: 'modern',
+      ),
+    );
 
     await tester.pumpWidget(
       OSaldoApp(initialDisplayName: profileName, dependencies: dependencies),
@@ -73,6 +81,12 @@ void main() {
       migrateLegacyData: false,
     );
     await dependencies.settingsRepository.saveDisplayName('Maria');
+    await dependencies.settingsRepository.saveAppearanceSettings(
+      const AppearanceSettings(
+        desktopUiStyle: 'modern',
+        mobileUiStyle: 'modern',
+      ),
+    );
 
     await tester.pumpWidget(
       OSaldoApp(initialDisplayName: 'Maria', dependencies: dependencies),
@@ -128,6 +142,12 @@ void main() {
       migrateLegacyData: false,
     );
     await dependencies.settingsRepository.saveDisplayName('Maria');
+    await dependencies.settingsRepository.saveAppearanceSettings(
+      const AppearanceSettings(
+        desktopUiStyle: 'modern',
+        mobileUiStyle: 'modern',
+      ),
+    );
 
     await tester.pumpWidget(
       OSaldoApp(initialDisplayName: 'Maria', dependencies: dependencies),
@@ -155,6 +175,35 @@ void main() {
     expect(find.text('Orçamento'), findsOneWidget);
     expect(find.text('Análises'), findsOneWidget);
     expect(find.text('Configurações'), findsOneWidget);
+  });
+
+  testWidgets('renders Ledger Classic by default on desktop and mobile', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1280, 800);
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final database = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(database.close);
+    final dependencies = await AppDependencies.create(
+      database: database,
+      secretStore: _MemorySecretStore(),
+      migrateLegacyData: false,
+    );
+    await dependencies.settingsRepository.saveDisplayName('Maria');
+
+    await tester.pumpWidget(
+      OSaldoApp(initialDisplayName: 'Maria', dependencies: dependencies),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(LedgerClassicDesktopShell), findsOneWidget);
+
+    tester.view.physicalSize = const Size(390, 800);
+    await tester.pumpAndSettle();
+    expect(find.byType(LedgerClassicMobileShell), findsOneWidget);
   });
 }
 

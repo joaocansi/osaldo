@@ -98,3 +98,42 @@ class SyncSettings {
     'accountEmail': accountEmail,
   };
 }
+
+class AppearanceSettings {
+  const AppearanceSettings({
+    this.desktopUiStyle = 'classic',
+    this.mobileUiStyle = 'classic',
+  });
+
+  factory AppearanceSettings.fromJson(Map<String, dynamic>? json) {
+    if (json == null) return const AppearanceSettings();
+    final rawDesktop = json['desktopUiStyle'] as String?;
+    final rawMobile = json['mobileUiStyle'] as String?;
+    return AppearanceSettings(
+      desktopUiStyle: rawDesktop == 'modern' ? 'modern' : 'classic',
+      mobileUiStyle: rawMobile == 'modern' ? 'modern' : 'classic',
+    );
+  }
+
+  /// `'classic'` (Ledger Classic) or `'modern'`
+  final String desktopUiStyle;
+
+  /// `'classic'` (Ledger Classic) or `'modern'`
+  final String mobileUiStyle;
+
+  bool get isDesktopClassic => desktopUiStyle == 'classic';
+  bool get isMobileClassic => mobileUiStyle == 'classic';
+
+  AppearanceSettings copyWith({
+    String? desktopUiStyle,
+    String? mobileUiStyle,
+  }) => AppearanceSettings(
+    desktopUiStyle: desktopUiStyle ?? this.desktopUiStyle,
+    mobileUiStyle: mobileUiStyle ?? this.mobileUiStyle,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'desktopUiStyle': desktopUiStyle,
+    'mobileUiStyle': mobileUiStyle,
+  };
+}
