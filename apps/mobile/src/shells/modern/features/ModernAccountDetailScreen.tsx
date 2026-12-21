@@ -4,6 +4,7 @@ import {
   formatBRL,
   formatMonthLabel,
   formatShortDate,
+  invoiceStatusLabel,
   type CardInvoiceSummary,
   type FinanceAccount,
   type FinanceTransaction,
@@ -45,15 +46,23 @@ export function ModernAccountDetailScreen({
   const { month, setMonth } = useSaldo();
   const { overviews } = useCashAccounts();
   const { summaries } = useCreditCards();
-  const { monthTransactions, togglePaid } = useLedgerRegister();
+  const { monthTransactions, togglePaid, accountById } = useLedgerRegister();
 
   const isCard = account.kind === 'card';
   const cashOverview = !isCard ? overviews.find((o) => o.account.id === account.id) : null;
   const cardSummary = isCard ? summaries.find((s) => s.card.id === account.id) : null;
   const theme = resolveCardVisualTheme(account.name, account.cardStyle);
-  const movements = monthTransactions.filter(
-    (t) => t.accountId === account.id || t.targetAccountId === account.id,
-  );
+  const movements = isCard && cardSummary
+    ? cardSummary.charges
+    : monthTransactions.filter((t) => t.accountId === account.id || t.targetAccountId === account.id);
+  const stColor =
+    cardSummary?.invoiceStatus === 'paid'
+      ? p.green
+      : cardSummary?.invoiceStatus === 'partial'
+        ? p.amber
+        : cardSummary?.invoiceStatus === 'open'
+          ? p.red
+          : p.muted;
 
   return (
     <ScrollView contentContainerStyle={styles.body}>
@@ -112,11 +121,47 @@ export function ModernAccountDetailScreen({
       <View style={styles.actionRow}>
         <ModernButton p={p} label={isCard ? '+ Compra' : '+ Lançar'} compact primary onPress={() => onNewTxForAccount(account)} />
         {cardSummary && cardSummary.remainingCents > 0 ? (
-          <ModernButton p={p} label="Pagar fatura" compact onPress={() => onPayInvoice(cardSummary)} />
+          <ModernButton p={p} label={cardSummary.paidCents > 0 ? 'Pagar restante' : 'Pagar fatura'} compact onPress={() => onPayInvoice(cardSummary)} />
         ) : null}
         <ModernButton p={p} label="Editar" compact onPress={() => onEditAccount(account)} />
         <ModernButton p={p} label="Excluir" compact danger onPress={() => onDeleteAccount(account.id)} />
       </View>
+
+      {isCard && cardSummary ? (
+        <ModernCard p={p} style={{ gap: 10 }}>
+          <View style={styles.rowBetween}>
+            <Text style={{ fontSize: 13.5, fontWeight: '800', color: p.ink }}>
+              Pagamentos ({cardSummary.payments.length})
+            </Text>
+            <View style={{ paddingHorizontal: 9, paddingVertical: 3, borderRadius: 99, backgroundColor: `${stColor}20` }}>
+              <Text style={{ fontSize: 11, fontWeight: '800', color: stColor }}>
+                {invoiceStatusLabel(cardSummary.invoiceStatus)}
+              </Text>
+            </View>
+          </View>
+          <Text style={{ fontSize: 12, color: p.muted }}>
+            Total {formatBRL(cardSummary.totalChargesCents)} · Pago {formatBRL(cardSummary.paidCents)} · Em aberto {formatBRL(cardSummary.remainingCents)}
+          </Text>
+          {cardSummary.payments.length === 0 ? (
+            <Text style={{ fontSize: 12.5, color: p.muted }}>Nenhum pagamento registrado para esta fatura.</Text>
+          ) : (
+            cardSummary.payments.map((pay) => (
+              <View key={pay.id} style={[styles.rowBetween, { paddingTop: 8, borderTopWidth: 1, borderTopColor: p.border }]}>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 13, fontWeight: '700', color: p.ink }}>
+                    Via {accountById.get(pay.accountId)?.name ?? 'Conta'}
+                  </Text>
+                  <Text style={{ fontSize: 11.5, color: p.muted }}>{formatShortDate(pay.date)}</Text>
+                </View>
+                <Text style={{ fontSize: 13, fontWeight: '800', color: p.green }}>+{formatBRL(pay.amountCents)}</Text>
+                <Pressable onPress={() => onDeleteTx(pay)} style={{ padding: 4 }}>
+                  <Text style={{ color: p.muted }}>✕</Text>
+                </Pressable>
+              </View>
+            ))
+          )}
+        </ModernCard>
+      ) : null}
 
       {/* Movements */}
       <ModernCard p={p} style={{ padding: 0, overflow: 'hidden' }}>

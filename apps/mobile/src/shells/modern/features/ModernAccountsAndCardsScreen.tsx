@@ -4,6 +4,7 @@ import {
   CASH_ACCOUNT_KIND_OPTIONS,
   accountKindLabel,
   formatBRL,
+  invoiceStatusLabel,
   type CardInvoiceSummary,
   type FinanceAccount,
 } from '@saldo/core';
@@ -120,6 +121,14 @@ export function ModernAccountsAndCardsScreen({
             const pct = Math.min(100, Math.round(s.usageRatio * 100));
             const monthRatio = s.card.creditLimitCents > 0 ? s.remainingCents / s.card.creditLimitCents : 0;
             const futureRatio = Math.max(0, s.usageRatio - monthRatio);
+            const stColor =
+              s.invoiceStatus === 'paid'
+                ? p.green
+                : s.invoiceStatus === 'partial'
+                  ? p.amber
+                  : s.invoiceStatus === 'open'
+                    ? p.red
+                    : p.muted;
             return (
               <ModernCard key={s.card.id} p={p} onPress={() => onOpenAccount(s.card)} style={{ gap: 12 }}>
                 <View style={[styles.cardBanner, { backgroundColor: theme.gradient[0] }]}>
@@ -137,10 +146,27 @@ export function ModernAccountsAndCardsScreen({
                       </Text>
                     </View>
                     <View style={{ alignItems: 'flex-end' }}>
-                      <Text style={{ color: '#FFFFFF', fontSize: 10.5, opacity: 0.8 }}>Fatura atual</Text>
-                      <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '800' }}>{formatBRL(s.remainingCents)}</Text>
+                      <Text style={{ color: '#FFFFFF', fontSize: 10.5, opacity: 0.8 }}>
+                        {s.invoiceStatus === 'paid' ? 'Fatura paga' : 'Em aberto'}
+                      </Text>
+                      <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '800' }}>
+                        {s.invoiceStatus === 'paid' ? formatBRL(s.totalChargesCents) : formatBRL(s.remainingCents)}
+                      </Text>
                     </View>
                   </View>
+                </View>
+
+                <View style={styles.rowBetween}>
+                  <View style={{ paddingHorizontal: 9, paddingVertical: 3, borderRadius: 99, backgroundColor: `${stColor}20` }}>
+                    <Text style={{ fontSize: 11, fontWeight: '800', color: stColor }}>
+                      {invoiceStatusLabel(s.invoiceStatus)}
+                    </Text>
+                  </View>
+                  <Text style={{ fontSize: 11.5, color: p.muted }}>
+                    {s.paidCents > 0
+                      ? `Pago ${formatBRL(s.paidCents)} de ${formatBRL(s.totalChargesCents)}`
+                      : `Total ${formatBRL(s.totalChargesCents)}`}
+                  </Text>
                 </View>
 
                 <ModernProgressBar
@@ -157,9 +183,12 @@ export function ModernAccountsAndCardsScreen({
                 </View>
 
                 <View style={styles.rowBetween}>
-                  <Text style={{ fontSize: 11.5, color: p.muted }}>Fecha {s.card.closingDay} · Vence {s.card.dueDay}</Text>
+                  <Text style={{ fontSize: 11.5, color: p.muted }}>
+                    Fecha {s.card.closingDay} · Vence {s.card.dueDay}
+                    {s.payments.length > 0 ? ` · ${s.payments.length} pgto(s)` : ''}
+                  </Text>
                   {s.remainingCents > 0 ? (
-                    <ModernButton p={p} label="Pagar fatura" compact primary onPress={() => onPayInvoice(s)} />
+                    <ModernButton p={p} label={s.paidCents > 0 ? 'Pagar restante' : 'Pagar fatura'} compact primary onPress={() => onPayInvoice(s)} />
                   ) : (
                     <Text style={{ fontSize: 12, color: p.blue, fontWeight: '700' }}>Ver fatura ›</Text>
                   )}

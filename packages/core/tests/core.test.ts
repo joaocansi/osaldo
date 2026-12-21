@@ -272,8 +272,29 @@ describe('@saldo/core — accounts, cards, invoices & installments', () => {
 
     await store.hydrate();
     const afterPay = store.getSnapshot();
-    expect(computeCardInvoiceSummary(card, afterPay.transactions, '2027-01').remainingCents).toBe(0);
+    const paidJan = computeCardInvoiceSummary(card, afterPay.transactions, '2027-01');
+    expect(paidJan.remainingCents).toBe(0);
+    expect(paidJan.invoiceStatus).toBe('paid');
+    expect(paidJan.payments).toHaveLength(1);
     expect(computeCashAccountBalanceCents(bank, afterPay.transactions)).toBe(-30000);
+
+    // Partial payment on Feb 2027 invoice (even when paid early in Dec 2026!) keeps status 'partial' & shows payment
+    const febBefore = computeCardInvoiceSummary(card, afterPay.transactions, '2027-02');
+    expect(febBefore.invoiceStatus).toBe('open');
+    await store.finance.payCardInvoice({
+      cardId: card.id,
+      sourceAccountId: wallet.id,
+      amountCents: 40000,
+      paymentDate: '2026-12-21',
+      invoiceDueDate: '2027-02-10',
+    });
+    await store.hydrate();
+    const febAfterPartial = computeCardInvoiceSummary(card, store.getSnapshot().transactions, '2027-02');
+    expect(febAfterPartial.invoiceStatus).toBe('partial');
+    expect(febAfterPartial.paidCents).toBe(40000);
+    expect(febAfterPartial.remainingCents).toBe(60000);
+    expect(febAfterPartial.payments).toHaveLength(1);
+    expect(febAfterPartial.payments[0]?.date).toBe('2026-12-21');
   });
 
   it('supports scope-aware deletion, budgets, concentration, and running ledger', async () => {

@@ -1,15 +1,14 @@
 import { useState } from 'react';
-import { CreditCard, Pencil, Plus, Trash2 } from 'lucide-react';
+import { CheckCircle2, CreditCard, Pencil, Plus, Receipt, Trash2 } from 'lucide-react';
 import {
   formatBRL,
   formatShortDate,
+  invoiceStatusLabel,
+  type CardInvoiceStatus,
   type CardInvoiceSummary,
   type FinanceAccount,
 } from '@saldo/core';
-import {
-  resolveCardVisualTheme,
-  type ModernPalette,
-} from '@saldo/design-tokens';
+import { resolveCardVisualTheme, type ModernPalette } from '@saldo/design-tokens';
 import { useCashAccounts, useCreditCards, useLedgerRegister, useSaldo } from '@saldo/shared-hooks';
 import { CategoryIcon } from '../ui/CategoryIcons';
 import { ModernButton } from '../ui/ModernButton';
@@ -17,10 +16,17 @@ import { ModernCard } from '../ui/ModernCard';
 import { ModernMonthStepper } from '../ui/ModernMonthStepper';
 import { ModernProgressBar } from '../ui/ModernProgressBar';
 
+function statusTone(status: CardInvoiceStatus, p: ModernPalette): { bg: string; fg: string } {
+  if (status === 'paid') return { bg: `${p.green}1F`, fg: p.green };
+  if (status === 'partial') return { bg: `${p.amber}22`, fg: p.amber };
+  if (status === 'open') return { bg: `${p.red}1F`, fg: p.red };
+  return { bg: p.surfaceAlt, fg: p.muted };
+}
+
 /**
- * Flutter-faithful Option 2 Credit Cards view with physical bank-gradient card
- * banners, EMV chip, decorative radial rings, two-tone usage bar, direct Pay
- * Invoice CTA, and right-side Invoice Inspector + full card detail drill-down.
+ * Modern Credit Cards view with physical bank-gradient card banners, live invoice status
+ * (`Aberta`, `Aberta (parcial)`, `Paga`, `Sem lançamentos`), visible payment history,
+ * two-tone limit bar, direct Pay Invoice CTA, and full card detail drill-down.
  */
 export function ModernCardsTab({
   p,
@@ -38,13 +44,11 @@ export function ModernCardsTab({
   const { month, setMonth } = useSaldo();
   const { summaries, totals } = useCreditCards();
   const { deleteAccount } = useCashAccounts();
-  const { monthTransactions } = useLedgerRegister();
+  const { accountById, deleteTransaction } = useLedgerRegister();
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const inspected = summaries.find((s) => s.card.id === selectedId) ?? summaries[0] ?? null;
-  const invoiceCharges = inspected
-    ? monthTransactions.filter((t) => t.accountId === inspected.card.id || t.targetAccountId === inspected.card.id)
-    : [];
+  const inspectedTone = inspected ? statusTone(inspected.invoiceStatus, p) : null;
 
   return (
     <div style={{ maxWidth: 1200, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -59,7 +63,7 @@ export function ModernCardsTab({
       {/* KPI Strip */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
         {[
-          ['Faturas abertas', formatBRL(totals.totalOpenInvoicesCents), totals.totalOpenInvoicesCents > 0 ? p.red : p.ink],
+          ['Faturas em aberto', formatBRL(totals.totalOpenInvoicesCents), totals.totalOpenInvoicesCents > 0 ? p.red : p.green],
           ['Limite disponível', formatBRL(totals.totalAvailableCents), p.green],
           ['Limite total', formatBRL(totals.totalLimitCents), p.ink],
           ['Uso global', `${Math.round(totals.usageRatio * 100)}%`, p.blue],
@@ -76,7 +80,7 @@ export function ModernCardsTab({
           <CreditCard size={28} color={p.muted} />
           <div style={{ fontSize: 16, fontWeight: 700, color: p.ink, marginTop: 10 }}>Nenhum cartão cadastrado</div>
           <div style={{ fontSize: 13, color: p.muted, marginTop: 4, marginBottom: 16 }}>
-            Adicione seus cartões para acompanhar faturas, limite disponível e parcelas.
+            Adicione seus cartões para acompanhar faturas, limite disponível e pagamentos.
           </div>
           <ModernButton p={p} label="Adicionar cartão" primary onClick={onNewCard} />
         </ModernCard>
@@ -89,6 +93,7 @@ export function ModernCardsTab({
               const monthRatio = s.card.creditLimitCents > 0 ? s.remainingCents / s.card.creditLimitCents : 0;
               const futureRatio = Math.max(0, s.usageRatio - monthRatio);
               const isSel = inspected?.card.id === s.card.id;
+              const tone = statusTone(s.invoiceStatus, p);
 
               return (
                 <ModernCard
@@ -112,7 +117,6 @@ export function ModernCardsTab({
                     <div style={{ position: 'absolute', right: -26, top: -30, width: 126, height: 126, borderRadius: 999, background: 'rgba(255,255,255,0.08)' }} />
                     <div style={{ position: 'absolute', right: 26, bottom: -40, width: 104, height: 104, borderRadius: 999, background: 'rgba(255,255,255,0.05)' }} />
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'relative' }}>
-                      {/* Metallic EMV chip */}
                       <div style={{ width: 32, height: 22, borderRadius: 5, background: theme.chip, border: '1px solid rgba(255,255,255,0.35)' }} />
                       <span style={{ fontSize: 11.5, fontWeight: 700, opacity: 0.9, letterSpacing: '0.04em' }}>
                         {(s.card.cardBrand ?? 'CRÉDITO').toUpperCase()}
@@ -126,10 +130,39 @@ export function ModernCardsTab({
                         </div>
                       </div>
                       <div style={{ textAlign: 'right' }}>
-                        <div style={{ fontSize: 11, opacity: 0.78 }}>Fatura atual</div>
-                        <div style={{ fontSize: 19, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{formatBRL(s.remainingCents)}</div>
+                        <div style={{ fontSize: 11, opacity: 0.82 }}>
+                          {s.invoiceStatus === 'paid' ? 'Fatura paga' : 'Em aberto'}
+                        </div>
+                        <div style={{ fontSize: 19, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>
+                          {s.invoiceStatus === 'paid' ? formatBRL(s.totalChargesCents) : formatBRL(s.remainingCents)}
+                        </div>
                       </div>
                     </div>
+                  </div>
+
+                  {/* Status + Payment Feedback Strip */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <span
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 5,
+                        padding: '4px 10px',
+                        borderRadius: 99,
+                        background: tone.bg,
+                        color: tone.fg,
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                      }}
+                    >
+                      {s.invoiceStatus === 'paid' && <CheckCircle2 size={13} />}
+                      {invoiceStatusLabel(s.invoiceStatus)}
+                    </span>
+                    <span style={{ fontSize: 12, color: p.muted, fontVariantNumeric: 'tabular-nums' }}>
+                      {s.paidCents > 0
+                        ? `Pago ${formatBRL(s.paidCents)} de ${formatBRL(s.totalChargesCents)}${s.remainingCents > 0 ? ` · Resta ${formatBRL(s.remainingCents)}` : ''}`
+                        : `Total fatura: ${formatBRL(s.totalChargesCents)}`}
+                    </span>
                   </div>
 
                   {/* Glanceable Limit Breakdown */}
@@ -147,14 +180,14 @@ export function ModernCardsTab({
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 6, borderTop: `1px solid ${p.border}` }}>
                       <span style={{ fontSize: 12, color: p.muted }}>Fecha dia {s.card.closingDay} · Vence dia {s.card.dueDay}</span>
-                      <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                      <div style={{ display: 'flex', gap: 6, alignItems: 'center' }} onClick={(e) => e.stopPropagation()}>
                         {s.remainingCents > 0 && (
-                          <ModernButton p={p} label="Pagar fatura" compact primary onClick={() => onPayInvoice(s)} />
+                          <ModernButton p={p} label={s.paidCents > 0 ? 'Pagar restante' : 'Pagar fatura'} compact primary onClick={() => onPayInvoice(s)} />
                         )}
-                        <button type="button" title="Editar" onClick={(e) => { e.stopPropagation(); onEditCard(s.card); }} style={{ background: 'none', border: 'none', color: p.muted, cursor: 'pointer' }}>
+                        <button type="button" title="Editar" onClick={() => onEditCard(s.card)} style={{ background: 'none', border: 'none', color: p.muted, cursor: 'pointer' }}>
                           <Pencil size={15} />
                         </button>
-                        <button type="button" title="Excluir" onClick={(e) => { e.stopPropagation(); void deleteAccount(s.card.id); }} style={{ background: 'none', border: 'none', color: p.muted, cursor: 'pointer' }}>
+                        <button type="button" title="Excluir" onClick={() => void deleteAccount(s.card.id)} style={{ background: 'none', border: 'none', color: p.muted, cursor: 'pointer' }}>
                           <Trash2 size={15} />
                         </button>
                       </div>
@@ -165,40 +198,90 @@ export function ModernCardsTab({
             })}
           </div>
 
-          {inspected && (
-            <ModernCard p={p} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          {inspected && inspectedTone && (
+            <ModernCard p={p} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                 <div>
-                  <div style={{ fontSize: 16, fontWeight: 700, color: p.ink }}>Fatura · {inspected.card.name}</div>
-                  <div style={{ fontSize: 12, color: p.muted }}>
-                    Total {formatBRL(inspected.totalChargesCents)} · Pago {formatBRL(inspected.paidCents)}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: 16, fontWeight: 700, color: p.ink }}>Fatura · {inspected.card.name}</span>
+                    <span style={{ padding: '2px 8px', borderRadius: 99, background: inspectedTone.bg, color: inspectedTone.fg, fontSize: 11, fontWeight: 700 }}>
+                      {invoiceStatusLabel(inspected.invoiceStatus)}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 12, color: p.muted, marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>
+                    Total {formatBRL(inspected.totalChargesCents)} · Pago {formatBRL(inspected.paidCents)} · Em aberto <strong style={{ color: inspected.remainingCents > 0 ? p.red : p.green }}>{formatBRL(inspected.remainingCents)}</strong>
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 6 }}>
-                  <ModernButton p={p} label="Ver fatura" compact onClick={() => onOpenCard(inspected.card)} />
+                  <ModernButton p={p} label="Ver detalhes" compact onClick={() => onOpenCard(inspected.card)} />
                   {inspected.remainingCents > 0 && (
                     <ModernButton p={p} label="Pagar" compact primary onClick={() => onPayInvoice(inspected)} />
                   )}
                 </div>
               </div>
-              {invoiceCharges.length === 0 ? (
-                <div style={{ fontSize: 13, color: p.muted, padding: '16px 0' }}>Nenhuma compra lançada nesta fatura.</div>
-              ) : (
-                invoiceCharges.map((tx) => (
-                  <div key={tx.id} style={{ display: 'flex', alignItems: 'center', gap: 10, paddingBottom: 8, borderBottom: `1px solid ${p.border}` }}>
-                    <CategoryIcon category={tx.category} size={15} color={p.muted} />
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: 13, fontWeight: 600, color: p.ink }}>
-                        {tx.name}{tx.installmentCount > 1 ? ` (${tx.installmentNumber}/${tx.installmentCount})` : ''}
+
+              {/* Payments History Section */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 12, borderRadius: 12, background: p.surfaceAlt, border: `1px solid ${p.border}` }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 12, fontWeight: 700, color: p.ink }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <Receipt size={13} color={p.green} />
+                    Pagamentos registrados ({inspected.payments.length})
+                  </span>
+                  <span style={{ color: p.green, fontVariantNumeric: 'tabular-nums' }}>{formatBRL(inspected.paidCents)}</span>
+                </div>
+                {inspected.payments.length === 0 ? (
+                  <div style={{ fontSize: 12, color: p.muted }}>Nenhum pagamento registrado para esta fatura.</div>
+                ) : (
+                  inspected.payments.map((pay) => (
+                    <div key={pay.id} style={{ display: 'flex', alignItems: 'center', gap: 8, paddingTop: 6, borderTop: `1px solid ${p.border}` }}>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontSize: 12.5, fontWeight: 600, color: p.ink }}>
+                          Pago via {accountById.get(pay.accountId)?.name ?? 'Conta'}
+                        </div>
+                        <div style={{ fontSize: 11, color: p.muted }}>
+                          {formatShortDate(pay.date)}{pay.notes ? ` · ${pay.notes}` : ''}
+                        </div>
                       </div>
-                      <div style={{ fontSize: 11.5, color: p.muted }}>{formatShortDate(tx.date)} · {tx.category}</div>
+                      <strong style={{ fontSize: 12.5, color: p.green, fontVariantNumeric: 'tabular-nums' }}>
+                        +{formatBRL(pay.amountCents)}
+                      </strong>
+                      <button
+                        type="button"
+                        title="Remover pagamento"
+                        onClick={() => void deleteTransaction(pay, 'onlyThis')}
+                        style={{ background: 'none', border: 'none', color: p.muted, cursor: 'pointer' }}
+                      >
+                        <Trash2 size={13} />
+                      </button>
                     </div>
-                    <strong style={{ fontSize: 13, color: tx.type === 'cardPayment' ? p.green : p.red, fontVariantNumeric: 'tabular-nums' }}>
-                      {tx.type === 'cardPayment' ? '+' : '-'}{formatBRL(tx.amountCents)}
-                    </strong>
-                  </div>
-                ))
-              )}
+                  ))
+                )}
+              </div>
+
+              {/* Purchases Section */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: p.muted }}>
+                  COMPRAS DA FATURA ({inspected.charges.length})
+                </div>
+                {inspected.charges.length === 0 ? (
+                  <div style={{ fontSize: 13, color: p.muted, padding: '8px 0' }}>Nenhuma compra lançada nesta fatura.</div>
+                ) : (
+                  inspected.charges.map((tx) => (
+                    <div key={tx.id} style={{ display: 'flex', alignItems: 'center', gap: 10, paddingBottom: 8, borderBottom: `1px solid ${p.border}` }}>
+                      <CategoryIcon category={tx.category} size={15} color={p.muted} />
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontSize: 13, fontWeight: 600, color: p.ink }}>
+                          {tx.name}{tx.installmentCount > 1 ? ` (${tx.installmentNumber}/${tx.installmentCount})` : ''}
+                        </div>
+                        <div style={{ fontSize: 11.5, color: p.muted }}>{formatShortDate(tx.date)} · {tx.category}</div>
+                      </div>
+                      <strong style={{ fontSize: 13, color: p.red, fontVariantNumeric: 'tabular-nums' }}>
+                        -{formatBRL(tx.amountCents)}
+                      </strong>
+                    </div>
+                  ))
+                )}
+              </div>
             </ModernCard>
           )}
         </div>

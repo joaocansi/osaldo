@@ -5,6 +5,7 @@ import {
   formatMonthLabel,
   formatNumericBRL,
   formatShortDate,
+  invoiceStatusLabel,
   type CardInvoiceSummary,
   type FinanceAccount,
   type FinanceTransaction,
@@ -21,8 +22,8 @@ import { LedgerButton } from '../ui/LedgerButton';
 
 /**
  * Individual Account / Credit Card detail & statement screen for Ledger Classic.
- * Shows full KPI strip, cycle/limit breakdown for cards, direct Pay Invoice CTA,
- * and complete monthly movements table with inline Edit, Paid toggle, and Delete.
+ * For cards, displays invoice status (`Aberta`, `Aberta (parcial)`, `Paga`),
+ * dedicated payments history with undo action, and monthly invoice charges.
  */
 export function ClassicAccountDetailView({
   p,
@@ -48,15 +49,24 @@ export function ClassicAccountDetailView({
   const { month, setMonth } = useSaldo();
   const { overviews } = useCashAccounts();
   const { summaries } = useCreditCards();
-  const { monthTransactions, togglePaid } = useLedgerRegister();
+  const { monthTransactions, togglePaid, accountById } = useLedgerRegister();
 
   const isCard = account.kind === 'card';
   const cashOverview = !isCard ? overviews.find((o) => o.account.id === account.id) : null;
   const cardSummary = isCard ? summaries.find((s) => s.card.id === account.id) : null;
 
-  const movements = monthTransactions.filter(
-    (t) => t.accountId === account.id || t.targetAccountId === account.id,
-  );
+  const movements = isCard && cardSummary
+    ? cardSummary.charges
+    : monthTransactions.filter((t) => t.accountId === account.id || t.targetAccountId === account.id);
+
+  const statusColor =
+    cardSummary?.invoiceStatus === 'paid'
+      ? p.green
+      : cardSummary?.invoiceStatus === 'partial'
+        ? p.amber
+        : cardSummary?.invoiceStatus === 'open'
+          ? p.red
+          : p.muted;
 
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', background: p.bg }}>
@@ -69,19 +79,24 @@ export function ClassicAccountDetailView({
         >
           <ArrowLeft size={14} /> Voltar
         </button>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <strong style={{ fontSize: 14, color: p.ink }}>
             {account.name}{isCard && account.lastFourDigits ? ` ••${account.lastFourDigits}` : ''}
           </strong>
+          {cardSummary && (
+            <span style={{ padding: '2px 7px', borderRadius: 2, border: `1px solid ${statusColor}`, background: `${statusColor}18`, color: statusColor, fontSize: 10.5, fontWeight: 700 }}>
+              {invoiceStatusLabel(cardSummary.invoiceStatus).toUpperCase()}
+            </span>
+          )}
           <span style={{ fontSize: 11.5, color: p.muted }}>
-            {isCard ? `Cartão · Fecha ${account.closingDay} · Vence ${account.dueDay}` : accountKindLabel(account.kind)}
+            {isCard ? `Fecha ${account.closingDay} · Vence ${account.dueDay}` : accountKindLabel(account.kind)}
           </span>
         </div>
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
           <ClassicMonthStepper p={p} month={month} onChange={setMonth} />
           <LedgerButton p={p} label={isCard ? '+ Nova compra' : '+ Novo lançamento'} primary onClick={() => onNewTxForAccount(account)} />
           {cardSummary && cardSummary.remainingCents > 0 && (
-            <LedgerButton p={p} label="Pagar fatura" onClick={() => onPayCard(cardSummary)} />
+            <LedgerButton p={p} label={cardSummary.paidCents > 0 ? 'Pagar restante' : 'Pagar fatura'} onClick={() => onPayCard(cardSummary)} />
           )}
           <LedgerButton p={p} label="Editar" onClick={() => onEditAccount(account)} />
           <LedgerButton p={p} label="Excluir" danger onClick={() => onDeleteAccount(account.id)} />
@@ -94,20 +109,20 @@ export function ClassicAccountDetailView({
           <>
             <div style={{ padding: '10px 14px', borderRight: `1px solid ${p.grid}` }}>
               <div style={{ fontSize: 10, fontWeight: 700, color: p.muted }}>FATURA {formatMonthLabel(month).toUpperCase()}</div>
-              <div style={{ fontSize: 16, fontWeight: 800, color: p.red, marginTop: 2 }}>{formatBRL(cardSummary.totalChargesCents)}</div>
+              <div style={{ fontSize: 16, fontWeight: 800, color: p.ink, marginTop: 2 }}>{formatBRL(cardSummary.totalChargesCents)}</div>
+            </div>
+            <div style={{ padding: '10px 14px', borderRight: `1px solid ${p.grid}` }}>
+              <div style={{ fontSize: 10, fontWeight: 700, color: p.muted }}>PAGO NA FATURA</div>
+              <div style={{ fontSize: 16, fontWeight: 800, color: p.green, marginTop: 2 }}>{formatBRL(cardSummary.paidCents)}</div>
             </div>
             <div style={{ padding: '10px 14px', borderRight: `1px solid ${p.grid}` }}>
               <div style={{ fontSize: 10, fontWeight: 700, color: p.muted }}>EM ABERTO</div>
               <div style={{ fontSize: 16, fontWeight: 800, color: cardSummary.remainingCents > 0 ? p.red : p.green, marginTop: 2 }}>{formatBRL(cardSummary.remainingCents)}</div>
             </div>
-            <div style={{ padding: '10px 14px', borderRight: `1px solid ${p.grid}` }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: p.muted }}>LIMITE DISPONÍVEL</div>
-              <div style={{ fontSize: 16, fontWeight: 800, color: p.green, marginTop: 2 }}>{formatBRL(cardSummary.availableLimitCents)}</div>
-            </div>
             <div style={{ padding: '10px 14px' }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: p.muted }}>LIMITE TOTAL / USO</div>
+              <div style={{ fontSize: 10, fontWeight: 700, color: p.muted }}>LIMITE DISPONÍVEL / USO</div>
               <div style={{ fontSize: 16, fontWeight: 800, color: p.blue, marginTop: 2 }}>
-                {formatBRL(account.creditLimitCents)} ({Math.round(cardSummary.usageRatio * 100)}%)
+                {formatBRL(cardSummary.availableLimitCents)} ({Math.round(cardSummary.usageRatio * 100)}%)
               </div>
             </div>
           </>
@@ -133,14 +148,47 @@ export function ClassicAccountDetailView({
         ) : null}
       </div>
 
-      {/* Movements Table */}
+      {/* Main Content */}
       <div style={{ flex: 1, overflow: 'auto' }}>
+        {isCard && cardSummary && (
+          <div style={{ borderBottom: `2px solid ${p.border}` }}>
+            <div style={{ padding: '6px 10px', background: p.head, borderBottom: `1px solid ${p.border}`, fontSize: 10.5, fontWeight: 700, color: p.muted }}>
+              PAGAMENTOS REGISTRADOS NESTA FATURA ({cardSummary.payments.length})
+            </div>
+            {cardSummary.payments.length === 0 ? (
+              <div style={{ padding: '10px 12px', fontSize: 12, color: p.muted }}>
+                Nenhum pagamento registrado para a fatura de {formatMonthLabel(month)}.
+              </div>
+            ) : (
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5, fontVariantNumeric: 'tabular-nums' }}>
+                <tbody>
+                  {cardSummary.payments.map((pay, idx) => (
+                    <tr key={pay.id} style={{ background: idx % 2 === 1 ? p.rowOdd : p.rowEven, borderBottom: `1px solid ${p.grid}` }}>
+                      <td style={{ padding: '7px 10px', color: p.muted, width: 100 }}>{formatShortDate(pay.date, true)}</td>
+                      <td style={{ padding: '7px 10px', fontWeight: 600, color: p.ink }}>
+                        Pagamento via {accountById.get(pay.accountId)?.name ?? 'Conta'}
+                      </td>
+                      <td style={{ padding: '7px 10px', color: p.muted }}>{pay.notes || '—'}</td>
+                      <td style={{ padding: '7px 10px', textAlign: 'right', fontWeight: 700, color: p.green }}>
+                        +{formatNumericBRL(pay.amountCents)}
+                      </td>
+                      <td style={{ padding: '7px 10px', textAlign: 'right', width: 90 }}>
+                        <LedgerButton p={p} label="Estornar" height={22} danger onClick={() => onDeleteTx(pay)} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        )}
+
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5, fontVariantNumeric: 'tabular-nums' }}>
           <thead>
             <tr style={{ background: p.head, borderBottom: `1px solid ${p.border}`, fontSize: 10.5, color: p.muted }}>
               <th style={{ padding: '7px 10px', textAlign: 'left' }}>DATA</th>
-              <th style={{ padding: '7px 10px', textAlign: 'left' }}>STATUS</th>
-              <th style={{ padding: '7px 10px', textAlign: 'left' }}>DESCRIÇÃO</th>
+              {!isCard && <th style={{ padding: '7px 10px', textAlign: 'left' }}>STATUS</th>}
+              <th style={{ padding: '7px 10px', textAlign: 'left' }}>{isCard ? 'COMPRA' : 'DESCRIÇÃO'}</th>
               <th style={{ padding: '7px 10px', textAlign: 'left' }}>CATEGORIA</th>
               <th style={{ padding: '7px 10px', textAlign: 'right' }}>VALOR</th>
               <th style={{ padding: '7px 10px', textAlign: 'right' }}>AÇÕES</th>
@@ -149,35 +197,37 @@ export function ClassicAccountDetailView({
           <tbody>
             {movements.length === 0 ? (
               <tr>
-                <td colSpan={6} style={{ padding: 30, textAlign: 'center', color: p.muted }}>
+                <td colSpan={isCard ? 5 : 6} style={{ padding: 30, textAlign: 'center', color: p.muted }}>
                   Nenhuma movimentação registrada para {account.name} em {formatMonthLabel(month)}.
                 </td>
               </tr>
             ) : (
               movements.map((tx, idx) => {
                 const paid = tx.status === 'paid';
-                const isCredit = tx.type === 'income' || (tx.type === 'transfer' && tx.targetAccountId === account.id) || (isCard && tx.type === 'cardPayment');
+                const isCredit = tx.type === 'income' || (tx.type === 'transfer' && tx.targetAccountId === account.id);
                 return (
                   <tr key={tx.id} style={{ background: idx % 2 === 1 ? p.rowOdd : p.rowEven, borderBottom: `1px solid ${p.grid}` }}>
                     <td style={{ padding: '8px 10px', color: p.muted }}>{formatShortDate(tx.date, true)}</td>
-                    <td style={{ padding: '8px 10px' }}>
-                      <button
-                        type="button"
-                        onClick={() => void togglePaid(tx)}
-                        style={{
-                          padding: '2px 7px',
-                          borderRadius: 2,
-                          border: `1px solid ${paid ? p.green : p.amber}`,
-                          background: paid ? `${p.green}18` : `${p.amber}18`,
-                          color: paid ? p.green : p.amber,
-                          fontSize: 10.5,
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        {paid ? 'PAGO' : tx.projected ? 'PREV' : 'PEND'}
-                      </button>
-                    </td>
+                    {!isCard && (
+                      <td style={{ padding: '8px 10px' }}>
+                        <button
+                          type="button"
+                          onClick={() => void togglePaid(tx)}
+                          style={{
+                            padding: '2px 7px',
+                            borderRadius: 2,
+                            border: `1px solid ${paid ? p.green : p.amber}`,
+                            background: paid ? `${p.green}18` : `${p.amber}18`,
+                            color: paid ? p.green : p.amber,
+                            fontSize: 10.5,
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {paid ? 'PAGO' : tx.projected ? 'PREV' : 'PEND'}
+                        </button>
+                      </td>
+                    )}
                     <td style={{ padding: '8px 10px', fontWeight: 600, color: p.ink }}>
                       {tx.name}
                       {tx.installmentCount > 1 ? ` [${tx.installmentNumber}/${tx.installmentCount}]` : ''}

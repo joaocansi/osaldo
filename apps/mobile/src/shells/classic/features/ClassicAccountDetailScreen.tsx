@@ -5,6 +5,7 @@ import {
   formatMonthLabel,
   formatNumericBRL,
   formatShortDate,
+  invoiceStatusLabel,
   type CardInvoiceSummary,
   type FinanceAccount,
   type FinanceTransaction,
@@ -43,14 +44,22 @@ export function ClassicAccountDetailScreen({
   const { month } = useSaldo();
   const { overviews } = useCashAccounts();
   const { summaries } = useCreditCards();
-  const { monthTransactions, togglePaid } = useLedgerRegister();
+  const { monthTransactions, togglePaid, accountById } = useLedgerRegister();
 
   const isCard = account.kind === 'card';
   const cashOverview = !isCard ? overviews.find((o) => o.account.id === account.id) : null;
   const cardSummary = isCard ? summaries.find((s) => s.card.id === account.id) : null;
-  const movements = monthTransactions.filter(
-    (t) => t.accountId === account.id || t.targetAccountId === account.id,
-  );
+  const movements = isCard && cardSummary
+    ? cardSummary.charges
+    : monthTransactions.filter((t) => t.accountId === account.id || t.targetAccountId === account.id);
+  const stColor =
+    cardSummary?.invoiceStatus === 'paid'
+      ? p.green
+      : cardSummary?.invoiceStatus === 'partial'
+        ? p.amber
+        : cardSummary?.invoiceStatus === 'open'
+          ? p.red
+          : p.muted;
 
   return (
     <View style={{ flex: 1, backgroundColor: p.bg }}>
@@ -73,17 +82,17 @@ export function ClassicAccountDetailScreen({
         {isCard && cardSummary ? (
           <>
             <View style={[styles.kpiCell, { borderRightColor: p.grid }]}>
-              <Text style={[styles.kpiLabel, { color: p.muted }]}>EM ABERTO</Text>
-              <Text style={[styles.kpiVal, { color: p.red }]}>{formatBRL(cardSummary.remainingCents)}</Text>
+              <Text style={[styles.kpiLabel, { color: p.muted }]}>STATUS</Text>
+              <Text style={[styles.kpiVal, { color: stColor }]}>{invoiceStatusLabel(cardSummary.invoiceStatus).toUpperCase()}</Text>
             </View>
             <View style={[styles.kpiCell, { borderRightColor: p.grid }]}>
-              <Text style={[styles.kpiLabel, { color: p.muted }]}>DISPONÍVEL</Text>
-              <Text style={[styles.kpiVal, { color: p.green }]}>{formatBRL(cardSummary.availableLimitCents)}</Text>
+              <Text style={[styles.kpiLabel, { color: p.muted }]}>PAGO</Text>
+              <Text style={[styles.kpiVal, { color: p.green }]}>{formatBRL(cardSummary.paidCents)}</Text>
             </View>
             <View style={styles.kpiCell}>
-              <Text style={[styles.kpiLabel, { color: p.muted }]}>LIMITE</Text>
-              <Text style={[styles.kpiVal, { color: p.blue }]}>
-                {formatBRL(account.creditLimitCents)} ({Math.round(cardSummary.usageRatio * 100)}%)
+              <Text style={[styles.kpiLabel, { color: p.muted }]}>EM ABERTO</Text>
+              <Text style={[styles.kpiVal, { color: cardSummary.remainingCents > 0 ? p.red : p.green }]}>
+                {formatBRL(cardSummary.remainingCents)}
               </Text>
             </View>
           </>
@@ -118,6 +127,33 @@ export function ClassicAccountDetailScreen({
       </View>
 
       <ScrollView style={{ flex: 1 }}>
+        {isCard && cardSummary ? (
+          <View style={{ borderBottomWidth: 2, borderBottomColor: p.border }}>
+            <View style={{ paddingHorizontal: 10, paddingVertical: 6, backgroundColor: p.head, borderBottomWidth: 1, borderBottomColor: p.border }}>
+              <Text style={{ fontSize: 10, fontWeight: '800', color: p.muted }}>
+                PAGAMENTOS REGISTRADOS ({cardSummary.payments.length})
+              </Text>
+            </View>
+            {cardSummary.payments.length === 0 ? (
+              <Text style={{ padding: 10, fontSize: 12, color: p.muted }}>Nenhum pagamento registrado nesta fatura.</Text>
+            ) : (
+              cardSummary.payments.map((pay) => (
+                <View key={pay.id} style={[styles.row, { backgroundColor: p.rowOdd, borderBottomColor: p.grid }]}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 12.5, fontWeight: '700', color: p.ink }}>
+                      Via {accountById.get(pay.accountId)?.name ?? 'Conta'}
+                    </Text>
+                    <Text style={{ fontSize: 10.5, color: p.muted }}>{formatShortDate(pay.date, true)}</Text>
+                  </View>
+                  <Text style={{ fontSize: 12.5, fontWeight: '800', color: p.green }}>+{formatNumericBRL(pay.amountCents)}</Text>
+                  <Pressable onPress={() => onDeleteTx(pay)} style={{ padding: 4 }}>
+                    <Text style={{ color: p.muted, fontSize: 13 }}>✕</Text>
+                  </Pressable>
+                </View>
+              ))
+            )}
+          </View>
+        ) : null}
         {movements.length === 0 ? (
           <View style={styles.empty}>
             <Text style={{ color: p.muted, fontSize: 13 }}>

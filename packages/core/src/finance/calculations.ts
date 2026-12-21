@@ -24,12 +24,34 @@ export interface CashAccountOverview {
   projectedBalanceCents: number;
 }
 
+export type CardInvoiceStatus = 'empty' | 'open' | 'partial' | 'paid';
+
+/** Returns user-facing pt-BR label for a credit card invoice status. */
+export function invoiceStatusLabel(status: CardInvoiceStatus): string {
+  switch (status) {
+    case 'paid':
+      return 'Paga';
+    case 'partial':
+      return 'Aberta (parcial)';
+    case 'open':
+      return 'Aberta';
+    default:
+      return 'Sem lançamentos';
+  }
+}
+
 export interface CardInvoiceSummary {
   card: FinanceAccount;
   period: string;
   totalChargesCents: number;
   paidCents: number;
   remainingCents: number;
+  /** Invoice payment status: `empty`, `open`, `partial` (still open!), or `paid`. */
+  invoiceStatus: CardInvoiceStatus;
+  /** Purchases billed to this card in `period`. */
+  charges: FinanceTransaction[];
+  /** Payments (`cardPayment`) applied to this card's `period` invoice regardless of payment date. */
+  payments: FinanceTransaction[];
   /** Sum of all unpaid invoice balances for this card across all periods `<= period`. */
   cumulativeUnpaidThroughPeriodCents: number;
   availableLimitCents: number;
@@ -200,7 +222,7 @@ export function resolveCardInvoiceDueDate(
   return `${target.getFullYear()}-${mm}-${dd}`;
 }
 
-/** Computes invoice totals, remaining balance, cumulative unpaid through `period`, and available limit for a card. */
+/** Computes invoice totals, status, charges, payments, cumulative unpaid through `period`, and available limit. */
 export function computeCardInvoiceSummary(
   card: FinanceAccount,
   transactions: readonly FinanceTransaction[],
@@ -210,6 +232,8 @@ export function computeCardInvoiceSummary(
   let paidCents = 0;
   let allOpenChargesCents = 0;
   let allPaidCents = 0;
+  const charges: FinanceTransaction[] = [];
+  const payments: FinanceTransaction[] = [];
   const chargesByPeriod = new Map<string, number>();
   const paidByPeriod = new Map<string, number>();
 
@@ -217,19 +241,28 @@ export function computeCardInvoiceSummary(
     if (tx.type === 'expense' && tx.accountId === card.id) {
       const txPeriod = toMonthKey(tx.dueDate);
       allOpenChargesCents += tx.amountCents;
-      if (txPeriod === period) totalChargesCents += tx.amountCents;
+      if (txPeriod === period) {
+        totalChargesCents += tx.amountCents;
+        charges.push(tx);
+      }
       if (txPeriod <= period) {
         chargesByPeriod.set(txPeriod, (chargesByPeriod.get(txPeriod) ?? 0) + tx.amountCents);
       }
     } else if (tx.type === 'cardPayment' && tx.targetAccountId === card.id) {
       const txPeriod = toMonthKey(tx.dueDate);
       allPaidCents += tx.amountCents;
-      if (txPeriod === period) paidCents += tx.amountCents;
+      if (txPeriod === period) {
+        paidCents += tx.amountCents;
+        payments.push(tx);
+      }
       if (txPeriod <= period) {
         paidByPeriod.set(txPeriod, (paidByPeriod.get(txPeriod) ?? 0) + tx.amountCents);
       }
     }
   }
+
+  charges.sort((a, b) => a.date.localeCompare(b.date));
+  payments.sort((a, b) => a.date.localeCompare(b.date));
 
   let cumulativeUnpaidThroughPeriodCents = 0;
   for (const [pKey, charged] of chargesByPeriod.entries()) {
@@ -238,6 +271,15 @@ export function computeCardInvoiceSummary(
   }
 
   const remainingCents = Math.max(0, totalChargesCents - paidCents);
+  const invoiceStatus: CardInvoiceStatus =
+    totalChargesCents === 0 && paidCents === 0
+      ? 'empty'
+      : remainingCents === 0
+        ? 'paid'
+        : paidCents > 0
+          ? 'partial'
+          : 'open';
+
   const totalUsedCents = Math.max(0, allOpenChargesCents - allPaidCents);
   const availableLimitCents = card.creditLimitCents - totalUsedCents;
   const usageRatio = card.creditLimitCents > 0 ? totalUsedCents / card.creditLimitCents : 0;
@@ -248,6 +290,9 @@ export function computeCardInvoiceSummary(
     totalChargesCents,
     paidCents,
     remainingCents,
+    invoiceStatus,
+    charges,
+    payments,
     cumulativeUnpaidThroughPeriodCents,
     availableLimitCents,
     usageRatio,
