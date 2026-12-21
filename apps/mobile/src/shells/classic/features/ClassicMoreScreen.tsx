@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { formatBRL, formatShortMonthLabel } from '@saldo/core';
 import type { ClassicPalette } from '@saldo/design-tokens';
-import { useAnalytics, useBudgets, useCashAccounts, useSaldo } from '@saldo/shared-hooks';
+import { useAnalytics, useBudgets, useCashAccounts, useDriveSync, useSaldo } from '@saldo/shared-hooks';
 import { ALLOWS_MOBILE_UI_SWITCH } from '../../../uiVariant';
+import { ClassicDriveSyncModal } from '../modals/ClassicDriveSyncModal';
 import { ClassicButton } from '../ui/ClassicButton';
 import { ClassicTextField } from '../ui/ClassicTextField';
 
@@ -18,6 +19,7 @@ export function ClassicMoreScreen({
   onNewBudget: () => void;
 }) {
   const { snapshot, store } = useSaldo();
+  const sync = useDriveSync();
   const { statuses, deleteBudget } = useBudgets();
   const { projections, concentration, expenseXRay } = useAnalytics(4);
   const { totals: cash } = useCashAccounts();
@@ -26,6 +28,7 @@ export function ClassicMoreScreen({
   const [query, setQuery] = useState('');
   const [log, setLog] = useState<Array<{ q: string; a: string }>>([]);
   const [name, setName] = useState(snapshot.displayName ?? '');
+  const [syncModalOpen, setSyncModalOpen] = useState(false);
 
   const runQuery = () => {
     const q = query.trim();
@@ -139,6 +142,23 @@ export function ClassicMoreScreen({
               ) : null}
             </View>
             <View style={[styles.box, { backgroundColor: p.rowOdd, borderColor: p.border, gap: 10 }]}>
+              <Text style={[styles.heading, { color: p.muted }]}>GOOGLE DRIVE (E2EE)</Text>
+              <Text style={{ color: p.ink, fontSize: 12.5 }}>
+                {sync.enabled
+                  ? `Conectado: ${sync.accountEmail ?? 'Google Drive'} (${sync.status})`
+                  : 'Desconectado — dados apenas neste aparelho.'}
+              </Text>
+              {sync.errorMessage ? <Text style={{ color: p.red, fontSize: 12 }}>{sync.errorMessage}</Text> : null}
+              {!sync.enabled ? (
+                <ClassicButton p={p} label="Conectar Drive" primary onPress={() => setSyncModalOpen(true)} />
+              ) : (
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <ClassicButton p={p} label="Sincronizar" primary compact onPress={() => void sync.syncNow()} />
+                  <ClassicButton p={p} label="Desconectar" danger compact onPress={() => void sync.disconnect()} />
+                </View>
+              )}
+            </View>
+            <View style={[styles.box, { backgroundColor: p.rowOdd, borderColor: p.border, gap: 10 }]}>
               <ClassicTextField p={p} label="Nome de exibição" value={name} onChangeText={setName} />
               <ClassicButton p={p} label="Salvar perfil" primary onPress={() => void store.saveDisplayName(name)} />
             </View>
@@ -146,6 +166,13 @@ export function ClassicMoreScreen({
           </>
         ) : null}
       </ScrollView>
+      {syncModalOpen ? (
+        <ClassicDriveSyncModal
+          p={p}
+          onClose={() => setSyncModalOpen(false)}
+          onConnect={(pass, allow) => sync.connect(pass, allow)}
+        />
+      ) : null}
     </View>
   );
 }

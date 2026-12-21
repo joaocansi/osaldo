@@ -1,5 +1,27 @@
-const { app, BrowserWindow } = require('electron');
+const { app, BrowserWindow, ipcMain } = require('electron');
 const path = require('node:path');
+const { ElectronDriveOAuthService } = require('./oauth-loopback.cjs');
+const { ElectronMainSecretStore } = require('./secret-store.cjs');
+
+const secretStore = new ElectronMainSecretStore();
+const driveOAuth = new ElectronDriveOAuthService(secretStore);
+
+/** Registers secure IPC bridges for Google Drive OAuth loopback and OS secret storage. */
+function registerIpcHandlers() {
+  ipcMain.handle('secrets:get', (_evt, key) => secretStore.get(key));
+  ipcMain.handle('secrets:set', (_evt, key, value) => {
+    secretStore.set(key, value);
+  });
+  ipcMain.handle('secrets:delete', (_evt, key) => {
+    secretStore.delete(key);
+  });
+
+  ipcMain.handle('driveAuth:isConfigured', () => driveOAuth.isConfigured());
+  ipcMain.handle('driveAuth:connect', () => driveOAuth.connect());
+  ipcMain.handle('driveAuth:restore', () => driveOAuth.restore());
+  ipcMain.handle('driveAuth:invalidate', () => driveOAuth.invalidateCachedSession());
+  ipcMain.handle('driveAuth:disconnect', () => driveOAuth.disconnect());
+}
 
 /** Creates the main desktop-native Saldo window (never switches to mobile chrome). */
 function createMainWindow() {
@@ -26,6 +48,7 @@ function createMainWindow() {
 }
 
 app.whenReady().then(() => {
+  registerIpcHandlers();
   createMainWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createMainWindow();

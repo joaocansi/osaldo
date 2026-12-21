@@ -112,11 +112,24 @@ export interface CryptoAdapter {
   }): Promise<Uint8Array>;
 }
 
-/** Google Drive OAuth & `appDataFolder` transport port. */
+/** Authenticated Google Drive OAuth session returned by platform adapters. */
+export interface DriveAuthSession {
+  accessToken: string;
+  accountEmail: string | null;
+}
+
+/** Google Drive OAuth port implemented by Electron loopback & React Native Google Sign-In. */
 export interface DriveAuthAdapter {
-  signIn(): Promise<{ accessToken: string; email: string }>;
-  getAccessToken(): Promise<string | null>;
-  signOut(): Promise<void>;
+  /** Whether OAuth credentials are configured for the current platform. */
+  isConfigured?(): Promise<boolean> | boolean;
+  /** Runs interactive Google OAuth consent flow for `drive.appdata` scope. */
+  connect(): Promise<DriveAuthSession>;
+  /** Restores a valid or refreshable session silently without UI prompts. */
+  restore(): Promise<DriveAuthSession | null>;
+  /** Clears cached access token (e.g. after HTTP 401) to force fresh refresh. */
+  invalidateCachedSession(): Promise<void>;
+  /** Signs out and revokes/deletes local OAuth tokens. */
+  disconnect(): Promise<void>;
 }
 
 /** Platform voice recorder port (Desktop MediaRecorder / RN native audio). */

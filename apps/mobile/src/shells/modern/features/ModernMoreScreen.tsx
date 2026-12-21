@@ -7,11 +7,13 @@ import {
   useBudgets,
   useCashAccounts,
   useCreditCards,
+  useDriveSync,
   useFixedAndInstallments,
   useLedgerRegister,
   useSaldo,
 } from '@saldo/shared-hooks';
 import { ALLOWS_MOBILE_UI_SWITCH } from '../../../uiVariant';
+import { ModernDriveSyncModal } from '../modals/ModernDriveSyncModal';
 import { ModernButton } from '../ui/ModernButton';
 import { ModernCard } from '../ui/ModernCard';
 import { ModernDayBadge } from '../ui/ModernDayBadge';
@@ -36,6 +38,7 @@ export function ModernMoreScreen({
   onDeleteTx: (tx: FinanceTransaction) => void;
 }) {
   const { snapshot, store } = useSaldo();
+  const sync = useDriveSync();
   const fixed = useFixedAndInstallments();
   const { togglePaid } = useLedgerRegister();
   const { statuses, deleteBudget } = useBudgets();
@@ -47,6 +50,7 @@ export function ModernMoreScreen({
   const [name, setName] = useState(snapshot.displayName ?? '');
   const [aiInput, setAiInput] = useState('');
   const [messages, setMessages] = useState<Array<{ role: 'user' | 'ai'; text: string }>>([]);
+  const [syncModalOpen, setSyncModalOpen] = useState(false);
 
   const askAssistant = (text?: string) => {
     const q = (text ?? aiInput).trim();
@@ -238,6 +242,24 @@ export function ModernMoreScreen({
           </ModernCard>
 
           <ModernCard p={p} style={{ gap: 10 }}>
+            <Text style={[styles.subTitle, { color: p.ink }]}>Sincronização Google Drive (E2EE)</Text>
+            <Text style={{ fontSize: 12.5, color: p.muted }}>
+              {sync.enabled
+                ? `Conta: ${sync.accountEmail ?? 'Google Drive'} · Status: ${sync.status}`
+                : 'Criptografia Argon2id + AES-256-GCM compatível com Desktop, Mobile e Flutter.'}
+            </Text>
+            {sync.errorMessage ? <Text style={{ color: p.red, fontSize: 12 }}>{sync.errorMessage}</Text> : null}
+            {!sync.enabled ? (
+              <ModernButton p={p} label="Conectar Google Drive" primary onPress={() => setSyncModalOpen(true)} />
+            ) : (
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <ModernButton p={p} label="Sincronizar" primary compact onPress={() => void sync.syncNow()} />
+                <ModernButton p={p} label="Desconectar" danger compact onPress={() => void sync.disconnect()} />
+              </View>
+            )}
+          </ModernCard>
+
+          <ModernCard p={p} style={{ gap: 10 }}>
             <Text style={[styles.subTitle, { color: p.ink }]}>Perfil local</Text>
             <TextInput
               value={name}
@@ -249,6 +271,13 @@ export function ModernMoreScreen({
 
           <ModernButton p={p} label="Resetar todos os dados" danger onPress={() => void store.factoryReset()} />
         </>
+      ) : null}
+      {syncModalOpen ? (
+        <ModernDriveSyncModal
+          p={p}
+          onClose={() => setSyncModalOpen(false)}
+          onConnect={(pass, allow) => sync.connect(pass, allow)}
+        />
       ) : null}
     </ScrollView>
   );

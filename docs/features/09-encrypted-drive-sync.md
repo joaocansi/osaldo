@@ -32,10 +32,15 @@ Optional end-to-end encrypted backup and multi-device synchronization stored in 
 - **Cross-Interface Interoperability:**
   - Classic Desktop, Modern Desktop, Classic Mobile, Modern Mobile, and existing Flutter installs share the exact same envelope + snapshot contract.
 
-## 3. Data & Hooks
-- **Ports:** `DriveAuthAdapter`, `CryptoAdapter`, `SecretStoreAdapter`, `HttpAdapter`.
-- **Hooks:**
-  - `useDriveSync()` → `{ enabled, status, accountEmail, errorMessage, connect(passphrase), syncNow(), disconnect(), markLocalChange() }`
+## 3. OAuth & Platform Adapters
+- **Credentials Loading (Zero Secrets in Repo):**
+  - Desktop (`apps/desktop/electron/oauth-loopback.cjs`): automatically loads `GOOGLE_DESKTOP_CLIENT_ID` and `GOOGLE_DESKTOP_CLIENT_SECRET` from environment, `.env.local`, or Flutter's drop-in `dart_defines.local.json` at the repo root.
+  - Mobile (`apps/mobile/src/adapters/mobile-oauth-config.ts`): loads `GOOGLE_ANDROID_SERVER_CLIENT_ID` (Web Client ID in the same GCP project).
+  - Template provided in `.env.example`; `.env.local` and `dart_defines*.local.json` are gitignored.
+- **Desktop Flow:** Electron main-process Loopback OAuth 2.0 + PKCE (`S256`) on `127.0.0.1:<ephemeral>/oauth2/callback`, OS-encrypted token & sync-key storage via Electron `safeStorage`, automatic refresh token renewal.
+- **Mobile Flow:** React Native `MobileDriveAuthAdapter` with 50-minute token cache (`MobileDriveTokenStore`) and pluggable native Google Sign-In bridge (`drive.appdata` scope).
+- **Universal E2EE Crypto:** `NobleCryptoAdapter` (pure-TS RFC 9106 Argon2id + AES-256-GCM) wire-compatible with Flutter's `osaldo-sync-v1.bin` Envelope v1 backups.
+- **Ports & Hooks:** `DriveAuthAdapter`, `CryptoAdapter`, `SecretStoreAdapter`, `GoogleDriveRemoteStore`, `SyncKeyManager`, `SyncEngine`, `DriveSyncController`, and `useDriveSync()`.
 
 ## 4. UI Specifications (All 4 Targets)
 | Target | Experience |

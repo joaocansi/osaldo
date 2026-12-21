@@ -35,7 +35,7 @@ export function SaldoProvider({ store, initialMonth, children }: SaldoProviderPr
   const [month, setMonth] = useState<string>(() => initialMonth ?? toMonthKey(new Date()));
 
   useEffect(() => {
-    void store.hydrate();
+    void store.hydrate().then(() => store.sync?.initialize());
   }, [store]);
 
   return (
@@ -58,7 +58,10 @@ export function useSaldo(): {
     throw new Error('useSaldo must be used inside <SaldoProvider>.');
   }
   const snapshot = useSyncExternalStore(ctx.store.subscribe, ctx.store.getSnapshot);
-  const refresh = useCallback(() => ctx.store.hydrate(), [ctx.store]);
+  const refresh = useCallback(async () => {
+    await ctx.store.hydrate();
+    ctx.store.sync?.markLocalChange();
+  }, [ctx.store]);
   return {
     snapshot,
     store: ctx.store,

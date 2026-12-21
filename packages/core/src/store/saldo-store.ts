@@ -9,7 +9,18 @@ import {
   type FinanceTransaction,
 } from '../domain/types';
 import { FinanceService } from '../finance/finance-service';
-import type { DatabaseAdapter } from '../ports/adapters';
+import type {
+  CryptoAdapter,
+  DatabaseAdapter,
+  DriveAuthAdapter,
+  SecretStoreAdapter,
+} from '../ports/adapters';
+import { DriveSyncController } from '../sync/drive-sync-controller';
+import { NobleCryptoAdapter } from '../sync/noble-crypto-adapter';
+import { SyncCipher } from '../sync/sync-cipher';
+import { SyncEngine } from '../sync/sync-engine';
+import { SyncKeyManager } from '../sync/sync-key-manager';
+import { SyncSnapshotStore } from '../sync/sync-snapshot';
 import { tickClock } from '../sync/vector-clock';
 
 export interface SaldoSnapshot {
@@ -25,12 +36,19 @@ export interface SaldoSnapshot {
 
 type Listener = () => void;
 
+export interface SaldoStoreOptions {
+  driveAuth?: DriveAuthAdapter;
+  secretStore?: SecretStoreAdapter;
+  crypto?: CryptoAdapter;
+}
+
 /**
  * Reactive observable facade over `@saldo/core` designed for React's
  * `useSyncExternalStore` across both Electron and React Native shells.
  */
 export class SaldoStore {
   readonly finance: FinanceService;
+  readonly sync: DriveSyncController | null;
   private readonly listeners = new Set<Listener>();
   private state: SaldoSnapshot = {
     hydrated: false,
@@ -46,8 +64,24 @@ export class SaldoStore {
   constructor(
     private readonly db: DatabaseAdapter,
     private readonly deviceId: string,
+    options: SaldoStoreOptions = {},
   ) {
     this.finance = new FinanceService(db, deviceId);
+    if (options.driveAuth && options.secretStore) {
+      const cipher = new SyncCipher(options.crypto ?? new NobleCryptoAdapter());
+      const keyManager = new SyncKeyManager(options.secretStore, cipher);
+      const snapshotStore = new SyncSnapshotStore(db);
+      const engine = new SyncEngine(snapshotStore, cipher);
+      this.sync = new DriveSyncController(
+        options.driveAuth,
+        db,
+        keyManager,
+        engine,
+        () => this.hydrate(),
+      );
+    } else {
+      this.sync = null;
+    }
   }
 
   getSnapshot = (): SaldoSnapshot => this.state;
@@ -90,12 +124,14 @@ export class SaldoStore {
     if (!trimmed) throw new Error('Informe um nome válido.');
     await this.upsertPref('profile.display_name', trimmed, true);
     await this.hydrate();
+    this.sync?.markLocalChange();
   }
 
   async updateAppearance(patch: Partial<AppearanceSettings>): Promise<void> {
     const next = { ...this.state.appearance, ...patch };
     await this.upsertPref('appearance.settings', next, true);
     await this.hydrate();
+    this.sync?.markLocalChange();
   }
 
   async updateAISettings(patch: Partial<AISettings>): Promise<void> {

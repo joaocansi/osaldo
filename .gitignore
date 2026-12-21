@@ -20,6 +20,8 @@ apps/mobile/ios/Pods/
 .env
 .env.local
 .env.*.local
+dart_defines.local.json
+dart_defines.*.local.json
 
 # OS & editor artifacts
 .DS_Store

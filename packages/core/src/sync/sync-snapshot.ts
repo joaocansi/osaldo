@@ -62,6 +62,21 @@ export class SyncSnapshotStore {
     };
   }
 
+  /** Builds an empty snapshot carrying `resetId` to propagate factory reset to other devices. */
+  emptyResetSnapshot(resetId: string): SyncSnapshotV3 {
+    return {
+      schemaVersion: 3,
+      resetId,
+      exportedAt: new Date().toISOString(),
+      accounts: [],
+      transactions: [],
+      budgets: [],
+      recurrences: [],
+      preferences: [],
+      tombstones: [],
+    };
+  }
+
   async merge(remote: SyncSnapshotV3): Promise<SyncMergeResult> {
     if (remote.schemaVersion !== 3) {
       throw new Error('Versão do snapshot não suportada.');
@@ -135,6 +150,15 @@ export class SyncSnapshotStore {
       if (tombstoneSet.has(`budget:${b.id}`)) continue;
       if (this.decideWinner(localBudgets.get(b.id), b) === 'remote') {
         await this.db.upsertBudget(b);
+        changed = true;
+      }
+    }
+
+    const localRecurrences = new Map((await this.db.listRecurrences(true)).map((r) => [r.id, r]));
+    for (const rec of remote.recurrences ?? []) {
+      if (tombstoneSet.has(`recurrence:${rec.id}`)) continue;
+      if (this.decideWinner(localRecurrences.get(rec.id), rec) === 'remote') {
+        await this.db.upsertRecurrence(rec);
         changed = true;
       }
     }
