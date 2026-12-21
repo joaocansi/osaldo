@@ -10,6 +10,7 @@ import type { ClassicPalette } from '@saldo/design-tokens';
 import { ClassicModal } from '../ui/ClassicModal';
 import { LedgerButton } from '../ui/LedgerButton';
 import { LedgerCurrencyInput } from '../ui/LedgerCurrencyInput';
+import { LedgerDateField } from '../ui/LedgerDateField';
 import { LedgerSelectField } from '../ui/LedgerSelectField';
 import { LedgerTextField } from '../ui/LedgerTextField';
 
@@ -85,7 +86,7 @@ export function ClassicInvoicePaymentModal({
       />
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
         <LedgerCurrencyInput p={p} label="Valor a pagar (R$)" cents={amountCents} onChangeCents={setAmountCents} />
-        <LedgerTextField p={p} label="Data do pagamento" type="date" value={paymentDate} onChange={setPaymentDate} mono />
+        <LedgerDateField p={p} label="Data do pagamento" value={paymentDate} onChange={setPaymentDate} />
       </div>
       <LedgerTextField p={p} label="Observação (opcional)" value={notes} onChange={setNotes} placeholder="Ex.: Pagamento total" />
       {needsConfirm && (

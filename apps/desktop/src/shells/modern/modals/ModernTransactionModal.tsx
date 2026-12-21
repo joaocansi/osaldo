@@ -10,9 +10,10 @@ import {
   type TransactionType,
 } from '@saldo/core';
 import type { ModernPalette } from '@saldo/design-tokens';
-import { CategoryIcon } from '../ui/CategoryIcons';
 import { ModernButton } from '../ui/ModernButton';
+import { ModernCategoryPicker } from '../ui/ModernCategoryPicker';
 import { ModernCurrencyInput } from '../ui/ModernCurrencyInput';
+import { ModernDateField } from '../ui/ModernDateField';
 import { ModernModalFrame, modernFieldStyle } from '../ui/ModernModalFrame';
 
 /** Full Modern Create/Edit Transaction Modal with live BRL mask, category icon chips & recurrence scope. */
@@ -157,41 +158,11 @@ export function ModernTransactionModal({
       </div>
 
       {type !== 'transfer' && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-          {FINANCE_CATEGORIES.map((cat) => {
-            const act = category === cat;
-            return (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setCategory(cat)}
-                style={{
-                  padding: '6px 10px',
-                  borderRadius: 10,
-                  background: act ? p.primary : p.surfaceAlt,
-                  color: act ? p.onPrimary : p.ink,
-                  border: `1px solid ${act ? p.primary : p.border}`,
-                  fontSize: 12,
-                  fontWeight: 600,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  cursor: 'pointer',
-                }}
-              >
-                <CategoryIcon category={cat} size={13} color={act ? p.onPrimary : p.muted} />
-                {cat}
-              </button>
-            );
-          })}
-        </div>
+        <ModernCategoryPicker p={p} label="Categoria" value={category} onChange={setCategory} />
       )}
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-          <span style={{ fontSize: 12, fontWeight: 600, color: p.muted }}>Data</span>
-          <input type="date" style={field} value={date} onChange={(e) => setDate(e.target.value)} />
-        </label>
+        <ModernDateField p={p} label="Data" value={date} onChange={setDate} />
         <label style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
           <span style={{ fontSize: 12, fontWeight: 600, color: p.muted }}>Situação</span>
           <select style={field} value={status} onChange={(e) => setStatus(e.target.value as TransactionStatus)}>

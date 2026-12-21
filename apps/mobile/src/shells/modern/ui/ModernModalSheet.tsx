@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { X } from 'lucide-react-native';
 import type { ModernPalette } from '@saldo/design-tokens';
 
-/** Rounded matte bottom/center modal sheet frame for Modern Mobile. */
+/** Rounded matte modal sheet frame for Modern Mobile (phone-width constrained on web). */
 export function ModernModalSheet({
   p,
   title,
@@ -22,11 +23,17 @@ export function ModernModalSheet({
         <View style={[styles.sheet, { backgroundColor: p.surface, borderColor: p.border }]}>
           <View style={styles.header}>
             <Text style={[styles.title, { color: p.ink }]}>{title}</Text>
-            <Pressable onPress={onClose} style={[styles.close, { backgroundColor: p.surfaceAlt }]}>
-              <Text style={{ color: p.muted, fontWeight: '700' }}>✕</Text>
+            <Pressable
+              accessibilityLabel="Fechar"
+              onPress={onClose}
+              style={[styles.close, { backgroundColor: p.surfaceAlt }]}
+            >
+              <X size={16} color={p.muted} />
             </Pressable>
           </View>
-          <ScrollView contentContainerStyle={styles.body}>{children}</ScrollView>
+          <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+            {children}
+          </ScrollView>
         </View>
       </View>
     </Modal>
@@ -36,15 +43,18 @@ export function ModernModalSheet({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.58)',
+    backgroundColor: 'rgba(0,0,0,0.62)',
     justifyContent: 'flex-end',
+    alignItems: 'center',
   },
   sheet: {
+    width: '100%',
+    maxWidth: 420,
     maxHeight: '90%',
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,
     borderWidth: 1,
-    padding: 20,
+    padding: 18,
     gap: 14,
   },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },

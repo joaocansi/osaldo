@@ -14,6 +14,7 @@ import type { ClassicPalette } from '@saldo/design-tokens';
 import { ClassicModal } from '../ui/ClassicModal';
 import { LedgerButton } from '../ui/LedgerButton';
 import { LedgerCurrencyInput } from '../ui/LedgerCurrencyInput';
+import { LedgerDateField } from '../ui/LedgerDateField';
 import { LedgerSelectField, type LedgerSelectOption } from '../ui/LedgerSelectField';
 import { LedgerTextField } from '../ui/LedgerTextField';
 
@@ -186,7 +187,7 @@ export function ClassicTransactionModal({
         )}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
-        <LedgerTextField p={p} label="Data" type="date" value={date} onChange={setDate} mono />
+        <LedgerDateField p={p} label="Data" value={date} onChange={setDate} />
         <LedgerSelectField
           p={p}
           label="Situação"

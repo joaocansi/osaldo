@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import {
   FINANCE_CATEGORIES,
   accountKindLabel,
@@ -13,12 +13,14 @@ import {
 } from '@saldo/core';
 import type { ClassicPalette } from '@saldo/design-tokens';
 import { ClassicButton } from '../ui/ClassicButton';
+import { ClassicCategoryPicker } from '../ui/ClassicCategoryPicker';
 import { ClassicChipGroup } from '../ui/ClassicChipGroup';
 import { ClassicCurrencyInput } from '../ui/ClassicCurrencyInput';
+import { ClassicDateField } from '../ui/ClassicDateField';
 import { ClassicModalSheet } from '../ui/ClassicModalSheet';
 import { ClassicTextField } from '../ui/ClassicTextField';
 
-/** Create/Edit Transaction Modal for Ledger Classic Mobile with live BRL mask & series scope. */
+/** Create/Edit Transaction Modal for Ledger Classic Mobile with calendar date picker & icon category picker. */
 export function ClassicTransactionModal({
   p,
   accounts,
@@ -175,20 +177,10 @@ export function ClassicTransactionModal({
           onChange={setTargetId}
         />
       ) : (
-        <ClassicChipGroup
-          p={p}
-          label="Categoria"
-          value={category}
-          options={FINANCE_CATEGORIES.map((c) => ({ value: c, label: c }))}
-          onChange={setCategory}
-        />
+        <ClassicCategoryPicker p={p} label="Categoria" value={category} onChange={setCategory} />
       )}
 
-      <View style={styles.row}>
-        <View style={{ flex: 1 }}>
-          <ClassicTextField p={p} label="Data (AAAA-MM-DD)" value={date} onChangeText={setDate} placeholder="2026-12-21" />
-        </View>
-      </View>
+      <ClassicDateField p={p} label="Data" value={date} onChange={setDate} />
 
       <ClassicChipGroup
         p={p}
@@ -209,7 +201,7 @@ export function ClassicTransactionModal({
           value={mode}
           options={[
             { value: 'single', label: 'Única' },
-            { value: 'recurring', label: 'Fixa mensal (contínua)' },
+            { value: 'recurring', label: 'Fixa mensal' },
             { value: 'installment', label: 'Parcelada' },
           ]}
           onChange={(v) => setMode(v as RecurrenceMode)}
@@ -245,6 +237,5 @@ export function ClassicTransactionModal({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 8 },
   err: { fontSize: 12, fontWeight: '600' },
 });

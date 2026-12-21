@@ -3,11 +3,11 @@ import { Text } from 'react-native';
 import { FINANCE_CATEGORIES } from '@saldo/core';
 import type { ClassicPalette } from '@saldo/design-tokens';
 import { ClassicButton } from '../ui/ClassicButton';
-import { ClassicChipGroup } from '../ui/ClassicChipGroup';
+import { ClassicCategoryPicker } from '../ui/ClassicCategoryPicker';
 import { ClassicCurrencyInput } from '../ui/ClassicCurrencyInput';
 import { ClassicModalSheet } from '../ui/ClassicModalSheet';
 
-/** Monthly category budget modal for Ledger Classic Mobile with live BRL mask. */
+/** Monthly category budget modal for Ledger Classic Mobile with icon category picker & live BRL mask. */
 export function ClassicBudgetModal({
   p,
   onClose,
@@ -40,13 +40,7 @@ export function ClassicBudgetModal({
         </>
       }
     >
-      <ClassicChipGroup
-        p={p}
-        label="Categoria"
-        value={category}
-        options={FINANCE_CATEGORIES.map((c) => ({ value: c, label: c }))}
-        onChange={setCategory}
-      />
+      <ClassicCategoryPicker p={p} label="Categoria" value={category} onChange={setCategory} />
       <ClassicCurrencyInput p={p} label="Limite mensal (R$)" cents={limitCents} onChangeCents={setLimitCents} />
       {error ? <Text style={{ color: p.red, fontSize: 12, fontWeight: '600' }}>{error}</Text> : null}
     </ClassicModalSheet>

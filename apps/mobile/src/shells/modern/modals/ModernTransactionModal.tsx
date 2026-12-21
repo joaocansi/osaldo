@@ -12,10 +12,13 @@ import {
 } from '@saldo/core';
 import type { ModernPalette } from '@saldo/design-tokens';
 import { ModernButton } from '../ui/ModernButton';
+import { ModernAccountKindIcon } from '../ui/ModernCategoryIcons';
+import { ModernCategoryPicker } from '../ui/ModernCategoryPicker';
 import { ModernCurrencyInput } from '../ui/ModernCurrencyInput';
+import { ModernDateField } from '../ui/ModernDateField';
 import { ModernModalSheet } from '../ui/ModernModalSheet';
 
-/** Full Modern Mobile Create/Edit Transaction Modal with live BRL mask & series scope. */
+/** Full Modern Mobile Create/Edit Transaction Modal with interactive calendar date picker, icon category picker & live BRL mask. */
 export function ModernTransactionModal({
   p,
   accounts,
@@ -116,52 +119,69 @@ export function ModernTransactionModal({
   return (
     <ModernModalSheet p={p} visible title={editing ? 'Editar lançamento' : 'Novo lançamento'} onClose={onClose}>
       {!editing ? (
-        <View style={styles.row3}>
-          {([['expense', 'Despesa'], ['income', 'Receita'], ['transfer', 'Transferir']] as const).map(([id, lbl]) => (
-            <View key={id} style={{ flex: 1 }}>
-              <ModernButton p={p} label={lbl} compact primary={type === id} onPress={() => setType(id)} />
-            </View>
-          ))}
+        <View style={[styles.segmented, { backgroundColor: p.surfaceAlt, borderColor: p.border }]}>
+          {([['expense', 'Despesa'], ['income', 'Receita'], ['transfer', 'Transferir']] as const).map(([id, lbl]) => {
+            const act = type === id;
+            return (
+              <Pressable
+                key={id}
+                onPress={() => setType(id)}
+                style={[styles.segBtn, act && { backgroundColor: p.primary }]}
+              >
+                <Text style={{ fontSize: 12.5, fontWeight: '700', color: act ? p.onPrimary : p.muted }}>{lbl}</Text>
+              </Pressable>
+            );
+          })}
         </View>
       ) : null}
 
-      <TextInput style={inputStyle} placeholder="Descrição (ex.: Supermercado)" placeholderTextColor={p.muted} value={name} onChangeText={setName} />
+      <View style={styles.fieldGroup}>
+        <Text style={[styles.label, { color: p.muted }]}>Descrição</Text>
+        <TextInput style={inputStyle} placeholder="Ex.: Supermercado" placeholderTextColor={p.muted} value={name} onChangeText={setName} />
+      </View>
+
       <ModernCurrencyInput p={p} label="Valor" cents={amountCents} onChangeCents={setAmountCents} />
 
-      <Text style={[styles.label, { color: p.muted }]}>{type === 'transfer' ? 'Conta de origem' : 'Conta ou Cartão'}</Text>
-      <View style={styles.chipWrap}>
-        {cash.map((a) => {
-          const act = accountId === a.id;
-          return (
-            <Pressable
-              key={a.id}
-              onPress={() => setAccountId(a.id)}
-              style={[styles.chip, { backgroundColor: act ? p.primary : p.surfaceAlt, borderColor: act ? p.primary : p.border }]}
-            >
-              <Text style={{ color: act ? p.onPrimary : p.ink, fontSize: 12, fontWeight: '600' }}>{a.name} · Conta</Text>
-            </Pressable>
-          );
-        })}
-        {type !== 'transfer'
-          ? cards.map((c) => {
-              const act = accountId === c.id;
-              return (
-                <Pressable
-                  key={c.id}
-                  onPress={() => setAccountId(c.id)}
-                  style={[styles.chip, { backgroundColor: act ? p.primary : p.surfaceAlt, borderColor: act ? p.primary : p.border }]}
-                >
-                  <Text style={{ color: act ? p.onPrimary : p.ink, fontSize: 12, fontWeight: '600' }}>
-                    {c.name} · Cartão{c.lastFourDigits ? ` ••${c.lastFourDigits}` : ''}
-                  </Text>
-                </Pressable>
-              );
-            })
-          : null}
+      <View style={styles.fieldGroup}>
+        <Text style={[styles.label, { color: p.muted }]}>{type === 'transfer' ? 'Conta de origem' : 'Conta ou Cartão'}</Text>
+        <View style={styles.chipWrap}>
+          {cash.map((a) => {
+            const act = accountId === a.id;
+            return (
+              <Pressable
+                key={a.id}
+                onPress={() => setAccountId(a.id)}
+                style={[styles.accChip, { backgroundColor: act ? p.primary : p.surfaceAlt, borderColor: act ? p.primary : p.border }]}
+              >
+                <ModernAccountKindIcon kind={a.kind} size={13} color={act ? p.onPrimary : p.muted} />
+                <Text style={{ color: act ? p.onPrimary : p.ink, fontSize: 12.5, fontWeight: '700' }}>{a.name}</Text>
+                <Text style={{ color: act ? p.onPrimary : p.muted, fontSize: 10.5, opacity: 0.78 }}>Conta</Text>
+              </Pressable>
+            );
+          })}
+          {type !== 'transfer'
+            ? cards.map((c) => {
+                const act = accountId === c.id;
+                return (
+                  <Pressable
+                    key={c.id}
+                    onPress={() => setAccountId(c.id)}
+                    style={[styles.accChip, { backgroundColor: act ? p.primary : p.surfaceAlt, borderColor: act ? p.primary : p.border }]}
+                  >
+                    <ModernAccountKindIcon kind="card" size={13} color={act ? p.onPrimary : p.muted} />
+                    <Text style={{ color: act ? p.onPrimary : p.ink, fontSize: 12.5, fontWeight: '700' }}>{c.name}</Text>
+                    <Text style={{ color: act ? p.onPrimary : p.muted, fontSize: 10.5, opacity: 0.78 }}>
+                      Cartão{c.lastFourDigits ? ` ••${c.lastFourDigits}` : ''}
+                    </Text>
+                  </Pressable>
+                );
+              })
+            : null}
+        </View>
       </View>
 
       {type === 'transfer' ? (
-        <>
+        <View style={styles.fieldGroup}>
           <Text style={[styles.label, { color: p.muted }]}>Conta de destino</Text>
           <View style={styles.chipWrap}>
             {cash.filter((a) => a.id !== accountId).map((a) => {
@@ -170,51 +190,48 @@ export function ModernTransactionModal({
                 <Pressable
                   key={a.id}
                   onPress={() => setTargetId(a.id)}
-                  style={[styles.chip, { backgroundColor: act ? p.primary : p.surfaceAlt, borderColor: act ? p.primary : p.border }]}
+                  style={[styles.accChip, { backgroundColor: act ? p.primary : p.surfaceAlt, borderColor: act ? p.primary : p.border }]}
                 >
-                  <Text style={{ color: act ? p.onPrimary : p.ink, fontSize: 12, fontWeight: '600' }}>{a.name}</Text>
+                  <ModernAccountKindIcon kind={a.kind} size={13} color={act ? p.onPrimary : p.muted} />
+                  <Text style={{ color: act ? p.onPrimary : p.ink, fontSize: 12.5, fontWeight: '700' }}>{a.name}</Text>
                 </Pressable>
               );
             })}
           </View>
-        </>
+        </View>
       ) : (
-        <>
-          <Text style={[styles.label, { color: p.muted }]}>Categoria</Text>
-          <View style={styles.chipWrap}>
-            {FINANCE_CATEGORIES.map((cat) => {
-              const act = category === cat;
-              return (
-                <Pressable
-                  key={cat}
-                  onPress={() => setCategory(cat)}
-                  style={[styles.chip, { backgroundColor: act ? p.primary : p.surfaceAlt, borderColor: act ? p.primary : p.border }]}
-                >
-                  <Text style={{ color: act ? p.onPrimary : p.ink, fontSize: 12, fontWeight: '600' }}>{cat}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </>
+        <ModernCategoryPicker p={p} label="Categoria" value={category} onChange={setCategory} />
       )}
 
-      <TextInput style={inputStyle} placeholder="Data (AAAA-MM-DD)" placeholderTextColor={p.muted} value={date} onChangeText={setDate} />
+      <ModernDateField p={p} label="Data" value={date} onChange={setDate} />
 
-      <View style={styles.row3}>
-        {([['paid', 'Pago'], ['pending', 'Pendente'], ['planned', 'Previsto']] as const).map(([st, lbl]) => (
-          <View key={st} style={{ flex: 1 }}>
-            <ModernButton p={p} label={lbl} compact primary={status === st} onPress={() => setStatus(st)} />
-          </View>
-        ))}
+      <View style={styles.fieldGroup}>
+        <Text style={[styles.label, { color: p.muted }]}>Situação</Text>
+        <View style={[styles.segmented, { backgroundColor: p.surfaceAlt, borderColor: p.border }]}>
+          {([['paid', 'Pago'], ['pending', 'Pendente'], ['planned', 'Previsto']] as const).map(([st, lbl]) => {
+            const act = status === st;
+            return (
+              <Pressable key={st} onPress={() => setStatus(st)} style={[styles.segBtn, act && { backgroundColor: p.primary }]}>
+                <Text style={{ fontSize: 12, fontWeight: '700', color: act ? p.onPrimary : p.muted }}>{lbl}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
 
       {!editing ? (
-        <View style={styles.row3}>
-          {([['single', 'Única'], ['recurring', 'Fixa mensal'], ['installment', 'Parcelada']] as const).map(([m, lbl]) => (
-            <View key={m} style={{ flex: 1 }}>
-              <ModernButton p={p} label={lbl} compact primary={mode === m} onPress={() => setMode(m)} />
-            </View>
-          ))}
+        <View style={styles.fieldGroup}>
+          <Text style={[styles.label, { color: p.muted }]}>Repetição</Text>
+          <View style={[styles.segmented, { backgroundColor: p.surfaceAlt, borderColor: p.border }]}>
+            {([['single', 'Única'], ['recurring', 'Fixa mensal'], ['installment', 'Parcelada']] as const).map(([m, lbl]) => {
+              const act = mode === m;
+              return (
+                <Pressable key={m} onPress={() => setMode(m)} style={[styles.segBtn, act && { backgroundColor: p.primary }]}>
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: act ? p.onPrimary : p.muted }}>{lbl}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
       ) : isSeries ? (
         <View style={styles.row2}>
@@ -251,11 +268,13 @@ export function ModernTransactionModal({
 }
 
 const styles = StyleSheet.create({
+  fieldGroup: { gap: 6 },
   row2: { flexDirection: 'row', gap: 8 },
-  row3: { flexDirection: 'row', gap: 6 },
+  segmented: { flexDirection: 'row', borderRadius: 12, borderWidth: 1, padding: 3, gap: 3 },
+  segBtn: { flex: 1, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   label: { fontSize: 12, fontWeight: '600' },
   input: { height: 42, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, fontSize: 13.5 },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10, borderWidth: 1 },
+  accChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 10, borderWidth: 1 },
   footer: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 4 },
 });

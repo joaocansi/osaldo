@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { FINANCE_CATEGORIES } from '@saldo/core';
 import type { ModernPalette } from '@saldo/design-tokens';
 import { ModernButton } from '../ui/ModernButton';
+import { ModernCategoryPicker } from '../ui/ModernCategoryPicker';
 import { ModernCurrencyInput } from '../ui/ModernCurrencyInput';
-import { ModernModalFrame, modernFieldStyle } from '../ui/ModernModalFrame';
+import { ModernModalFrame } from '../ui/ModernModalFrame';
 
 /** Monthly Category Budget Modal with live BRL currency input. */
 export function ModernBudgetModal({
@@ -27,9 +28,7 @@ export function ModernBudgetModal({
 
   return (
     <ModernModalFrame p={p} title="Nova meta mensal" maxWidth={420} onClose={onClose}>
-      <select style={modernFieldStyle(p)} value={cat} onChange={(e) => setCat(e.target.value)}>
-        {FINANCE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-      </select>
+      <ModernCategoryPicker p={p} label="Categoria" value={cat} onChange={setCat} />
       <ModernCurrencyInput
         p={p}
         label="Limite mensal"

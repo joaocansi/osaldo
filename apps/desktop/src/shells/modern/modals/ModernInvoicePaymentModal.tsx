@@ -8,6 +8,7 @@ import {
 import type { ModernPalette } from '@saldo/design-tokens';
 import { ModernButton } from '../ui/ModernButton';
 import { ModernCurrencyInput } from '../ui/ModernCurrencyInput';
+import { ModernDateField } from '../ui/ModernDateField';
 import { ModernModalFrame, modernFieldStyle } from '../ui/ModernModalFrame';
 
 /** Credit Card Invoice Payment Modal with live BRL mask and negative-balance guard. */
@@ -61,10 +62,7 @@ export function ModernInvoicePaymentModal({
       </select>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, alignItems: 'end' }}>
         <ModernCurrencyInput p={p} label="Valor" cents={amountCents} onChangeCents={setAmountCents} />
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-          <span style={{ fontSize: 12, fontWeight: 600, color: p.muted }}>Data</span>
-          <input type="date" style={field} value={date} onChange={(e) => setDate(e.target.value)} />
-        </label>
+        <ModernDateField p={p} label="Data" value={date} onChange={setDate} />
       </div>
       {needsConfirm && (
         <div style={{ padding: 12, borderRadius: 12, background: `${p.amber}1C`, color: p.amber, fontSize: 12.5, fontWeight: 600 }}>

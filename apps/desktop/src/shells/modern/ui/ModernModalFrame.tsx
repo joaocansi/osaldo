@@ -52,7 +52,7 @@ export function ModernModalFrame({
           width: '100%',
           maxWidth,
           maxHeight: '90vh',
-          overflowY: 'auto',
+          overflow: 'visible',
           background: p.surface,
           border: `1px solid ${p.border}`,
           borderRadius: 18,

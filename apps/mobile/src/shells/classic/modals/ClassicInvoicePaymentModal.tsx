@@ -11,10 +11,10 @@ import type { ClassicPalette } from '@saldo/design-tokens';
 import { ClassicButton } from '../ui/ClassicButton';
 import { ClassicChipGroup } from '../ui/ClassicChipGroup';
 import { ClassicCurrencyInput } from '../ui/ClassicCurrencyInput';
+import { ClassicDateField } from '../ui/ClassicDateField';
 import { ClassicModalSheet } from '../ui/ClassicModalSheet';
-import { ClassicTextField } from '../ui/ClassicTextField';
 
-/** Credit card invoice payment modal for Ledger Classic Mobile with negative-balance confirmation. */
+/** Credit card invoice payment modal for Ledger Classic Mobile with calendar date picker. */
 export function ClassicInvoicePaymentModal({
   p,
   summary,
@@ -83,7 +83,7 @@ export function ClassicInvoicePaymentModal({
         onChange={setSourceId}
       />
       <ClassicCurrencyInput p={p} label="Valor a pagar (R$)" cents={amountCents} onChangeCents={setAmountCents} />
-      <ClassicTextField p={p} label="Data do pagamento" value={paymentDate} onChangeText={setPaymentDate} />
+      <ClassicDateField p={p} label="Data do pagamento" value={paymentDate} onChange={setPaymentDate} />
       {needsConfirm ? (
         <View style={[styles.warn, { borderColor: p.amber, backgroundColor: `${p.amber}1C` }]}>
           <Text style={{ color: p.amber, fontSize: 12, fontWeight: '700' }}>
