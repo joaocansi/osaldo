@@ -8,12 +8,13 @@ import {
 } from '@saldo/core';
 import type { ClassicPalette } from '@saldo/design-tokens';
 import { ClassicButton } from '../ui/ClassicButton';
-import { ClassicChipGroup } from '../ui/ClassicChipGroup';
 import { ClassicCurrencyInput } from '../ui/ClassicCurrencyInput';
+import { ClassicAccountKindIcon } from '../ui/ClassicIcons';
 import { ClassicModalSheet } from '../ui/ClassicModalSheet';
+import { ClassicSelectField } from '../ui/ClassicSelectField';
 import { ClassicTextField } from '../ui/ClassicTextField';
 
-/** Create/Edit Account or Credit Card Modal for Ledger Classic Mobile with live BRL mask. */
+/** Create/Edit Account or Credit Card Modal for Ledger Classic Mobile with Select fields & live BRL mask. */
 export function ClassicAccountModal({
   p,
   editing,
@@ -81,13 +82,23 @@ export function ClassicAccountModal({
     >
       <ClassicTextField p={p} label="Nome *" value={name} onChangeText={setName} placeholder={isCard ? 'Ex.: Itaú Black' : 'Ex.: Conta Itaú'} />
       {!editing ? (
-        <ClassicChipGroup
+        <ClassicSelectField
           p={p}
-          label="Tipo"
+          label="Tipo de conta"
           value={kind}
           options={[
-            ...Object.entries(CASH_ACCOUNT_KIND_OPTIONS).map(([value, label]) => ({ value, label })),
-            { value: 'card', label: 'Cartão de crédito' },
+            ...Object.entries(CASH_ACCOUNT_KIND_OPTIONS).map(([value, label]) => ({
+              value,
+              label,
+              group: 'Contas',
+              icon: <ClassicAccountKindIcon kind={value} size={13} color={p.muted} />,
+            })),
+            {
+              value: 'card',
+              label: 'Cartão de crédito',
+              group: 'Cartão',
+              icon: <ClassicAccountKindIcon kind="card" size={13} color={p.blue} />,
+            },
           ]}
           onChange={setKind}
         />
@@ -113,7 +124,7 @@ export function ClassicAccountModal({
               <ClassicTextField p={p} label="Final 4" value={lastFour} onChangeText={setLastFour} digitsOnly maxLength={4} placeholder="1234" />
             </View>
           </View>
-          <ClassicChipGroup
+          <ClassicSelectField
             p={p}
             label="Bandeira"
             value={cardBrand}

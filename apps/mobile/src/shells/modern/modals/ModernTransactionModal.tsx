@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import {
   FINANCE_CATEGORIES,
+  accountKindLabel,
   toIsoDate,
   type EditScope,
   type FinanceAccount,
@@ -17,8 +18,13 @@ import { ModernCategoryPicker } from '../ui/ModernCategoryPicker';
 import { ModernCurrencyInput } from '../ui/ModernCurrencyInput';
 import { ModernDateField } from '../ui/ModernDateField';
 import { ModernModalSheet } from '../ui/ModernModalSheet';
+import { ModernSelectField, type ModernSelectOption } from '../ui/ModernSelectField';
 
-/** Full Modern Mobile Create/Edit Transaction Modal with interactive calendar date picker, icon category picker & live BRL mask. */
+/**
+ * Full Modern Mobile Create/Edit Transaction Modal matching Flutter & Desktop Modern:
+ * Grouped Account/Card Select, Transfer Origin & Destination Selects, Icon Category Picker,
+ * Interactive Calendar Date Picker, and side-by-side Situação + Repetição Selects.
+ */
 export function ModernTransactionModal({
   p,
   accounts,
@@ -71,7 +77,11 @@ export function ModernTransactionModal({
   const [name, setName] = useState(editing?.name ?? '');
   const [amountCents, setAmountCents] = useState(editing?.amountCents ?? 0);
   const [category, setCategory] = useState<string>(editing?.category ?? FINANCE_CATEGORIES[0]);
-  const [accountId, setAccountId] = useState(editing?.accountId ?? initialAccountId ?? accounts[0]?.id ?? '');
+  const [accountId, setAccountId] = useState(
+    editing?.accountId ??
+      initialAccountId ??
+      (initialType === 'transfer' ? cash[0]?.id ?? '' : accounts[0]?.id ?? ''),
+  );
   const [targetId, setTargetId] = useState(editing?.targetAccountId ?? cash[1]?.id ?? '');
   const [date, setDate] = useState(editing?.date ?? initialDate ?? toIsoDate(new Date()));
   const [status, setStatus] = useState<TransactionStatus>(editing?.status ?? 'paid');
@@ -84,10 +94,66 @@ export function ModernTransactionModal({
   const isSeries = Boolean(editing && (editing.seriesId || editing.installmentCount > 1));
   const inputStyle = [styles.input, { backgroundColor: p.surfaceAlt, borderColor: p.border, color: p.ink }];
 
+  const switchType = (next: TransactionType) => {
+    setType(next);
+    setErr(null);
+    if (next === 'transfer') {
+      const originIsCash = cash.some((a) => a.id === accountId);
+      const nextOrigin = originIsCash ? accountId : (cash[0]?.id ?? '');
+      setAccountId(nextOrigin);
+      const nextTarget = cash.find((a) => a.id !== nextOrigin)?.id ?? '';
+      setTargetId(nextTarget);
+    } else if (!accountId && accounts[0]) {
+      setAccountId(accounts[0].id);
+    }
+  };
+
+  const accountOptions: ModernSelectOption[] =
+    type === 'transfer'
+      ? cash.map((a) => ({
+          value: a.id,
+          label: a.name,
+          badge: accountKindLabel(a.kind),
+          icon: <ModernAccountKindIcon kind={a.kind} size={14} color={p.ink} />,
+        }))
+      : [
+          ...cash.map((a) => ({
+            value: a.id,
+            label: a.name,
+            group: 'Contas',
+            badge: accountKindLabel(a.kind),
+            icon: <ModernAccountKindIcon kind={a.kind} size={14} color={p.ink} />,
+          })),
+          ...cards.map((c) => ({
+            value: c.id,
+            label: c.name,
+            group: 'Cartões de crédito',
+            badge: c.lastFourDigits ? `Cartão ••${c.lastFourDigits}` : 'Cartão',
+            badgeHighlight: true,
+            icon: <ModernAccountKindIcon kind="card" size={14} color={p.blue} />,
+          })),
+        ];
+
+  const targetOptions: ModernSelectOption[] = cash
+    .filter((a) => a.id !== accountId)
+    .map((a) => ({
+      value: a.id,
+      label: a.name,
+      badge: accountKindLabel(a.kind),
+      icon: <ModernAccountKindIcon kind={a.kind} size={14} color={p.ink} />,
+    }));
+
   const save = async () => {
     if (!name.trim()) return setErr('Informe uma descrição.');
     if (amountCents <= 0) return setErr('Informe um valor maior que zero.');
-    if (!accountId) return setErr('Cadastre e selecione uma conta ou cartão.');
+    if (type === 'transfer') {
+      if (cash.length < 2) return setErr('Cadastre pelo menos 2 contas bancárias/carteira para transferir.');
+      if (!accountId || !targetId || accountId === targetId) {
+        return setErr('Selecione contas de origem e destino diferentes.');
+      }
+    } else if (!accountId) {
+      return setErr('Cadastre e selecione uma conta ou cartão.');
+    }
     try {
       if (editing && onUpdate) {
         await onUpdate(
@@ -125,7 +191,7 @@ export function ModernTransactionModal({
             return (
               <Pressable
                 key={id}
-                onPress={() => setType(id)}
+                onPress={() => switchType(id)}
                 style={[styles.segBtn, act && { backgroundColor: p.primary }]}
               >
                 <Text style={{ fontSize: 12.5, fontWeight: '700', color: act ? p.onPrimary : p.muted }}>{lbl}</Text>
@@ -142,107 +208,85 @@ export function ModernTransactionModal({
 
       <ModernCurrencyInput p={p} label="Valor" cents={amountCents} onChangeCents={setAmountCents} />
 
-      <View style={styles.fieldGroup}>
-        <Text style={[styles.label, { color: p.muted }]}>{type === 'transfer' ? 'Conta de origem' : 'Conta ou Cartão'}</Text>
-        <View style={styles.chipWrap}>
-          {cash.map((a) => {
-            const act = accountId === a.id;
-            return (
-              <Pressable
-                key={a.id}
-                onPress={() => setAccountId(a.id)}
-                style={[styles.accChip, { backgroundColor: act ? p.primary : p.surfaceAlt, borderColor: act ? p.primary : p.border }]}
-              >
-                <ModernAccountKindIcon kind={a.kind} size={13} color={act ? p.onPrimary : p.muted} />
-                <Text style={{ color: act ? p.onPrimary : p.ink, fontSize: 12.5, fontWeight: '700' }}>{a.name}</Text>
-                <Text style={{ color: act ? p.onPrimary : p.muted, fontSize: 10.5, opacity: 0.78 }}>Conta</Text>
-              </Pressable>
-            );
-          })}
-          {type !== 'transfer'
-            ? cards.map((c) => {
-                const act = accountId === c.id;
-                return (
-                  <Pressable
-                    key={c.id}
-                    onPress={() => setAccountId(c.id)}
-                    style={[styles.accChip, { backgroundColor: act ? p.primary : p.surfaceAlt, borderColor: act ? p.primary : p.border }]}
-                  >
-                    <ModernAccountKindIcon kind="card" size={13} color={act ? p.onPrimary : p.muted} />
-                    <Text style={{ color: act ? p.onPrimary : p.ink, fontSize: 12.5, fontWeight: '700' }}>{c.name}</Text>
-                    <Text style={{ color: act ? p.onPrimary : p.muted, fontSize: 10.5, opacity: 0.78 }}>
-                      Cartão{c.lastFourDigits ? ` ••${c.lastFourDigits}` : ''}
-                    </Text>
-                  </Pressable>
-                );
-              })
-            : null}
-        </View>
-      </View>
+      <ModernSelectField
+        p={p}
+        label={type === 'transfer' ? 'Conta de origem' : 'Conta ou Cartão'}
+        value={accountId}
+        options={accountOptions}
+        placeholder={type === 'transfer' ? 'Selecione a conta de origem' : 'Selecione conta ou cartão'}
+        emptyMessage={
+          type === 'transfer'
+            ? 'Nenhuma conta cadastrada. Transferências funcionam entre contas (não cartões).'
+            : 'Nenhuma conta ou cartão cadastrado.'
+        }
+        onChange={(next) => {
+          setAccountId(next);
+          if (type === 'transfer' && next === targetId) {
+            setTargetId(cash.find((a) => a.id !== next)?.id ?? '');
+          }
+        }}
+      />
 
       {type === 'transfer' ? (
-        <View style={styles.fieldGroup}>
-          <Text style={[styles.label, { color: p.muted }]}>Conta de destino</Text>
-          <View style={styles.chipWrap}>
-            {cash.filter((a) => a.id !== accountId).map((a) => {
-              const act = targetId === a.id;
-              return (
-                <Pressable
-                  key={a.id}
-                  onPress={() => setTargetId(a.id)}
-                  style={[styles.accChip, { backgroundColor: act ? p.primary : p.surfaceAlt, borderColor: act ? p.primary : p.border }]}
-                >
-                  <ModernAccountKindIcon kind={a.kind} size={13} color={act ? p.onPrimary : p.muted} />
-                  <Text style={{ color: act ? p.onPrimary : p.ink, fontSize: 12.5, fontWeight: '700' }}>{a.name}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
+        <ModernSelectField
+          p={p}
+          label="Conta de destino"
+          value={targetId}
+          options={targetOptions}
+          placeholder="Selecione a conta de destino"
+          emptyMessage="Cadastre uma segunda conta para realizar transferências."
+          onChange={setTargetId}
+        />
       ) : (
         <ModernCategoryPicker p={p} label="Categoria" value={category} onChange={setCategory} />
       )}
 
       <ModernDateField p={p} label="Data" value={date} onChange={setDate} />
 
-      <View style={styles.fieldGroup}>
-        <Text style={[styles.label, { color: p.muted }]}>Situação</Text>
-        <View style={[styles.segmented, { backgroundColor: p.surfaceAlt, borderColor: p.border }]}>
-          {([['paid', 'Pago'], ['pending', 'Pendente'], ['planned', 'Previsto']] as const).map(([st, lbl]) => {
-            const act = status === st;
-            return (
-              <Pressable key={st} onPress={() => setStatus(st)} style={[styles.segBtn, act && { backgroundColor: p.primary }]}>
-                <Text style={{ fontSize: 12, fontWeight: '700', color: act ? p.onPrimary : p.muted }}>{lbl}</Text>
-              </Pressable>
-            );
-          })}
+      {/* Side-by-side Situação & Repetição Selects */}
+      <View style={styles.row2}>
+        <View style={{ flex: 1 }}>
+          <ModernSelectField
+            p={p}
+            label="Situação"
+            value={status}
+            options={[
+              { value: 'paid', label: 'Pago / Recebido' },
+              { value: 'pending', label: 'Pendente' },
+              { value: 'planned', label: 'Previsto' },
+            ]}
+            onChange={(v) => setStatus(v as TransactionStatus)}
+          />
         </View>
+        {!editing ? (
+          <View style={{ flex: 1 }}>
+            <ModernSelectField
+              p={p}
+              label="Repetição"
+              value={mode}
+              options={[
+                { value: 'single', label: 'Única' },
+                { value: 'recurring', label: 'Fixa mensal' },
+                { value: 'installment', label: 'Parcelada' },
+              ]}
+              onChange={(v) => setMode(v as RecurrenceMode)}
+            />
+          </View>
+        ) : isSeries ? (
+          <View style={{ flex: 1 }}>
+            <ModernSelectField
+              p={p}
+              label="Aplicar em"
+              value={scope}
+              options={[
+                { value: 'onlyThis', label: 'Somente esta' },
+                { value: 'thisAndFuture', label: 'Esta e próximas' },
+              ]}
+              onChange={(v) => setScope(v as EditScope)}
+            />
+          </View>
+        ) : null}
       </View>
-
-      {!editing ? (
-        <View style={styles.fieldGroup}>
-          <Text style={[styles.label, { color: p.muted }]}>Repetição</Text>
-          <View style={[styles.segmented, { backgroundColor: p.surfaceAlt, borderColor: p.border }]}>
-            {([['single', 'Única'], ['recurring', 'Fixa mensal'], ['installment', 'Parcelada']] as const).map(([m, lbl]) => {
-              const act = mode === m;
-              return (
-                <Pressable key={m} onPress={() => setMode(m)} style={[styles.segBtn, act && { backgroundColor: p.primary }]}>
-                  <Text style={{ fontSize: 12, fontWeight: '700', color: act ? p.onPrimary : p.muted }}>{lbl}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-      ) : isSeries ? (
-        <View style={styles.row2}>
-          <View style={{ flex: 1 }}>
-            <ModernButton p={p} label="Somente esta" compact primary={scope === 'onlyThis'} onPress={() => setScope('onlyThis')} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <ModernButton p={p} label="Esta e próximas" compact primary={scope === 'thisAndFuture'} onPress={() => setScope('thisAndFuture')} />
-          </View>
-        </View>
-      ) : null}
 
       {!editing && mode === 'installment' ? (
         <TextInput
@@ -269,12 +313,10 @@ export function ModernTransactionModal({
 
 const styles = StyleSheet.create({
   fieldGroup: { gap: 6 },
-  row2: { flexDirection: 'row', gap: 8 },
+  row2: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
   segmented: { flexDirection: 'row', borderRadius: 12, borderWidth: 1, padding: 3, gap: 3 },
   segBtn: { flex: 1, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   label: { fontSize: 12, fontWeight: '600' },
   input: { height: 42, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, fontSize: 13.5 },
-  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  accChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 10, borderWidth: 1 },
   footer: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 4 },
 });

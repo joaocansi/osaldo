@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import {
   FINANCE_CATEGORIES,
   accountKindLabel,
@@ -17,10 +17,16 @@ import { ClassicCategoryPicker } from '../ui/ClassicCategoryPicker';
 import { ClassicChipGroup } from '../ui/ClassicChipGroup';
 import { ClassicCurrencyInput } from '../ui/ClassicCurrencyInput';
 import { ClassicDateField } from '../ui/ClassicDateField';
+import { ClassicAccountKindIcon } from '../ui/ClassicIcons';
 import { ClassicModalSheet } from '../ui/ClassicModalSheet';
+import { ClassicSelectField, type ClassicSelectOption } from '../ui/ClassicSelectField';
 import { ClassicTextField } from '../ui/ClassicTextField';
 
-/** Create/Edit Transaction Modal for Ledger Classic Mobile with calendar date picker & icon category picker. */
+/**
+ * Create/Edit Transaction Modal for Ledger Classic Mobile mirroring Desktop Classic & Flutter:
+ * Select fields for Conta/Cartão (with Conta/Cartão grouping), Transfer Origin & Destination,
+ * Icon Category Picker, Calendar Date Picker, and compact side-by-side Situação + Repetição.
+ */
 export function ClassicTransactionModal({
   p,
   accounts,
@@ -73,7 +79,11 @@ export function ClassicTransactionModal({
   const [name, setName] = useState(editing?.name ?? '');
   const [amountCents, setAmountCents] = useState(editing?.amountCents ?? 0);
   const [category, setCategory] = useState<string>(editing?.category ?? FINANCE_CATEGORIES[0]);
-  const [accountId, setAccountId] = useState(editing?.accountId ?? initialAccountId ?? accounts[0]?.id ?? '');
+  const [accountId, setAccountId] = useState(
+    editing?.accountId ??
+      initialAccountId ??
+      (initialType === 'transfer' ? cash[0]?.id ?? '' : accounts[0]?.id ?? ''),
+  );
   const [targetId, setTargetId] = useState(editing?.targetAccountId ?? cash[1]?.id ?? '');
   const [date, setDate] = useState(editing?.date ?? initialDate ?? toIsoDate(new Date()));
   const [status, setStatus] = useState<TransactionStatus>(editing?.status ?? 'paid');
@@ -85,22 +95,66 @@ export function ClassicTransactionModal({
 
   const isSeries = Boolean(editing && (editing.seriesId || editing.installmentCount > 1));
 
-  const accountChips =
+  const switchType = (next: TransactionType) => {
+    setType(next);
+    setError(null);
+    if (next === 'transfer') {
+      const originIsCash = cash.some((a) => a.id === accountId);
+      const nextOrigin = originIsCash ? accountId : (cash[0]?.id ?? '');
+      setAccountId(nextOrigin);
+      const nextTarget = cash.find((a) => a.id !== nextOrigin)?.id ?? '';
+      setTargetId(nextTarget);
+    } else if (!accountId && accounts[0]) {
+      setAccountId(accounts[0].id);
+    }
+  };
+
+  const accountOptions: ClassicSelectOption[] =
     type === 'transfer'
-      ? cash.map((a) => ({ value: a.id, label: a.name, badge: accountKindLabel(a.kind) }))
+      ? cash.map((a) => ({
+          value: a.id,
+          label: a.name,
+          badge: accountKindLabel(a.kind),
+          icon: <ClassicAccountKindIcon kind={a.kind} size={13} color={p.muted} />,
+        }))
       : [
-          ...cash.map((a) => ({ value: a.id, label: a.name, badge: 'Conta' })),
+          ...cash.map((a) => ({
+            value: a.id,
+            label: a.name,
+            group: 'Contas',
+            badge: accountKindLabel(a.kind),
+            icon: <ClassicAccountKindIcon kind={a.kind} size={13} color={p.muted} />,
+          })),
           ...cards.map((c) => ({
             value: c.id,
             label: c.name,
+            group: 'Cartões de crédito',
             badge: c.lastFourDigits ? `Cartão ••${c.lastFourDigits}` : 'Cartão',
+            badgeHighlight: true,
+            icon: <ClassicAccountKindIcon kind="card" size={13} color={p.blue} />,
           })),
         ];
+
+  const targetOptions: ClassicSelectOption[] = cash
+    .filter((a) => a.id !== accountId)
+    .map((a) => ({
+      value: a.id,
+      label: a.name,
+      badge: accountKindLabel(a.kind),
+      icon: <ClassicAccountKindIcon kind={a.kind} size={13} color={p.muted} />,
+    }));
 
   const handleSave = async () => {
     if (!name.trim()) return setError('Informe a descrição do lançamento.');
     if (amountCents <= 0) return setError('Informe um valor maior que zero.');
-    if (!accountId) return setError('Cadastre e selecione uma conta ou cartão.');
+    if (type === 'transfer') {
+      if (cash.length < 2) return setError('Cadastre pelo menos 2 contas bancárias/carteira para transferir.');
+      if (!accountId || !targetId || accountId === targetId) {
+        return setError('Selecione contas de origem e destino diferentes.');
+      }
+    } else if (!accountId) {
+      return setError('Cadastre e selecione uma conta ou cartão.');
+    }
     try {
       if (editing && onUpdate) {
         await onUpdate(
@@ -152,28 +206,40 @@ export function ClassicTransactionModal({
             { value: 'income', label: 'Receita (+)' },
             { value: 'transfer', label: 'Transferência (⇄)' },
           ]}
-          onChange={(v) => setType(v as TransactionType)}
+          onChange={(v) => switchType(v as TransactionType)}
         />
       ) : null}
 
       <ClassicTextField p={p} label="Descrição *" value={name} onChangeText={setName} placeholder="Ex.: Supermercado" />
       <ClassicCurrencyInput p={p} label="Valor (R$) *" cents={amountCents} onChangeCents={setAmountCents} />
-      <ClassicChipGroup
+
+      <ClassicSelectField
         p={p}
         label={type === 'transfer' ? 'Conta de origem *' : 'Conta / Cartão *'}
         value={accountId}
-        options={accountChips}
-        onChange={setAccountId}
+        options={accountOptions}
+        placeholder={type === 'transfer' ? 'Selecione a conta de origem' : 'Selecione conta ou cartão'}
+        emptyMessage={
+          type === 'transfer'
+            ? 'Nenhuma conta cadastrada. Transferências exigem contas (não cartões).'
+            : 'Nenhuma conta ou cartão cadastrado.'
+        }
+        onChange={(next) => {
+          setAccountId(next);
+          if (type === 'transfer' && next === targetId) {
+            setTargetId(cash.find((a) => a.id !== next)?.id ?? '');
+          }
+        }}
       />
 
       {type === 'transfer' ? (
-        <ClassicChipGroup
+        <ClassicSelectField
           p={p}
           label="Conta de destino *"
           value={targetId}
-          options={cash
-            .filter((a) => a.id !== accountId)
-            .map((a) => ({ value: a.id, label: a.name, badge: 'Conta' }))}
+          options={targetOptions}
+          placeholder="Selecione a conta de destino"
+          emptyMessage="Cadastre uma segunda conta para realizar transferências."
           onChange={setTargetId}
         />
       ) : (
@@ -182,42 +248,50 @@ export function ClassicTransactionModal({
 
       <ClassicDateField p={p} label="Data" value={date} onChange={setDate} />
 
-      <ClassicChipGroup
-        p={p}
-        label="Situação"
-        value={status}
-        options={[
-          { value: 'paid', label: 'Pago / Recebido' },
-          { value: 'pending', label: 'Pendente' },
-          { value: 'planned', label: 'Previsto' },
-        ]}
-        onChange={(v) => setStatus(v as TransactionStatus)}
-      />
-
-      {!editing ? (
-        <ClassicChipGroup
-          p={p}
-          label="Repetição"
-          value={mode}
-          options={[
-            { value: 'single', label: 'Única' },
-            { value: 'recurring', label: 'Fixa mensal' },
-            { value: 'installment', label: 'Parcelada' },
-          ]}
-          onChange={(v) => setMode(v as RecurrenceMode)}
-        />
-      ) : isSeries ? (
-        <ClassicChipGroup
-          p={p}
-          label="Aplicar alteração"
-          value={scope}
-          options={[
-            { value: 'onlyThis', label: 'Somente esta' },
-            { value: 'thisAndFuture', label: 'Esta e as próximas' },
-          ]}
-          onChange={(v) => setScope(v as EditScope)}
-        />
-      ) : null}
+      {/* Side-by-side Situação & Repetição selects (matching Desktop Classic & Flutter) */}
+      <View style={styles.row2}>
+        <View style={{ flex: 1 }}>
+          <ClassicSelectField
+            p={p}
+            label="Situação"
+            value={status}
+            options={[
+              { value: 'paid', label: 'Pago / Recebido' },
+              { value: 'pending', label: 'Pendente' },
+              { value: 'planned', label: 'Previsto' },
+            ]}
+            onChange={(v) => setStatus(v as TransactionStatus)}
+          />
+        </View>
+        {!editing ? (
+          <View style={{ flex: 1 }}>
+            <ClassicSelectField
+              p={p}
+              label="Repetição"
+              value={mode}
+              options={[
+                { value: 'single', label: 'Única' },
+                { value: 'recurring', label: 'Fixa mensal' },
+                { value: 'installment', label: 'Parcelada' },
+              ]}
+              onChange={(v) => setMode(v as RecurrenceMode)}
+            />
+          </View>
+        ) : isSeries ? (
+          <View style={{ flex: 1 }}>
+            <ClassicSelectField
+              p={p}
+              label="Alterar"
+              value={scope}
+              options={[
+                { value: 'onlyThis', label: 'Somente esta' },
+                { value: 'thisAndFuture', label: 'Esta e próximas' },
+              ]}
+              onChange={(v) => setScope(v as EditScope)}
+            />
+          </View>
+        ) : null}
+      </View>
 
       {!editing && mode === 'installment' ? (
         <ClassicTextField
@@ -237,5 +311,6 @@ export function ClassicTransactionModal({
 }
 
 const styles = StyleSheet.create({
+  row2: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
   err: { fontSize: 12, fontWeight: '600' },
 });

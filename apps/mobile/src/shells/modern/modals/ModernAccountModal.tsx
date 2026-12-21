@@ -8,10 +8,12 @@ import {
 } from '@saldo/core';
 import { CARD_VISUAL_THEMES, type ModernPalette } from '@saldo/design-tokens';
 import { ModernButton } from '../ui/ModernButton';
+import { ModernAccountKindIcon } from '../ui/ModernCategoryIcons';
 import { ModernCurrencyInput } from '../ui/ModernCurrencyInput';
 import { ModernModalSheet } from '../ui/ModernModalSheet';
+import { ModernSelectField } from '../ui/ModernSelectField';
 
-/** Full Modern Mobile Account & Credit Card Modal with live BRL mask & 16 bank themes. */
+/** Full Modern Mobile Account & Credit Card Modal with Select fields, live BRL mask & 16 bank themes. */
 export function ModernAccountModal({
   p,
   editing,
@@ -75,35 +77,38 @@ export function ModernAccountModal({
       title={editing ? `Editar ${editing.name}` : isCard ? 'Novo cartão de crédito' : 'Nova conta'}
       onClose={onClose}
     >
-      <TextInput
-        style={inputStyle}
-        placeholder={isCard ? 'Nome (ex.: Itaú Black)' : 'Nome (ex.: Conta Itaú)'}
-        placeholderTextColor={p.muted}
-        value={name}
-        onChangeText={setName}
-      />
+      <View style={styles.fieldGroup}>
+        <Text style={[styles.label, { color: p.muted }]}>Nome</Text>
+        <TextInput
+          style={inputStyle}
+          placeholder={isCard ? 'Ex.: Itaú Black' : 'Ex.: Conta Itaú'}
+          placeholderTextColor={p.muted}
+          value={name}
+          onChangeText={setName}
+        />
+      </View>
 
       {!editing ? (
-        <View style={styles.chipWrap}>
-          {Object.entries(CASH_ACCOUNT_KIND_OPTIONS).map(([k, lbl]) => {
-            const act = kind === k;
-            return (
-              <Pressable
-                key={k}
-                onPress={() => setKind(k)}
-                style={[styles.chip, { backgroundColor: act ? p.primary : p.surfaceAlt, borderColor: act ? p.primary : p.border }]}
-              >
-                <Text style={{ color: act ? p.onPrimary : p.ink, fontSize: 12, fontWeight: '600' }}>{lbl}</Text>
-              </Pressable>
-            );
-          })}
-          <Pressable
-            onPress={() => setKind('card')}
-            style={[styles.chip, { backgroundColor: isCard ? p.primary : p.surfaceAlt, borderColor: isCard ? p.primary : p.border }]}
-          >
-            <Text style={{ color: isCard ? p.onPrimary : p.ink, fontSize: 12, fontWeight: '600' }}>Cartão de crédito</Text>
-          </Pressable>
-        </View>
+        <ModernSelectField
+          p={p}
+          label="Categoria da conta"
+          value={kind}
+          options={[
+            ...Object.entries(CASH_ACCOUNT_KIND_OPTIONS).map(([k, lbl]) => ({
+              value: k,
+              label: lbl,
+              group: 'Contas',
+              icon: <ModernAccountKindIcon kind={k} size={14} color={p.ink} />,
+            })),
+            {
+              value: 'card',
+              label: 'Cartão de crédito',
+              group: 'Cartão',
+              icon: <ModernAccountKindIcon kind="card" size={14} color={p.blue} />,
+            },
+          ]}
+          onChange={setKind}
+        />
       ) : null}
 
       <ModernCurrencyInput
@@ -116,51 +121,53 @@ export function ModernAccountModal({
       {isCard ? (
         <>
           <View style={styles.row3}>
-            <TextInput
-              style={[inputStyle, { flex: 1 }]}
-              keyboardType="number-pad"
-              maxLength={2}
-              placeholder="Fecha"
-              placeholderTextColor={p.muted}
-              value={closingDay}
-              onChangeText={(r) => setClosingDay(r.replace(/\D/g, ''))}
-            />
-            <TextInput
-              style={[inputStyle, { flex: 1 }]}
-              keyboardType="number-pad"
-              maxLength={2}
-              placeholder="Vence"
-              placeholderTextColor={p.muted}
-              value={dueDay}
-              onChangeText={(r) => setDueDay(r.replace(/\D/g, ''))}
-            />
-            <TextInput
-              style={[inputStyle, { flex: 1 }]}
-              keyboardType="number-pad"
-              maxLength={4}
-              placeholder="Final 4"
-              placeholderTextColor={p.muted}
-              value={last4}
-              onChangeText={(r) => setLast4(r.replace(/\D/g, ''))}
-            />
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={[styles.label, { color: p.muted }]}>Fecha dia</Text>
+              <TextInput
+                style={inputStyle}
+                keyboardType="number-pad"
+                maxLength={2}
+                placeholder="4"
+                placeholderTextColor={p.muted}
+                value={closingDay}
+                onChangeText={(r) => setClosingDay(r.replace(/\D/g, ''))}
+              />
+            </View>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={[styles.label, { color: p.muted }]}>Vence dia</Text>
+              <TextInput
+                style={inputStyle}
+                keyboardType="number-pad"
+                maxLength={2}
+                placeholder="10"
+                placeholderTextColor={p.muted}
+                value={dueDay}
+                onChangeText={(r) => setDueDay(r.replace(/\D/g, ''))}
+              />
+            </View>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={[styles.label, { color: p.muted }]}>Final 4</Text>
+              <TextInput
+                style={inputStyle}
+                keyboardType="number-pad"
+                maxLength={4}
+                placeholder="1234"
+                placeholderTextColor={p.muted}
+                value={last4}
+                onChangeText={(r) => setLast4(r.replace(/\D/g, ''))}
+              />
+            </View>
           </View>
 
-          <View style={styles.chipWrap}>
-            {Object.entries(CARD_BRAND_OPTIONS).map(([k, lbl]) => {
-              const act = cardBrand === k;
-              return (
-                <Pressable
-                  key={k}
-                  onPress={() => setCardBrand(k as CardBrand)}
-                  style={[styles.chip, { backgroundColor: act ? p.primary : p.surfaceAlt, borderColor: act ? p.primary : p.border }]}
-                >
-                  <Text style={{ color: act ? p.onPrimary : p.ink, fontSize: 12, fontWeight: '600' }}>{lbl}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <ModernSelectField
+            p={p}
+            label="Bandeira"
+            value={cardBrand}
+            options={Object.entries(CARD_BRAND_OPTIONS).map(([k, lbl]) => ({ value: k, label: lbl }))}
+            onChange={(v) => setCardBrand(v as CardBrand)}
+          />
 
-          <Text style={{ fontSize: 12, fontWeight: '600', color: p.muted }}>Visual do cartão</Text>
+          <Text style={[styles.label, { color: p.muted }]}>Visual do cartão</Text>
           <View style={styles.chipWrap}>
             {CARD_VISUAL_THEMES.map((t) => (
               <Pressable
@@ -190,10 +197,11 @@ export function ModernAccountModal({
 }
 
 const styles = StyleSheet.create({
+  fieldGroup: { gap: 5 },
+  label: { fontSize: 12, fontWeight: '600' },
   input: { height: 42, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, fontSize: 13.5 },
   row3: { flexDirection: 'row', gap: 8 },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10, borderWidth: 1 },
   swatch: { width: 28, height: 28, borderRadius: 14 },
   footer: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 4 },
 });

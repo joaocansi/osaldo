@@ -20,7 +20,7 @@ export function ClassicModalSheet({
   children: ReactNode;
 }) {
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <View style={[styles.dialog, { backgroundColor: p.bg, borderColor: p.border }]}>
           <View style={[styles.header, { backgroundColor: p.head, borderBottomColor: p.border }]}>

@@ -82,10 +82,30 @@ export function ModernTransactionModal({
   const isSeries = Boolean(editing && (editing.seriesId || editing.installmentCount > 1));
   const field = modernFieldStyle(p);
 
+  const switchType = (next: TransactionType) => {
+    setType(next);
+    setErr(null);
+    if (next === 'transfer') {
+      const originIsCash = cash.some((a) => a.id === accountId);
+      const nextOrigin = originIsCash ? accountId : (cash[0]?.id ?? '');
+      setAccountId(nextOrigin);
+      setTargetId(cash.find((a) => a.id !== nextOrigin)?.id ?? '');
+    } else if (!accountId && accounts[0]) {
+      setAccountId(accounts[0].id);
+    }
+  };
+
   const save = async () => {
     if (!name.trim()) return setErr('Informe uma descrição.');
     if (amountCents <= 0) return setErr('Informe um valor maior que zero.');
-    if (!accountId) return setErr('Cadastre e selecione uma conta ou cartão.');
+    if (type === 'transfer') {
+      if (cash.length < 2) return setErr('Cadastre pelo menos 2 contas bancárias/carteira para transferir.');
+      if (!accountId || !targetId || accountId === targetId) {
+        return setErr('Selecione contas de origem e destino diferentes.');
+      }
+    } else if (!accountId) {
+      return setErr('Cadastre e selecione uma conta ou cartão.');
+    }
     try {
       if (editing && onUpdate) {
         await onUpdate(
@@ -119,7 +139,7 @@ export function ModernTransactionModal({
       {!editing && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
           {([['expense', 'Despesa'], ['income', 'Receita'], ['transfer', 'Transferência']] as const).map(([id, lbl]) => (
-            <ModernButton key={id} p={p} label={lbl} compact primary={type === id} onClick={() => setType(id)} />
+            <ModernButton key={id} p={p} label={lbl} compact primary={type === id} onClick={() => switchType(id)} />
           ))}
         </div>
       )}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import {
+  accountKindLabel,
   formatBRL,
   toIsoDate,
   type CardInvoiceSummary,
@@ -12,8 +13,9 @@ import { ModernAccountKindIcon } from '../ui/ModernCategoryIcons';
 import { ModernCurrencyInput } from '../ui/ModernCurrencyInput';
 import { ModernDateField } from '../ui/ModernDateField';
 import { ModernModalSheet } from '../ui/ModernModalSheet';
+import { ModernSelectField } from '../ui/ModernSelectField';
 
-/** Credit Card Invoice Payment Modal for Modern Mobile with calendar date picker & live BRL mask. */
+/** Credit Card Invoice Payment Modal for Modern Mobile with Select, calendar date picker & live BRL mask. */
 export function ModernInvoicePaymentModal({
   p,
   summary,
@@ -59,24 +61,20 @@ export function ModernInvoicePaymentModal({
         <Text style={{ color: p.red, fontSize: 15, fontWeight: '800' }}>{formatBRL(summary.remainingCents)}</Text>
       </View>
 
-      <View style={{ gap: 6 }}>
-        <Text style={{ fontSize: 12, fontWeight: '600', color: p.muted }}>Conta de origem</Text>
-        <View style={styles.chipWrap}>
-          {cashAccounts.map((a) => {
-            const act = sourceId === a.id;
-            return (
-              <Pressable
-                key={a.id}
-                onPress={() => setSourceId(a.id)}
-                style={[styles.chip, { backgroundColor: act ? p.primary : p.surfaceAlt, borderColor: act ? p.primary : p.border }]}
-              >
-                <ModernAccountKindIcon kind={a.kind} size={13} color={act ? p.onPrimary : p.muted} />
-                <Text style={{ color: act ? p.onPrimary : p.ink, fontSize: 12.5, fontWeight: '700' }}>{a.name}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
+      <ModernSelectField
+        p={p}
+        label="Conta de origem"
+        value={sourceId}
+        options={cashAccounts.map((a) => ({
+          value: a.id,
+          label: a.name,
+          badge: accountKindLabel(a.kind),
+          icon: <ModernAccountKindIcon kind={a.kind} size={14} color={p.ink} />,
+        }))}
+        placeholder="Selecione a conta"
+        emptyMessage="Cadastre uma conta bancária para pagar a fatura."
+        onChange={setSourceId}
+      />
 
       <ModernCurrencyInput p={p} label="Valor a pagar" cents={amountCents} onChangeCents={setAmountCents} />
       <ModernDateField p={p} label="Data do pagamento" value={date} onChange={setDate} />
@@ -105,8 +103,6 @@ export function ModernInvoicePaymentModal({
 
 const styles = StyleSheet.create({
   banner: { padding: 12, borderRadius: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 10, borderWidth: 1 },
   warn: { padding: 12, borderRadius: 12 },
   footer: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 4 },
 });

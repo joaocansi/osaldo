@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import {
+  accountKindLabel,
   formatBRL,
   formatMonthLabel,
   toIsoDate,
@@ -9,12 +10,13 @@ import {
 } from '@saldo/core';
 import type { ClassicPalette } from '@saldo/design-tokens';
 import { ClassicButton } from '../ui/ClassicButton';
-import { ClassicChipGroup } from '../ui/ClassicChipGroup';
 import { ClassicCurrencyInput } from '../ui/ClassicCurrencyInput';
 import { ClassicDateField } from '../ui/ClassicDateField';
+import { ClassicAccountKindIcon } from '../ui/ClassicIcons';
 import { ClassicModalSheet } from '../ui/ClassicModalSheet';
+import { ClassicSelectField } from '../ui/ClassicSelectField';
 
-/** Credit card invoice payment modal for Ledger Classic Mobile with calendar date picker. */
+/** Credit card invoice payment modal for Ledger Classic Mobile with Select & calendar date picker. */
 export function ClassicInvoicePaymentModal({
   p,
   summary,
@@ -75,11 +77,18 @@ export function ClassicInvoicePaymentModal({
         <Text style={{ color: p.muted, fontSize: 12 }}>Em aberto na fatura</Text>
         <Text style={{ color: p.red, fontSize: 14, fontWeight: '800' }}>{formatBRL(summary.remainingCents)}</Text>
       </View>
-      <ClassicChipGroup
+      <ClassicSelectField
         p={p}
         label="Conta de origem"
         value={sourceId}
-        options={cashAccounts.map((a) => ({ value: a.id, label: a.name }))}
+        options={cashAccounts.map((a) => ({
+          value: a.id,
+          label: a.name,
+          badge: accountKindLabel(a.kind),
+          icon: <ClassicAccountKindIcon kind={a.kind} size={13} color={p.muted} />,
+        }))}
+        placeholder="Selecione a conta"
+        emptyMessage="Cadastre uma conta bancária para pagar a fatura."
         onChange={setSourceId}
       />
       <ClassicCurrencyInput p={p} label="Valor a pagar (R$)" cents={amountCents} onChangeCents={setAmountCents} />
