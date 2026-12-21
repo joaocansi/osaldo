@@ -95,12 +95,72 @@ export class FinanceService {
     return account;
   }
 
-  async deleteAccount(accountId: string): Promise<void> {
-    const existing = (await this.db.listAccounts(true)).find((a) => a.id === accountId);
+  /**
+   * Deletes an account or credit card and cleans up its forward obligations:
+   * - Deletes active monthly recurrences referencing this account/card so no future virtual occurrences appear.
+   * - Deletes transactions in future months (`> currentMonth`) and unpaid (`pending`/`planned`) transactions
+   *   in `currentMonth`.
+   * - Preserves past-month transactions (`< currentMonth`) and already-paid transactions in `currentMonth`
+   *   so historical and current-month spending records remain accurate.
+   */
+  async deleteAccount(accountId: string, referenceMonthKey?: string): Promise<void> {
+    const now = Date.now();
+    const currentMonth = referenceMonthKey ?? toMonthKey(new Date());
+
+    const [accounts, transactions, recurrences] = await Promise.all([
+      this.db.listAccounts(true),
+      this.db.listTransactions(true),
+      this.db.listRecurrences(true),
+    ]);
+
+    const existing = accounts.find((a) => a.id === accountId);
+
+    for (const rule of recurrences) {
+      if (rule.deletedAt) continue;
+      try {
+        const tpl = JSON.parse(rule.transactionTemplateJson) as RecurrenceTemplate;
+        if (tpl.accountId === accountId || tpl.targetAccountId === accountId) {
+          await this.db.deleteRecurrence(rule.id, {
+            entityType: 'recurrence',
+            entityId: rule.id,
+            deletedAt: now,
+            originDeviceId: this.deviceId,
+            vectorClock: tickClock(rule.vectorClock ?? {}, this.deviceId),
+          });
+        }
+      } catch {
+        // Ignore malformed recurrence templates.
+      }
+    }
+
+    const toDelete = transactions.filter((tx) => {
+      if (tx.deletedAt) return false;
+      const belongs = tx.accountId === accountId || tx.targetAccountId === accountId;
+      if (!belongs) return false;
+      const txMonth = toMonthKey(tx.type === 'cardPayment' ? tx.date : tx.dueDate);
+      if (txMonth > currentMonth) return true;
+      if (txMonth === currentMonth && tx.status !== 'paid') return true;
+      return false;
+    });
+
+    if (toDelete.length > 0) {
+      const txTombstones: TombstoneRecord[] = toDelete.map((tx) => ({
+        entityType: 'transaction',
+        entityId: tx.id,
+        deletedAt: now,
+        originDeviceId: this.deviceId,
+        vectorClock: tickClock(tx.vectorClock ?? {}, this.deviceId),
+      }));
+      await this.db.deleteTransactions(
+        toDelete.map((t) => t.id),
+        txTombstones,
+      );
+    }
+
     const tombstone: TombstoneRecord = {
       entityType: 'account',
       entityId: accountId,
-      deletedAt: Date.now(),
+      deletedAt: now,
       originDeviceId: this.deviceId,
       vectorClock: tickClock(existing?.vectorClock ?? {}, this.deviceId),
     };

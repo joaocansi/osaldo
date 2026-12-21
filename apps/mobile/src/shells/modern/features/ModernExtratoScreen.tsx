@@ -147,7 +147,7 @@ export function ModernExtratoScreen({
                       {tx.seriesId ? ' · Mensal' : ''}
                     </Text>
                     <Text style={{ fontSize: 11.5, color: p.muted, marginTop: 2 }}>
-                      {formatShortDate(tx.date)} · {tx.category} · {ledger.accountById.get(tx.accountId)?.name ?? 'Conta'}
+                      {formatShortDate(tx.date)} · {tx.category} · {ledger.accountById.get(tx.accountId)?.name ?? 'Conta removida'}
                     </Text>
                   </View>
                   <Pressable

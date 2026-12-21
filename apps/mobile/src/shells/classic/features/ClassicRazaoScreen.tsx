@@ -118,7 +118,7 @@ export function ClassicRazaoScreen({
                     {tx.seriesId ? ' · Mensal' : ''}
                   </Text>
                   <Text numberOfLines={1} style={[styles.sub, { color: p.muted }]}>
-                    {formatShortDate(tx.date, true)} · {tx.category} · {acc?.name ?? '—'}
+                    {formatShortDate(tx.date, true)} · {tx.category} · {acc?.name ?? 'Conta removida'}
                   </Text>
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>

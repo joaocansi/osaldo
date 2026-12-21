@@ -412,7 +412,7 @@ export function ClassicRazaoTab({
                           {tx.seriesId ? ' · Mensal' : ''}
                         </td>
                         <td style={{ padding: '7px 10px', color: p.muted }}>{tx.category}</td>
-                        <td style={{ padding: '7px 10px', color: p.muted }}>{acc?.name ?? '—'}</td>
+                        <td style={{ padding: '7px 10px', color: p.muted }}>{acc?.name ?? 'Conta removida'}</td>
                         <td style={{ padding: '7px 10px', textAlign: 'right', color: p.red, fontWeight: 600 }}>
                           {tx.type === 'expense' || tx.type === 'cardPayment' ? formatNumericBRL(tx.amountCents) : '—'}
                         </td>

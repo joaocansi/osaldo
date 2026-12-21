@@ -297,6 +297,86 @@ describe('@saldo/core — accounts, cards, invoices & installments', () => {
     expect(febAfterPartial.payments[0]?.date).toBe('2026-12-21');
   });
 
+  it('removes future/unpaid transactions and recurrences when deleting an account/card while preserving past and paid current-month history', async () => {
+    const db = new InMemoryDatabaseAdapter();
+    const store = new SaldoStore(db, 'dev-a');
+    const card = await store.finance.saveAccount({
+      name: 'Cartão Antigo',
+      kind: 'card',
+      creditLimitCents: 300000,
+      closingDay: 25,
+      dueDay: 28,
+    });
+
+    // Past month transaction (2026-11) -> MUST be preserved
+    await store.finance.createTransactions({
+      name: 'Jantar Nov',
+      category: 'Alimentação',
+      amountCents: 15000,
+      date: '2026-11-10',
+      dueDate: '2026-11-28',
+      type: 'expense',
+      accountId: card.id,
+      status: 'paid',
+    });
+
+    // Current month PAID transaction (2026-12) -> MUST be preserved
+    await store.finance.createTransactions({
+      name: 'Mercado Dez Pago',
+      category: 'Alimentação',
+      amountCents: 32000,
+      date: '2026-12-05',
+      dueDate: '2026-12-28',
+      type: 'expense',
+      accountId: card.id,
+      status: 'paid',
+    });
+
+    // Current month PENDING transaction (2026-12) -> MUST be removed
+    await store.finance.createTransactions({
+      name: 'Conta Pendente Dez',
+      category: 'Outros',
+      amountCents: 10000,
+      date: '2026-12-18',
+      dueDate: '2026-12-28',
+      type: 'expense',
+      accountId: card.id,
+      status: 'pending',
+    });
+
+    // Future installment + recurring rule (2027-01+) -> MUST be removed
+    await store.finance.createTransactions({
+      name: 'Assinatura Mensal',
+      category: 'Assinaturas',
+      amountCents: 5000,
+      date: '2027-01-10',
+      dueDate: '2027-01-28',
+      type: 'expense',
+      accountId: card.id,
+      status: 'planned',
+      mode: 'recurring',
+    });
+
+    await store.finance.deleteAccount(card.id, '2026-12');
+    await store.hydrate();
+
+    const snap = store.getSnapshot();
+    expect(snap.accounts).toHaveLength(0);
+    expect(snap.recurrences).toHaveLength(0);
+    expect(snap.transactions.map((t) => t.name).sort()).toEqual([
+      'Jantar Nov',
+      'Mercado Dez Pago',
+    ]);
+
+    // No projected recurrences leak into future months
+    const expandedFuture = expandTransactionsThroughMonth({
+      transactions: snap.transactions,
+      recurrences: snap.recurrences,
+      throughMonthKey: '2027-06',
+    });
+    expect(expandedFuture.filter((t) => t.dueDate.startsWith('2027'))).toHaveLength(0);
+  });
+
   it('supports scope-aware deletion, budgets, concentration, and running ledger', async () => {
     const db = new InMemoryDatabaseAdapter();
     const store = new SaldoStore(db, 'dev-a');

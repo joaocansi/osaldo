@@ -228,7 +228,7 @@ export function ModernExtratoTab({
                       {tx.seriesId ? ' · Mensal' : ''}
                     </div>
                     <div style={{ fontSize: 12, color: p.muted }}>
-                      {formatShortDate(tx.date)} · {tx.category} · {ledger.accountById.get(tx.accountId)?.name ?? 'Conta'}
+                      {formatShortDate(tx.date)} · {tx.category} · {ledger.accountById.get(tx.accountId)?.name ?? 'Conta removida'}
                     </div>
                   </div>
                   <button
