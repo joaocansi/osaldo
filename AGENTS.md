@@ -33,12 +33,19 @@ This file defines mandatory rules for every AI agent and contributor working on 
 
 ## 2. Mandatory Code Quality & Componentization Rules
 
-1. **No Giant Files (Hard Ceiling: 250–300 lines)**
-   - Any screen, component, hook, or service file approaching **250 lines** MUST be split into focused subcomponents or hooks before merging.
-   - Screens (`*Screen.tsx` / `*Page.tsx`) should act strictly as thin layout orchestrators connecting hooks to modular presentational components.
-2. **Mandatory Componentization (React Native & Electron/React)**
-   - Extract reusable UI primitives (`Button`, `Input`, `Select`, `Table`, `Modal`, `Badge`, `MonthStepper`, `KpiStrip`) into shell-specific design-system folders (`shells/classic/ui/` and `shells/modern/ui/`).
-   - Never duplicate inline style blocks or complex JSX trees across screens.
+1. **Strict One-Component-Per-File Rule & Size Ceiling (<= 250–300 lines)**
+   - **Every reusable UI primitive** (`Button`, `TextField`, `CurrencyInput`, `SelectField`, `MonthStepper`, `Modal`, `Card`, `ProgressBar`, etc.) MUST live in its own dedicated file under `shells/<ui>/ui/`.
+   - **Every modal/dialog/sheet** MUST live in its own dedicated file under `shells/<ui>/modals/`.
+   - **Every tab or screen** MUST live in its own dedicated file under `shells/<ui>/features/` — NEVER bundle multiple tabs into a single `*SecondaryTabs.tsx` or `*And*.tsx` file.
+   - **Shell entry files** (`*DesktopShell.tsx` / `*MobileShell.tsx`) MUST remain thin aggregators that only compose layout, views, and modals.
+   - Any file approaching **250 lines** MUST be split into focused subcomponents or hooks before merging.
+2. **Default Cross-Platform & Cross-Shell Parity (NON-NEGOTIABLE)**
+   - **Unless the user explicitly restricts a request to a single platform or UI flavor**, EVERY feature, bugfix, visual improvement, input mask, modal, or refactor MUST be implemented simultaneously across **all 4 surfaces** before marking the task done:
+     1. `apps/desktop/src/shells/classic/` (Electron — Classic)
+     2. `apps/desktop/src/shells/modern/` (Electron — Modern)
+     3. `apps/mobile/src/shells/classic/` (React Native — Classic)
+     4. `apps/mobile/src/shells/modern/` (React Native — Modern)
+   - Never leave `apps/mobile` behind while iterating on `apps/desktop` (or vice versa).
 3. **Use Custom Hooks (`use*`) for All State & Core Wiring**
    - Encapsulate subscriptions to `packages/core`, form state, filtering, keyboard shortcuts, voice capture, and modal workflows in dedicated hooks (`useLedgerRegister`, `useAccountBalances`, `useInvoicePayment`, `useVoiceCapture`, `useDriveSync`, etc.).
    - Keep JSX components purely declarative and easy to scan.

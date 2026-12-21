@@ -12,6 +12,7 @@
     "dev:mobile": "pnpm --filter @saldo/mobile start"
   },
   "devDependencies": {
+    "@react-native-community/cli": "latest",
     "@types/node": "^22.15.0",
     "typescript": "^5.8.2",
     "vitest": "^3.1.1"

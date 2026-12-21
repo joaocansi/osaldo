@@ -14,16 +14,14 @@ import {
   useSaldo,
 } from '@saldo/shared-hooks';
 import { ClassicAccountDetailView } from './features/ClassicAccountDetailView';
+import { ClassicAccountsTab } from './features/ClassicAccountsTab';
+import { ClassicAnalyticsTab } from './features/ClassicAnalyticsTab';
+import { ClassicBudgetsTab } from './features/ClassicBudgetsTab';
+import { ClassicCardsTab } from './features/ClassicCardsTab';
+import { ClassicConsultasTab } from './features/ClassicConsultasTab';
+import { ClassicFixedTab } from './features/ClassicFixedTab';
 import { ClassicRazaoTab } from './features/ClassicRazaoTab';
-import {
-  ClassicAccountsTab,
-  ClassicAnalyticsTab,
-  ClassicBudgetsTab,
-  ClassicCardsTab,
-  ClassicConsultasTab,
-  ClassicFixedTab,
-  ClassicSettingsTab,
-} from './features/ClassicSecondaryTabs';
+import { ClassicSettingsTab } from './features/ClassicSettingsTab';
 import { CLASSIC_TABS, ClassicMenuBar, type ClassicTabId } from './layout/ClassicMenuBar';
 import { ClassicStatusBar } from './layout/ClassicStatusBar';
 import { ClassicAccountModal } from './modals/ClassicAccountModal';
