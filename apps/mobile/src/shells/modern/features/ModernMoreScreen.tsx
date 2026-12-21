@@ -246,7 +246,7 @@ export function ModernMoreScreen({
             <Text style={{ fontSize: 12.5, color: p.muted }}>
               {sync.enabled
                 ? `Conta: ${sync.accountEmail ?? 'Google Drive'} · Status: ${sync.status}`
-                : 'Criptografia Argon2id + AES-256-GCM compatível com Desktop, Mobile e Flutter.'}
+                : 'Seus dados ficam apenas neste aparelho. Conecte sua conta Google para sincronizar com segurança entre celular e computador.'}
             </Text>
             {sync.errorMessage ? <Text style={{ color: p.red, fontSize: 12 }}>{sync.errorMessage}</Text> : null}
             {!sync.enabled ? (

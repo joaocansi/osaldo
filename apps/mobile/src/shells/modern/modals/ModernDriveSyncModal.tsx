@@ -55,7 +55,7 @@ export function ModernDriveSyncModal({
       ) : (
         <>
           <Text style={{ color: p.muted, fontSize: 13, lineHeight: 19 }}>
-            Criptografia ponta a ponta (Argon2id + AES-256-GCM) no arquivo privado osaldo-sync-v1.bin.
+            Seus dados são criptografados antes de irem para o seu Google Drive. Use a mesma conta Google e a mesma senha para sincronizar entre celular e computador.
           </Text>
           <TextInput
             value={passphrase}

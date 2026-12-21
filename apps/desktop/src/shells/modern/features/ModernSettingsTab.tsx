@@ -106,11 +106,11 @@ export function ModernSettingsTab({ p }: { p: ModernPalette }) {
             <div style={{ fontSize: 13, color: p.muted, lineHeight: 1.5 }}>
               {sync.enabled
                 ? `Conta: ${sync.accountEmail ?? 'Google Drive'}${sync.lastSyncAt ? ` · Último sync: ${new Date(sync.lastSyncAt).toLocaleString('pt-BR')}` : ''}`
-                : 'Criptografia ponta a ponta Argon2id + AES-256-GCM (Envelope v1 / Schema v3) compatível com Classic, Moderna, Desktop, Mobile e Flutter.'}
+                : 'Seus dados ficam apenas neste dispositivo. Conecte sua conta Google para sincronizar com criptografia entre computador e celular, nas interfaces Classic e Moderna.'}
             </div>
             {!sync.configured && !sync.enabled && (
               <div style={{ fontSize: 12, color: p.amber }}>
-                Defina <code>GOOGLE_DESKTOP_CLIENT_ID</code> em <code>.env.local</code> ou copie <code>dart_defines.local.json</code> para a raiz do projeto.
+                Defina <code>GOOGLE_DESKTOP_CLIENT_ID</code> em <code>.env.local</code> na raiz do projeto para habilitar o login com o Google.
               </div>
             )}
             {sync.errorMessage && (

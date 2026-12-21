@@ -61,7 +61,7 @@ export function ModernDriveSyncModal({
       ) : (
         <>
           <div style={{ fontSize: 13, lineHeight: 1.5, color: p.muted }}>
-            Criptografia ponta a ponta (<strong>Argon2id + AES-256-GCM</strong>) na pasta privada <code>appDataFolder</code>. Compatível com Desktop, Mobile e backups existentes do Flutter.
+            Seus dados são criptografados de ponta a ponta antes de irem para o seu Google Drive. Use a mesma conta Google e a mesma senha para sincronizar entre computador e celular.
           </div>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
             <span style={{ fontSize: 12, fontWeight: 600, color: p.muted }}>Senha de sincronização (mín. 12 caracteres)</span>

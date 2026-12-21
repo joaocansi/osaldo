@@ -69,7 +69,7 @@ export function ClassicDriveSyncModal({
       ) : (
         <>
           <Text style={{ color: p.muted, fontSize: 12, lineHeight: 18 }}>
-            Protegido com Argon2id + AES-256-GCM na pasta privada appDataFolder (osaldo-sync-v1.bin).
+            Seus dados são criptografados antes de irem para o Google Drive. Use a mesma conta e senha para sincronizar celular e computador.
           </Text>
           <ClassicTextField
             p={p}

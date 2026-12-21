@@ -63,11 +63,11 @@ export function ClassicSettingsTab({ p }: { p: ClassicPalette }) {
             <div style={{ fontSize: 12.5, color: p.ink }}>
               {sync.enabled
                 ? `Conta conectada: ${sync.accountEmail ?? 'Google Drive'}${sync.lastSyncAt ? ` · Último sync: ${new Date(sync.lastSyncAt).toLocaleString('pt-BR')}` : ''}`
-                : 'Desconectado — dados permanecem apenas neste dispositivo. Compatível com Desktop, Mobile e Flutter.'}
+                : 'Seus dados ficam apenas neste dispositivo. Conecte sua conta Google para sincronizar com segurança entre computador e celular.'}
             </div>
             {!sync.configured && !sync.enabled && (
               <div style={{ fontSize: 11.5, color: p.amber }}>
-                Configure <code>GOOGLE_DESKTOP_CLIENT_ID</code> em <code>.env.local</code> ou copie <code>dart_defines.local.json</code> para a raiz do projeto.
+                Configure <code>GOOGLE_DESKTOP_CLIENT_ID</code> em <code>.env.local</code> na raiz do projeto para habilitar o login com o Google.
               </div>
             )}
             {sync.errorMessage && (

@@ -146,7 +146,7 @@ export function ClassicMoreScreen({
               <Text style={{ color: p.ink, fontSize: 12.5 }}>
                 {sync.enabled
                   ? `Conectado: ${sync.accountEmail ?? 'Google Drive'} (${sync.status})`
-                  : 'Desconectado — dados apenas neste aparelho.'}
+                  : 'Seus dados ficam apenas neste aparelho. Conecte sua conta Google para sincronizar entre celular e computador.'}
               </Text>
               {sync.errorMessage ? <Text style={{ color: p.red, fontSize: 12 }}>{sync.errorMessage}</Text> : null}
               {!sync.enabled ? (

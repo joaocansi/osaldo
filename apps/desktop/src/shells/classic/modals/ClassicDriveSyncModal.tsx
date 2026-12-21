@@ -74,7 +74,7 @@ export function ClassicDriveSyncModal({
       ) : (
         <>
           <div style={{ fontSize: 12, lineHeight: 1.5, color: p.muted }}>
-            Seus dados são criptografados localmente com <strong>Argon2id + AES-256-GCM</strong> antes do envio para a pasta privada <code>appDataFolder</code> (arquivo <code>osaldo-sync-v1.bin</code>). Use a mesma senha em todos os seus dispositivos.
+            Seus dados são criptografados neste dispositivo antes do envio para o Google Drive. Use a mesma conta Google e a mesma senha para manter computador e celular sempre sincronizados.
           </div>
           <LedgerTextField
             p={p}
