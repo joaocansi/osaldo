@@ -7,13 +7,13 @@ import {
 } from '@saldo/core';
 import type { ClassicPalette } from '@saldo/design-tokens';
 import {
+  useAnalytics,
   useCashAccounts,
-  useCreditCards,
   useLedgerRegister,
 } from '@saldo/shared-hooks';
 import { ClassicButton } from '../ui/ClassicButton';
 
-/** Dense Ledger Classic Mobile `Razão` screen with KPI strip, search/status filters & running balance. */
+/** Dense Ledger Classic Mobile `Razão` screen with month-aware KPI strip, filters & running balance. */
 export function ClassicRazaoScreen({
   p,
   onNewTx,
@@ -28,7 +28,7 @@ export function ClassicRazaoScreen({
   onDeleteTx: (tx: FinanceTransaction) => void;
 }) {
   const { overviews, totals: cash } = useCashAccounts();
-  const { totals: cardTotals } = useCreditCards();
+  const { availableBalanceForMonthCents, projectedAfterCardsCents } = useAnalytics(1);
   const ledger = useLedgerRegister();
 
   return (
@@ -36,21 +36,21 @@ export function ClassicRazaoScreen({
       {/* 4-KPI Strip */}
       <View style={[styles.kpiGrid, { backgroundColor: p.rowEven, borderBottomColor: p.border }]}>
         <View style={[styles.kpiCell, { borderRightColor: p.grid }]}>
-          <Text style={[styles.kpiLabel, { color: p.muted }]}>SALDO</Text>
-          <Text style={[styles.kpiVal, { color: cash.balanceCents < 0 ? p.red : p.ink }]}>{formatBRL(cash.balanceCents)}</Text>
+          <Text style={[styles.kpiLabel, { color: p.muted }]}>{cash.isFutureMonth ? 'PREVISTO' : 'SALDO'}</Text>
+          <Text style={[styles.kpiVal, { color: availableBalanceForMonthCents < 0 ? p.red : p.ink }]}>{formatBRL(availableBalanceForMonthCents)}</Text>
         </View>
         <View style={[styles.kpiCell, { borderRightColor: p.grid }]}>
           <Text style={[styles.kpiLabel, { color: p.muted }]}>ENTRADAS</Text>
-          <Text style={[styles.kpiVal, { color: p.green }]}>+{formatBRL(cash.monthIncomeCents)}</Text>
+          <Text style={[styles.kpiVal, { color: p.green }]}>+{formatBRL(cash.totalMonthIncomeCents)}</Text>
         </View>
         <View style={[styles.kpiCell, { borderRightColor: p.grid }]}>
           <Text style={[styles.kpiLabel, { color: p.muted }]}>SAÍDAS</Text>
-          <Text style={[styles.kpiVal, { color: p.red }]}>-{formatBRL(cash.monthExpenseCents)}</Text>
+          <Text style={[styles.kpiVal, { color: p.red }]}>-{formatBRL(cash.totalMonthExpenseCents)}</Text>
         </View>
         <View style={styles.kpiCell}>
-          <Text style={[styles.kpiLabel, { color: p.muted }]}>FATURAS</Text>
-          <Text style={[styles.kpiVal, { color: cardTotals.totalOpenInvoicesCents > 0 ? p.red : p.ink }]}>
-            {formatBRL(cardTotals.totalOpenInvoicesCents)}
+          <Text style={[styles.kpiLabel, { color: p.muted }]}>FIM MÊS</Text>
+          <Text style={[styles.kpiVal, { color: projectedAfterCardsCents < 0 ? p.red : p.blue }]}>
+            {formatBRL(projectedAfterCardsCents)}
           </Text>
         </View>
       </View>

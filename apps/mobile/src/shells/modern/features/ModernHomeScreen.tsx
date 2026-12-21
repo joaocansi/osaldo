@@ -36,9 +36,9 @@ export function ModernHomeScreen({
   const { overviews, totals: cash } = useCashAccounts();
   const { summaries: cards, totals: cardTotals } = useCreditCards();
   const { monthTransactions, togglePaid, accountById } = useLedgerRegister();
-  const { projections, concentration } = useAnalytics(3);
+  const { projections, concentration, availableBalanceForMonthCents, projectedAfterCardsCents } = useAnalytics(3);
 
-  const freeToSpend = cash.balanceCents - cash.plannedOutflowCents - cardTotals.totalOpenInvoicesCents;
+  const freeToSpend = projectedAfterCardsCents;
   const upcoming = monthTransactions.filter((t) => t.type === 'expense' && t.status !== 'paid').slice(0, 4);
 
   return (
@@ -55,7 +55,7 @@ export function ModernHomeScreen({
           {formatBRL(freeToSpend)}
         </Text>
         <Text style={{ color: '#94A3B8', fontSize: 11.5, marginTop: 8 }}>
-          Contas {formatBRL(cash.balanceCents)} – Pendentes {formatBRL(cash.plannedOutflowCents)} – Faturas {formatBRL(cardTotals.totalOpenInvoicesCents)}
+          {cash.isFutureMonth ? 'Saldo previsto' : 'Contas'} {formatBRL(availableBalanceForMonthCents)} – Pendentes {formatBRL(cash.plannedOutflowCents)} – Faturas {formatBRL(cardTotals.totalOpenInvoicesCents)}
         </Text>
       </View>
 
@@ -63,11 +63,11 @@ export function ModernHomeScreen({
       <View style={styles.row2}>
         <ModernCard p={p} style={{ flex: 1 }}>
           <Text style={{ fontSize: 12, color: p.muted, fontWeight: '600' }}>Entradas</Text>
-          <Text style={{ fontSize: 19, fontWeight: '800', color: p.green, marginTop: 4 }}>{formatBRL(cash.monthIncomeCents)}</Text>
+          <Text style={{ fontSize: 19, fontWeight: '800', color: p.green, marginTop: 4 }}>{formatBRL(cash.totalMonthIncomeCents)}</Text>
         </ModernCard>
         <ModernCard p={p} style={{ flex: 1 }}>
           <Text style={{ fontSize: 12, color: p.muted, fontWeight: '600' }}>Saídas</Text>
-          <Text style={{ fontSize: 19, fontWeight: '800', color: p.red, marginTop: 4 }}>{formatBRL(cash.monthExpenseCents)}</Text>
+          <Text style={{ fontSize: 19, fontWeight: '800', color: p.red, marginTop: 4 }}>{formatBRL(cash.totalMonthExpenseCents)}</Text>
         </ModernCard>
       </View>
 
@@ -107,15 +107,18 @@ export function ModernHomeScreen({
       {/* Accounts & Cards Snapshot */}
       <ModernCard p={p} style={{ gap: 10 }}>
         <Text style={[styles.cardTitle, { color: p.ink }]}>Contas e cartões</Text>
-        {overviews.map((o) => (
-          <Pressable key={o.account.id} onPress={() => onSelectAccount(o.account)} style={[styles.lineItem, { borderBottomColor: p.border }]}>
-            <View style={[styles.dot, { backgroundColor: resolveCardVisualTheme(o.account.name).swatch }]} />
-            <Text style={{ flex: 1, fontSize: 13.5, fontWeight: '600', color: p.ink }}>{o.account.name}</Text>
-            <Text style={{ fontSize: 13.5, fontWeight: '800', color: o.currentBalanceCents < 0 ? p.red : p.ink }}>
-              {formatBRL(o.currentBalanceCents)}
-            </Text>
-          </Pressable>
-        ))}
+        {overviews.map((o) => {
+          const displayBal = cash.isFutureMonth ? o.projectedBalanceCents : o.currentBalanceCents;
+          return (
+            <Pressable key={o.account.id} onPress={() => onSelectAccount(o.account)} style={[styles.lineItem, { borderBottomColor: p.border }]}>
+              <View style={[styles.dot, { backgroundColor: resolveCardVisualTheme(o.account.name).swatch }]} />
+              <Text style={{ flex: 1, fontSize: 13.5, fontWeight: '600', color: p.ink }}>{o.account.name}</Text>
+              <Text style={{ fontSize: 13.5, fontWeight: '800', color: displayBal < 0 ? p.red : p.ink }}>
+                {formatBRL(displayBal)}
+              </Text>
+            </Pressable>
+          );
+        })}
         {cards.map((c) => {
           const theme = resolveCardVisualTheme(c.card.name, c.card.cardStyle);
           return (

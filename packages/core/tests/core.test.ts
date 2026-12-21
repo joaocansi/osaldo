@@ -8,9 +8,11 @@ import {
   computeBudgetStatuses,
   computeCardInvoiceSummary,
   computeCashAccountBalanceCents,
+  computeCashAccountOverview,
   computeCashFlowProjection,
   computeRunningLedger,
   computeSpendingConcentration,
+  expandTransactionsThroughMonth,
   expandTransactionsWithRecurrences,
   formatBRL,
   formatCentsDigitsInput,
@@ -106,6 +108,86 @@ describe('@saldo/core — true infinite monthly recurrences', () => {
       months: 1,
     }).filter((t) => t.dueDate.startsWith('2027-03'));
     expect(afterStopMar).toHaveLength(0);
+  });
+
+  it('accumulates projected cash balances and unpaid card invoices accurately when stepping forward across months', async () => {
+    const db = new InMemoryDatabaseAdapter();
+    const store = new SaldoStore(db, 'dev-a');
+    const cashAcc = await store.finance.saveAccount({ name: 'Itaú', kind: 'account', openingBalanceCents: 100002 });
+    const card = await store.finance.saveAccount({
+      name: 'Itaú Black',
+      kind: 'card',
+      creditLimitCents: 500000,
+      closingDay: 4,
+      dueDay: 10,
+    });
+
+    // Monthly R$ 2.000 card expense starting in March 2027 (due April 2027 -> repeats May, June...)
+    await store.finance.createTransactions({
+      name: 'Assinatura',
+      category: 'Alimentação',
+      amountCents: 200000,
+      date: '2027-03-20',
+      type: 'expense',
+      accountId: card.id,
+      status: 'pending',
+      mode: 'recurring',
+    });
+
+    // Monthly R$ 500 cash income starting Jan 2027
+    await store.finance.createTransactions({
+      name: 'Renda Extra',
+      category: 'Salário',
+      amountCents: 50000,
+      date: '2027-01-05',
+      type: 'income',
+      accountId: cashAcc.id,
+      status: 'planned',
+      mode: 'recurring',
+    });
+
+    await store.hydrate();
+    const snap = store.getSnapshot();
+
+    // Stepping to April 2027 (4 months of +500 income = +2000; 1 open card invoice = -2000)
+    const expApr = expandTransactionsThroughMonth({
+      transactions: snap.transactions,
+      recurrences: snap.recurrences,
+      throughMonthKey: '2027-04',
+    });
+    const ovApr = computeCashAccountOverview(cashAcc, expApr, '2027-04', '2026-12');
+    const cardApr = computeCardInvoiceSummary(card, expApr, '2027-04');
+    expect(ovApr.projectedBalanceCents).toBe(300002); // 1000.02 + 4*500
+    expect(cardApr.cumulativeUnpaidThroughPeriodCents).toBe(200000);
+    const freeApr = ovApr.projectedBalanceCents - cardApr.cumulativeUnpaidThroughPeriodCents;
+    expect(freeApr).toBe(100002);
+
+    // Stepping to May 2027 (5 months of +500 = +2500; 2 cumulative open card invoices = -4000)
+    const expMay = expandTransactionsThroughMonth({
+      transactions: snap.transactions,
+      recurrences: snap.recurrences,
+      throughMonthKey: '2027-05',
+    });
+    const ovMay = computeCashAccountOverview(cashAcc, expMay, '2027-05', '2026-12');
+    const cardMay = computeCardInvoiceSummary(card, expMay, '2027-05');
+    expect(ovMay.projectedBalanceCents).toBe(350002); // 1000.02 + 5*500
+    expect(cardMay.cumulativeUnpaidThroughPeriodCents).toBe(400000);
+    const freeMay = ovMay.projectedBalanceCents - cardMay.cumulativeUnpaidThroughPeriodCents;
+    expect(freeMay).toBe(-49998);
+
+    // Projection from April for May MUST match navigating directly to May!
+    const expRange = expandTransactionsThroughMonth({
+      transactions: snap.transactions,
+      recurrences: snap.recurrences,
+      throughMonthKey: '2027-06',
+    });
+    const projFromApr = computeCashFlowProjection({
+      transactions: expRange,
+      startMonthKey: '2027-04',
+      months: 3,
+      projectedMonth0BalanceCents: freeApr,
+    });
+    expect(projFromApr[1]!.endBalanceCents).toBe(freeMay);
   });
 });
 

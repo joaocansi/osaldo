@@ -122,10 +122,13 @@ export function ModernSidebar({
             style={{ width: '100%', padding: '4px 8px', background: 'transparent', border: 'none', display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', color: p.muted, cursor: 'pointer' }}
           >
             <span>CONTAS</span>
-            <span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatBRL(cash.balanceCents)}</span>
+            <span style={{ fontVariantNumeric: 'tabular-nums' }}>
+              {formatBRL(cash.isFutureMonth ? cash.projectedCents : cash.balanceCents)}
+            </span>
           </button>
           {overviews.slice(0, 5).map((o) => {
             const dot = resolveCardVisualTheme(o.account.name).swatch;
+            const displayBal = cash.isFutureMonth ? o.projectedBalanceCents : o.currentBalanceCents;
             return (
               <button
                 key={o.account.id}
@@ -137,8 +140,8 @@ export function ModernSidebar({
                 <span style={{ flex: 1, textAlign: 'left', fontSize: 12.5, color: p.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {o.account.name}
                 </span>
-                <span style={{ fontSize: 12, fontWeight: 700, color: o.currentBalanceCents < 0 ? p.red : p.ink, fontVariantNumeric: 'tabular-nums' }}>
-                  {formatBRL(o.currentBalanceCents)}
+                <span style={{ fontSize: 12, fontWeight: 700, color: displayBal < 0 ? p.red : p.ink, fontVariantNumeric: 'tabular-nums' }}>
+                  {formatBRL(displayBal)}
                 </span>
               </button>
             );

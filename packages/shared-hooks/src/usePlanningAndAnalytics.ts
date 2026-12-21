@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import {
+  addMonthsToKey,
   computeBudgetStatuses,
   computeCashFlowProjection,
   computeSpendingConcentration,
+  expandTransactionsThroughMonth,
   expandTransactionsWithRecurrences,
   toMonthKey,
   type FinanceTransaction,
@@ -97,11 +99,10 @@ export function useAnalytics(projectionMonths = 4) {
 
   const expandedRangeTx = useMemo(
     () =>
-      expandTransactionsWithRecurrences({
+      expandTransactionsThroughMonth({
         transactions: snapshot.transactions,
         recurrences: snapshot.recurrences,
-        startMonthKey: month,
-        months: projectionMonths,
+        throughMonthKey: addMonthsToKey(month, Math.max(0, projectionMonths - 1)),
       }),
     [snapshot.transactions, snapshot.recurrences, month, projectionMonths],
   );
@@ -114,7 +115,10 @@ export function useAnalytics(projectionMonths = 4) {
     [expandedRangeTx, month],
   );
 
-  const projectedAfterCardsCents = cash.projectedCents - cards.totalOpenInvoicesCents;
+  // Month-aware available balance arriving in `month` (cash arriving minus prior unpaid card invoices)
+  // and end-of-month projected free-to-spend balance (after this month's pending + all unpaid card invoices through `month`).
+  const availableBalanceForMonthCents = cash.balanceCents - cards.priorOpenInvoicesCents;
+  const projectedAfterCardsCents = cash.projectedCents - cards.totalCumulativeOpenInvoicesCents;
 
   const projections = useMemo(
     () =>
@@ -147,6 +151,7 @@ export function useAnalytics(projectionMonths = 4) {
   }, [monthTransactions]);
 
   return {
+    availableBalanceForMonthCents,
     projectedAfterCardsCents,
     projections,
     concentration,

@@ -2,25 +2,28 @@ import { useMemo, useState } from 'react';
 import {
   computeCardInvoiceSummary,
   computeCashAccountOverview,
-  expandTransactionsWithRecurrences,
+  expandTransactionsThroughMonth,
+  toMonthKey,
   type CardInvoiceSummary,
   type CashAccountOverview,
   type CreateAccountInput,
 } from '@saldo/core';
 import { useSaldo } from './context';
 
-/** Hook providing derived cash-account summaries, category filtering, and CRUD actions. */
+/** Hook providing month-aware cash-account summaries, total month flow (cash + cards), and CRUD actions. */
 export function useCashAccounts() {
   const { snapshot, store, month, refresh } = useSaldo();
   const [filterKind, setFilterKind] = useState<string>('all');
 
+  const todayMonth = useMemo(() => toMonthKey(new Date()), []);
+  const isFutureMonth = month > todayMonth;
+
   const expandedTx = useMemo(
     () =>
-      expandTransactionsWithRecurrences({
+      expandTransactionsThroughMonth({
         transactions: snapshot.transactions,
         recurrences: snapshot.recurrences,
-        startMonthKey: month,
-        months: 1,
+        throughMonthKey: month,
       }),
     [snapshot.transactions, snapshot.recurrences, month],
   );
@@ -31,8 +34,8 @@ export function useCashAccounts() {
   );
 
   const overviews: CashAccountOverview[] = useMemo(
-    () => cashAccounts.map((acc) => computeCashAccountOverview(acc, expandedTx, month)),
-    [cashAccounts, expandedTx, month],
+    () => cashAccounts.map((acc) => computeCashAccountOverview(acc, expandedTx, month, todayMonth)),
+    [cashAccounts, expandedTx, month, todayMonth],
   );
 
   const filteredOverviews = useMemo(
@@ -44,6 +47,7 @@ export function useCashAccounts() {
   );
 
   const totals = useMemo(() => {
+    let openingBalanceCents = 0;
     let balanceCents = 0;
     let monthIncomeCents = 0;
     let monthExpenseCents = 0;
@@ -52,6 +56,7 @@ export function useCashAccounts() {
     let projectedCents = 0;
 
     for (const o of overviews) {
+      openingBalanceCents += o.openingBalanceCents;
       balanceCents += o.currentBalanceCents;
       monthIncomeCents += o.monthIncomeCents;
       monthExpenseCents += o.monthExpenseCents;
@@ -60,16 +65,32 @@ export function useCashAccounts() {
       projectedCents += o.projectedBalanceCents;
     }
 
+    // Total monthly income & expenses across ALL accounts (cash + credit cards),
+    // excluding `cardPayment` transfers so card spending is never double-counted.
+    let totalMonthIncomeCents = 0;
+    let totalMonthExpenseCents = 0;
+    for (const tx of expandedTx) {
+      if (tx.type === 'cardPayment' || tx.type === 'transfer') continue;
+      if (toMonthKey(tx.dueDate) !== month) continue;
+      if (tx.type === 'income') totalMonthIncomeCents += tx.amountCents;
+      if (tx.type === 'expense') totalMonthExpenseCents += tx.amountCents;
+    }
+
     return {
+      openingBalanceCents,
       balanceCents,
       monthIncomeCents,
       monthExpenseCents,
       netDeltaCents: monthIncomeCents - monthExpenseCents,
+      totalMonthIncomeCents,
+      totalMonthExpenseCents,
+      totalMonthNetDeltaCents: totalMonthIncomeCents - totalMonthExpenseCents,
       plannedInflowCents,
       plannedOutflowCents,
       projectedCents,
+      isFutureMonth,
     };
-  }, [overviews]);
+  }, [overviews, expandedTx, month, isFutureMonth]);
 
   const saveAccount = async (input: CreateAccountInput) => {
     const saved = await store.finance.saveAccount(input);
@@ -89,22 +110,22 @@ export function useCashAccounts() {
     filterKind,
     setFilterKind,
     totals,
+    isFutureMonth,
     saveAccount,
     deleteAccount,
   };
 }
 
-/** Hook providing derived credit card invoice summaries, limits, and payment actions. */
+/** Hook providing month-aware credit card invoice summaries, cumulative unpaid invoices, and payment actions. */
 export function useCreditCards() {
   const { snapshot, store, month, refresh } = useSaldo();
 
   const expandedTx = useMemo(
     () =>
-      expandTransactionsWithRecurrences({
+      expandTransactionsThroughMonth({
         transactions: snapshot.transactions,
         recurrences: snapshot.recurrences,
-        startMonthKey: month,
-        months: 1,
+        throughMonthKey: month,
       }),
     [snapshot.transactions, snapshot.recurrences, month],
   );
@@ -122,18 +143,27 @@ export function useCreditCards() {
   const totals = useMemo(() => {
     let totalLimitCents = 0;
     let totalOpenInvoicesCents = 0;
+    let totalCumulativeOpenInvoicesCents = 0;
     let totalAvailableCents = 0;
 
     for (const s of summaries) {
       totalLimitCents += s.card.creditLimitCents;
       totalOpenInvoicesCents += s.remainingCents;
+      totalCumulativeOpenInvoicesCents += s.cumulativeUnpaidThroughPeriodCents;
       totalAvailableCents += s.availableLimitCents;
     }
 
     const usageRatio =
       totalLimitCents > 0 ? (totalLimitCents - totalAvailableCents) / totalLimitCents : 0;
 
-    return { totalLimitCents, totalOpenInvoicesCents, totalAvailableCents, usageRatio };
+    return {
+      totalLimitCents,
+      totalOpenInvoicesCents,
+      totalCumulativeOpenInvoicesCents,
+      priorOpenInvoicesCents: Math.max(0, totalCumulativeOpenInvoicesCents - totalOpenInvoicesCents),
+      totalAvailableCents,
+      usageRatio,
+    };
   }, [summaries]);
 
   const payInvoice = async (params: {

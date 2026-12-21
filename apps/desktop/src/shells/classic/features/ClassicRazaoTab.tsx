@@ -48,7 +48,7 @@ export function ClassicRazaoTab({
   const { overviews, totals: cash } = useCashAccounts();
   const { summaries: cards, totals: cardTotals } = useCreditCards();
   const ledger = useLedgerRegister();
-  const { projections, concentration, projectedAfterCardsCents } = useAnalytics(4);
+  const { projections, concentration, availableBalanceForMonthCents, projectedAfterCardsCents } = useAnalytics(4);
 
   const [winWidth, setWinWidth] = useState(() => (typeof window !== 'undefined' ? window.innerWidth : 1440));
   const [treeOpen, setTreeOpen] = useState(false);
@@ -63,8 +63,8 @@ export function ClassicRazaoTab({
 
   const docked = winWidth >= 1260;
   const marginPct =
-    cash.monthIncomeCents > 0
-      ? ((cash.netDeltaCents / cash.monthIncomeCents) * 100).toFixed(1).replace('.', ',')
+    cash.totalMonthIncomeCents > 0
+      ? ((cash.totalMonthNetDeltaCents / cash.totalMonthIncomeCents) * 100).toFixed(1).replace('.', ',')
       : '0,0';
 
   const exportCsv = () => {
@@ -76,7 +76,7 @@ export function ClassicRazaoTab({
     <div style={{ width: 270, height: '100%', background: p.rowOdd, borderRight: `1px solid ${p.border}`, overflowY: 'auto' }}>
       <div style={{ padding: '7px 12px', background: p.head, borderBottom: `1px solid ${p.border}`, display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 700, color: p.ink }}>
         <span>PLANO DE CONTAS</span>
-        <span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatBRL(cash.balanceCents)}</span>
+        <span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatBRL(cash.isFutureMonth ? cash.projectedCents : cash.balanceCents)}</span>
       </div>
       <button
         type="button"
@@ -139,7 +139,9 @@ export function ClassicRazaoTab({
             }}
           >
             <span>{o.account.name}</span>
-            <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>{formatNumericBRL(o.currentBalanceCents)}</span>
+            <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>
+              {formatNumericBRL(cash.isFutureMonth ? o.projectedBalanceCents : o.currentBalanceCents)}
+            </span>
           </button>
           <button
             type="button"
@@ -321,12 +323,17 @@ export function ClassicRazaoTab({
       {/* 6-KPI Strip */}
       <div style={{ display: 'grid', gridTemplateColumns: winWidth >= 960 ? 'repeat(6, 1fr)' : 'repeat(3, 1fr)', background: p.rowEven, borderBottom: `1px solid ${p.border}` }}>
         {[
-          ['SALDO DISPONÍVEL', formatBRL(cash.balanceCents), `${overviews.length} contas ativas`, p.ink],
-          ['ENTRADAS', `+${formatBRL(cash.monthIncomeCents)}`, 'Receitas do mês', p.green],
-          ['SAÍDAS', `-${formatBRL(cash.monthExpenseCents)}`, cash.plannedOutflowCents > 0 ? `${formatBRL(cash.plannedOutflowCents)} a pagar` : 'Sem pendentes', p.red],
+          [
+            cash.isFutureMonth ? 'SALDO PREVISTO MÊS' : 'SALDO DISPONÍVEL',
+            formatBRL(availableBalanceForMonthCents),
+            `${overviews.length} contas ativas`,
+            availableBalanceForMonthCents < 0 ? p.red : p.ink,
+          ],
+          ['ENTRADAS', `+${formatBRL(cash.totalMonthIncomeCents)}`, 'Receitas do mês', p.green],
+          ['SAÍDAS', `-${formatBRL(cash.totalMonthExpenseCents)}`, cash.plannedOutflowCents > 0 ? `${formatBRL(cash.plannedOutflowCents)} a pagar` : 'Contas + cartões', p.red],
           ['FATURAS ABERTAS', formatBRL(cardTotals.totalOpenInvoicesCents), `${cards.length} cartões · ${Math.round(cardTotals.usageRatio * 100)}% limite`, cardTotals.totalOpenInvoicesCents > 0 ? p.red : p.ink],
-          ['RESULTADO LÍQUIDO', `${cash.netDeltaCents >= 0 ? '+' : ''}${formatBRL(cash.netDeltaCents)}`, `Margem ${marginPct}% no mês`, cash.netDeltaCents >= 0 ? p.green : p.red],
-          ['PROJETADO FIM MÊS', formatBRL(projectedAfterCardsCents), 'Após pendentes + faturas', p.blue],
+          ['RESULTADO LÍQUIDO', `${cash.totalMonthNetDeltaCents >= 0 ? '+' : ''}${formatBRL(cash.totalMonthNetDeltaCents)}`, `Margem ${marginPct}% no mês`, cash.totalMonthNetDeltaCents >= 0 ? p.green : p.red],
+          ['PROJETADO FIM MÊS', formatBRL(projectedAfterCardsCents), 'Após pendentes + faturas', projectedAfterCardsCents < 0 ? p.red : p.blue],
         ].map(([lbl, val, sub, col]) => (
           <div key={lbl} style={{ padding: '9px 12px', borderRight: `1px solid ${p.grid}`, borderBottom: `1px solid ${p.grid}` }}>
             <div style={{ fontSize: 10, fontWeight: 700, color: p.muted, letterSpacing: '0.04em' }}>{lbl}</div>

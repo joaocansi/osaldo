@@ -114,9 +114,9 @@ export function ModernDashboardTab({
   const { overviews, totals: cash } = useCashAccounts();
   const { summaries: cards, totals: cardTotals } = useCreditCards();
   const { monthTransactions, togglePaid, accountById } = useLedgerRegister();
-  const { projections, concentration } = useAnalytics(3);
+  const { projections, concentration, availableBalanceForMonthCents, projectedAfterCardsCents } = useAnalytics(3);
 
-  const freeToSpend = cash.balanceCents - cash.plannedOutflowCents - cardTotals.totalOpenInvoicesCents;
+  const freeToSpend = projectedAfterCardsCents;
   const upcoming = monthTransactions
     .filter((t) => t.type === 'expense' && t.status !== 'paid')
     .slice(0, 4);
@@ -154,20 +154,22 @@ export function ModernDashboardTab({
             {formatBRL(freeToSpend)}
           </div>
           <div style={{ fontSize: 12.5, opacity: 0.65, marginTop: 10, fontVariantNumeric: 'tabular-nums' }}>
-            Contas {formatBRL(cash.balanceCents)} – Pendentes {formatBRL(cash.plannedOutflowCents)} – Faturas {formatBRL(cardTotals.totalOpenInvoicesCents)}
+            {cash.isFutureMonth ? 'Saldo previsto' : 'Contas'} {formatBRL(availableBalanceForMonthCents)}
+            {cash.plannedInflowCents > 0 ? ` + Prev. entradas ${formatBRL(cash.plannedInflowCents)}` : ''}
+            {' '}– Pendentes {formatBRL(cash.plannedOutflowCents)} – Faturas {formatBRL(cardTotals.totalOpenInvoicesCents)}
           </div>
         </div>
         <ModernCard p={p} style={{ padding: '22px 24px' }}>
           <div style={{ fontSize: 13.5, fontWeight: 600, color: p.muted }}>Entradas</div>
           <div style={{ fontSize: 26, fontWeight: 800, color: p.green, letterSpacing: '-0.02em', marginTop: 8, fontVariantNumeric: 'tabular-nums' }}>
-            {formatBRL(cash.monthIncomeCents)}
+            {formatBRL(cash.totalMonthIncomeCents)}
           </div>
           <div style={{ fontSize: 12.5, color: p.muted, marginTop: 8 }}>no mês</div>
         </ModernCard>
         <ModernCard p={p} style={{ padding: '22px 24px' }}>
           <div style={{ fontSize: 13.5, fontWeight: 600, color: p.muted }}>Saídas</div>
           <div style={{ fontSize: 26, fontWeight: 800, color: p.red, letterSpacing: '-0.02em', marginTop: 8, fontVariantNumeric: 'tabular-nums' }}>
-            {formatBRL(cash.monthExpenseCents)}
+            {formatBRL(cash.totalMonthExpenseCents)}
           </div>
           <div style={{ fontSize: 12.5, color: p.muted, marginTop: 8 }}>no mês</div>
         </ModernCard>
@@ -230,22 +232,25 @@ export function ModernDashboardTab({
               <div style={{ fontSize: 13, color: p.muted }}>Nenhuma conta ou cartão cadastrado ainda.</div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {overviews.map((o) => (
-                  <button
-                    key={o.account.id}
-                    type="button"
-                    onClick={() => onSelectAccount(o.account)}
-                    style={{ background: 'transparent', border: 'none', borderBottom: `1px solid ${p.border}`, padding: '4px 0 10px', display: 'flex', alignItems: 'center', gap: 11, cursor: 'pointer', width: '100%' }}
-                  >
-                    <div style={{ width: 34, height: 34, borderRadius: 99, background: p.surfaceAlt, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                      <Wallet size={16} color={p.muted} />
-                    </div>
-                    <span style={{ flex: 1, textAlign: 'left', fontSize: 14, fontWeight: 600, color: p.ink }}>{o.account.name}</span>
-                    <strong style={{ fontSize: 14, fontVariantNumeric: 'tabular-nums', color: o.currentBalanceCents < 0 ? p.red : p.ink }}>
-                      {formatBRL(o.currentBalanceCents)}
-                    </strong>
-                  </button>
-                ))}
+                {overviews.map((o) => {
+                  const displayBal = cash.isFutureMonth ? o.projectedBalanceCents : o.currentBalanceCents;
+                  return (
+                    <button
+                      key={o.account.id}
+                      type="button"
+                      onClick={() => onSelectAccount(o.account)}
+                      style={{ background: 'transparent', border: 'none', borderBottom: `1px solid ${p.border}`, padding: '4px 0 10px', display: 'flex', alignItems: 'center', gap: 11, cursor: 'pointer', width: '100%' }}
+                    >
+                      <div style={{ width: 34, height: 34, borderRadius: 99, background: p.surfaceAlt, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <Wallet size={16} color={p.muted} />
+                      </div>
+                      <span style={{ flex: 1, textAlign: 'left', fontSize: 14, fontWeight: 600, color: p.ink }}>{o.account.name}</span>
+                      <strong style={{ fontSize: 14, fontVariantNumeric: 'tabular-nums', color: displayBal < 0 ? p.red : p.ink }}>
+                        {formatBRL(displayBal)}
+                      </strong>
+                    </button>
+                  );
+                })}
                 {cards.map((c) => {
                   const theme = resolveCardVisualTheme(c.card.name, c.card.cardStyle);
                   return (

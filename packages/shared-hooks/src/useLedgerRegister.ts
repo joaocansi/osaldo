@@ -10,7 +10,7 @@ import {
   type UpdateTransactionPatch,
 } from '@saldo/core';
 import { useSaldo } from './context';
-import { useCashAccounts } from './useAccountsAndCards';
+import { useCashAccounts, useCreditCards } from './useAccountsAndCards';
 
 export type LedgerStatusFilter = 'all' | 'pending' | 'paid';
 
@@ -22,6 +22,7 @@ export type LedgerStatusFilter = 'all' | 'pending' | 'paid';
 export function useLedgerRegister() {
   const { snapshot, store, month, refresh } = useSaldo();
   const { totals: cashTotals, overviews } = useCashAccounts();
+  const { totals: cardTotals } = useCreditCards();
 
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<LedgerStatusFilter>('all');
@@ -76,11 +77,11 @@ export function useLedgerRegister() {
 
   const openingBaseCents = useMemo(() => {
     if (!selectedAccountId) {
-      return cashTotals.balanceCents - cashTotals.netDeltaCents;
+      return cashTotals.openingBalanceCents - cardTotals.priorOpenInvoicesCents;
     }
     const found = overviews.find((o) => o.account.id === selectedAccountId);
-    return found ? found.currentBalanceCents - found.monthNetDeltaCents : 0;
-  }, [selectedAccountId, cashTotals, overviews]);
+    return found ? found.openingBalanceCents : 0;
+  }, [selectedAccountId, cashTotals, cardTotals.priorOpenInvoicesCents, overviews]);
 
   const runningRows = useMemo(
     () =>

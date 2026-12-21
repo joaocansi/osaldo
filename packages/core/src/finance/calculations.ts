@@ -11,12 +11,16 @@ import type {
 
 export interface CashAccountOverview {
   account: FinanceAccount;
+  /** Starting balance entering `monthKey` (carries forward prior months when projecting ahead). */
+  openingBalanceCents: number;
+  /** Settled/carried-over balance for `monthKey`. */
   currentBalanceCents: number;
   monthIncomeCents: number;
   monthExpenseCents: number;
   monthNetDeltaCents: number;
   plannedInflowCents: number;
   plannedOutflowCents: number;
+  /** End-of-month projected balance for `monthKey` (cumulative across prior months when future). */
   projectedBalanceCents: number;
 }
 
@@ -26,6 +30,8 @@ export interface CardInvoiceSummary {
   totalChargesCents: number;
   paidCents: number;
   remainingCents: number;
+  /** Sum of all unpaid invoice balances for this card across all periods `<= period`. */
+  cumulativeUnpaidThroughPeriodCents: number;
   availableLimitCents: number;
   usageRatio: number;
 }
@@ -69,14 +75,19 @@ export interface BudgetStatusItem {
   status: 'ok' | 'warning' | 'exceeded';
 }
 
-/** Computes settled current cash balance (integer cents) for a non-card account. */
+/** Computes settled cash balance (integer cents) for a non-card account, optionally capped at `throughMonthKey`. */
 export function computeCashAccountBalanceCents(
   account: FinanceAccount,
   transactions: readonly FinanceTransaction[],
+  throughMonthKey?: string,
 ): number {
   let balance = account.openingBalanceCents;
   for (const tx of transactions) {
     if (tx.status !== 'paid') continue;
+    if (throughMonthKey) {
+      const txMonth = toMonthKey(tx.type === 'cardPayment' ? tx.date : tx.dueDate);
+      if (txMonth > throughMonthKey) continue;
+    }
     if (tx.type === 'income' && tx.accountId === account.id) {
       balance += tx.amountCents;
     } else if ((tx.type === 'expense' || tx.type === 'cardPayment') && tx.accountId === account.id) {
@@ -89,43 +100,83 @@ export function computeCashAccountBalanceCents(
   return balance;
 }
 
-/** Computes monthly summary & projection for a cash account. */
+/**
+ * Computes month-aware summary & cumulative projection for a cash account.
+ * When `monthKey` is in the future relative to `referenceMonthKey`, carries forward
+ * every prior month's settled and unpaid/projected cash flows so navigating across
+ * months always reflects the true balance on that target date.
+ */
 export function computeCashAccountOverview(
   account: FinanceAccount,
   transactions: readonly FinanceTransaction[],
   monthKey: string,
+  referenceMonthKey: string = toMonthKey(new Date()),
 ): CashAccountOverview {
-  const currentBalanceCents = computeCashAccountBalanceCents(account, transactions);
+  const prevMonthKey = addMonthsToKey(monthKey, -1);
+  const settledThroughMonth = computeCashAccountBalanceCents(account, transactions, monthKey);
+  const settledBeforeMonth = computeCashAccountBalanceCents(account, transactions, prevMonthKey);
+
   let monthIncomeCents = 0;
   let monthExpenseCents = 0;
   let plannedInflowCents = 0;
   let plannedOutflowCents = 0;
+  let priorUnpaidDeltaCents = 0;
 
   for (const tx of transactions) {
     const txMonth = toMonthKey(tx.type === 'cardPayment' ? tx.date : tx.dueDate);
-    if (txMonth !== monthKey) continue;
+    if (txMonth > monthKey) continue;
+
     const isPaid = tx.status === 'paid';
+    let signedDelta = 0;
     if (tx.type === 'income' && tx.accountId === account.id) {
-      monthIncomeCents += tx.amountCents;
-      if (!isPaid) plannedInflowCents += tx.amountCents;
+      signedDelta = tx.amountCents;
+      if (txMonth === monthKey) {
+        monthIncomeCents += tx.amountCents;
+        if (!isPaid) plannedInflowCents += tx.amountCents;
+      }
     } else if ((tx.type === 'expense' || tx.type === 'cardPayment') && tx.accountId === account.id) {
-      monthExpenseCents += tx.amountCents;
-      if (!isPaid) plannedOutflowCents += tx.amountCents;
+      signedDelta = -tx.amountCents;
+      if (txMonth === monthKey) {
+        monthExpenseCents += tx.amountCents;
+        if (!isPaid) plannedOutflowCents += tx.amountCents;
+      }
     } else if (tx.type === 'transfer') {
-      if (tx.accountId === account.id && !isPaid) plannedOutflowCents += tx.amountCents;
-      if (tx.targetAccountId === account.id && !isPaid) plannedInflowCents += tx.amountCents;
+      if (tx.accountId === account.id) {
+        signedDelta -= tx.amountCents;
+        if (txMonth === monthKey && !isPaid) plannedOutflowCents += tx.amountCents;
+      }
+      if (tx.targetAccountId === account.id) {
+        signedDelta += tx.amountCents;
+        if (txMonth === monthKey && !isPaid) plannedInflowCents += tx.amountCents;
+      }
+    }
+
+    if (!isPaid && txMonth < monthKey && monthKey >= referenceMonthKey) {
+      priorUnpaidDeltaCents += signedDelta;
     }
   }
 
+  const isPastMonth = monthKey < referenceMonthKey;
+  const openingBalanceCents = isPastMonth
+    ? settledBeforeMonth
+    : settledBeforeMonth + priorUnpaidDeltaCents;
+  const currentBalanceCents = isPastMonth
+    ? settledThroughMonth
+    : settledThroughMonth + priorUnpaidDeltaCents;
+  const projectedBalanceCents = isPastMonth
+    ? settledThroughMonth
+    : currentBalanceCents + plannedInflowCents - plannedOutflowCents;
+
   return {
     account,
+    openingBalanceCents,
     currentBalanceCents,
     monthIncomeCents,
     monthExpenseCents,
     monthNetDeltaCents: monthIncomeCents - monthExpenseCents,
     plannedInflowCents,
     plannedOutflowCents,
-    projectedBalanceCents: currentBalanceCents + plannedInflowCents - plannedOutflowCents,
+    projectedBalanceCents,
   };
 }
 
@@ -149,7 +200,7 @@ export function resolveCardInvoiceDueDate(
   return `${target.getFullYear()}-${mm}-${dd}`;
 }
 
-/** Computes invoice totals, remaining balance, and available limit for a card. */
+/** Computes invoice totals, remaining balance, cumulative unpaid through `period`, and available limit for a card. */
 export function computeCardInvoiceSummary(
   card: FinanceAccount,
   transactions: readonly FinanceTransaction[],
@@ -159,15 +210,31 @@ export function computeCardInvoiceSummary(
   let paidCents = 0;
   let allOpenChargesCents = 0;
   let allPaidCents = 0;
+  const chargesByPeriod = new Map<string, number>();
+  const paidByPeriod = new Map<string, number>();
 
   for (const tx of transactions) {
     if (tx.type === 'expense' && tx.accountId === card.id) {
+      const txPeriod = toMonthKey(tx.dueDate);
       allOpenChargesCents += tx.amountCents;
-      if (toMonthKey(tx.dueDate) === period) totalChargesCents += tx.amountCents;
+      if (txPeriod === period) totalChargesCents += tx.amountCents;
+      if (txPeriod <= period) {
+        chargesByPeriod.set(txPeriod, (chargesByPeriod.get(txPeriod) ?? 0) + tx.amountCents);
+      }
     } else if (tx.type === 'cardPayment' && tx.targetAccountId === card.id) {
+      const txPeriod = toMonthKey(tx.dueDate);
       allPaidCents += tx.amountCents;
-      if (toMonthKey(tx.dueDate) === period) paidCents += tx.amountCents;
+      if (txPeriod === period) paidCents += tx.amountCents;
+      if (txPeriod <= period) {
+        paidByPeriod.set(txPeriod, (paidByPeriod.get(txPeriod) ?? 0) + tx.amountCents);
+      }
     }
+  }
+
+  let cumulativeUnpaidThroughPeriodCents = 0;
+  for (const [pKey, charged] of chargesByPeriod.entries()) {
+    const pPaid = paidByPeriod.get(pKey) ?? 0;
+    cumulativeUnpaidThroughPeriodCents += Math.max(0, charged - pPaid);
   }
 
   const remainingCents = Math.max(0, totalChargesCents - paidCents);
@@ -181,6 +248,7 @@ export function computeCardInvoiceSummary(
     totalChargesCents,
     paidCents,
     remainingCents,
+    cumulativeUnpaidThroughPeriodCents,
     availableLimitCents,
     usageRatio,
   };
