@@ -1,10 +1,12 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ClassicPalette } from '@saldo/design-tokens';
 
-/** Sharp utilitarian button for Ledger Classic Mobile. */
+/** Sharp utilitarian button for Ledger Classic Mobile with optional vector icon. */
 export function ClassicButton({
   p,
   label,
+  icon,
   onPress,
   primary = false,
   danger = false,
@@ -13,6 +15,7 @@ export function ClassicButton({
 }: {
   p: ClassicPalette;
   label: string;
+  icon?: ReactNode;
   onPress?: () => void;
   primary?: boolean;
   danger?: boolean;
@@ -38,6 +41,7 @@ export function ClassicButton({
         },
       ]}
     >
+      {icon ? <View style={styles.iconWrap}>{icon}</View> : null}
       <Text
         numberOfLines={1}
         style={[
@@ -55,6 +59,12 @@ const styles = StyleSheet.create({
   btn: {
     borderRadius: 3,
     borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+  },
+  iconWrap: {
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -1,38 +1,129 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ChevronLeft, ChevronRight, Moon, Settings, Sun } from 'lucide-react-native';
+import { addMonthsToKey, formatShortMonthLabel } from '@saldo/core';
 import type { ClassicPalette } from '@saldo/design-tokens';
-import { ClassicButton } from '../ui/ClassicButton';
-import { ClassicMonthStepper } from '../ui/ClassicMonthStepper';
+import { ClassicSaldoMark } from '../ui/ClassicSaldoMark';
 
-/** Dense utilitarian top bar for Ledger Classic Mobile. */
+/**
+ * Persistent top accounting bar for Ledger Classic Mobile:
+ * Saldo SVG emblem + brand, compact month stepper, 1-tap Theme toggle, and 1-tap Settings gear.
+ */
 export function ClassicMobileHeader({
   p,
   month,
+  settingsActive,
   onChangeMonth,
-  onNewTx,
+  onToggleTheme,
+  onOpenSettings,
 }: {
   p: ClassicPalette;
   month: string;
+  settingsActive: boolean;
   onChangeMonth: (next: string) => void;
-  onNewTx: () => void;
+  onToggleTheme: () => void;
+  onOpenSettings: () => void;
 }) {
   return (
-    <View style={[styles.header, { backgroundColor: p.chrome, borderBottomColor: p.border }]}>
-      <Text style={[styles.brand, { color: p.ink }]}>Saldo</Text>
-      <ClassicMonthStepper p={p} month={month} onChange={onChangeMonth} />
-      <ClassicButton p={p} label="+ Novo" primary compact onPress={onNewTx} />
+    <View style={[styles.bar, { backgroundColor: p.chrome, borderBottomColor: p.border }]}>
+      <View style={styles.brand}>
+        <ClassicSaldoMark size={22} />
+        <Text style={[styles.brandText, { color: p.ink }]}>SALDO</Text>
+      </View>
+
+      <View style={styles.stepper}>
+        <Pressable
+          onPress={() => onChangeMonth(addMonthsToKey(month, -1))}
+          style={[styles.stepBtn, { backgroundColor: p.bg, borderColor: p.border }]}
+        >
+          <ChevronLeft size={14} color={p.ink} />
+        </Pressable>
+        <Text numberOfLines={1} style={[styles.monthText, { color: p.ink }]}>
+          {formatShortMonthLabel(month)}
+        </Text>
+        <Pressable
+          onPress={() => onChangeMonth(addMonthsToKey(month, 1))}
+          style={[styles.stepBtn, { backgroundColor: p.bg, borderColor: p.border }]}
+        >
+          <ChevronRight size={14} color={p.ink} />
+        </Pressable>
+      </View>
+
+      <View style={styles.actions}>
+        <Pressable
+          accessibilityLabel={p.dark ? 'Mudar para Claro' : 'Mudar para Escuro'}
+          onPress={onToggleTheme}
+          style={[styles.iconBtn, { backgroundColor: p.bg, borderColor: p.border }]}
+        >
+          {p.dark ? <Sun size={15} color={p.ink} /> : <Moon size={15} color={p.ink} />}
+        </Pressable>
+        <Pressable
+          accessibilityLabel="Configurações"
+          onPress={onOpenSettings}
+          style={[
+            styles.iconBtn,
+            {
+              backgroundColor: settingsActive ? p.accentBg : p.bg,
+              borderColor: settingsActive ? p.accentBg : p.border,
+            },
+          ]}
+        >
+          <Settings size={15} color={settingsActive ? p.accentInk : p.ink} />
+        </Pressable>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
+  bar: {
+    height: 46,
+    paddingHorizontal: 10,
+    borderBottomWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    gap: 8,
+    gap: 6,
   },
-  brand: { fontSize: 15, fontWeight: '800' },
+  brand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  brandText: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+  },
+  stepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  stepBtn: {
+    width: 26,
+    height: 26,
+    borderRadius: 3,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  monthText: {
+    fontSize: 12,
+    fontWeight: '700',
+    minWidth: 66,
+    textAlign: 'center',
+  },
+  actions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  iconBtn: {
+    width: 30,
+    height: 28,
+    borderRadius: 3,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

@@ -17,8 +17,7 @@ import {
 import { ClassicAccountDetailScreen } from './features/ClassicAccountDetailScreen';
 import { ClassicAccountsScreen } from './features/ClassicAccountsScreen';
 import { ClassicCardsScreen } from './features/ClassicCardsScreen';
-import { ClassicFixedScreen } from './features/ClassicFixedScreen';
-import { ClassicMoreScreen } from './features/ClassicMoreScreen';
+import { ClassicMoreScreen, type ClassicMoreSection } from './features/ClassicMoreScreen';
 import { ClassicRazaoScreen } from './features/ClassicRazaoScreen';
 import { ClassicBottomTabs, type ClassicMobileTabId } from './layout/ClassicBottomTabs';
 import { ClassicMobileHeader } from './layout/ClassicMobileHeader';
@@ -30,17 +29,18 @@ import { ClassicTransactionModal } from './modals/ClassicTransactionModal';
 
 /**
  * Thin Ledger Classic Mobile Shell aggregator (React Native).
- * Composes header, active tab or individual Account/Card detail screen,
- * bottom tab bar, and isolated modal sheets from `./modals/*`.
+ * Composes persistent top bar (with Saldo emblem, Theme toggle & 1-tap Settings gear),
+ * active tab or Account/Card detail screen, centered-`+` bottom bar, and isolated modals.
  */
 export function ClassicMobileShell() {
-  const { snapshot, month, setMonth } = useSaldo();
+  const { snapshot, store, month, setMonth } = useSaldo();
   const { cashAccounts, saveAccount, deleteAccount } = useCashAccounts();
   const { payInvoice } = useCreditCards();
   const { createTransaction, updateTransaction, deleteTransaction } = useLedgerRegister();
   const { saveBudget } = useBudgets();
 
   const [tab, setTab] = useState<ClassicMobileTabId>('ledger');
+  const [moreSection, setMoreSection] = useState<ClassicMoreSection>('hub');
   const [detailAccountId, setDetailAccountId] = useState<string | null>(null);
   const [txModal, setTxModal] = useState<{
     type?: TransactionType;
@@ -65,13 +65,23 @@ export function ClassicMobileShell() {
     }
   };
 
+  const openMoreSection = (sec: ClassicMoreSection) => {
+    setDetailAccountId(null);
+    setMoreSection(sec);
+    setTab('more');
+  };
+
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: p.canvas }]}>
       <ClassicMobileHeader
         p={p}
         month={month}
+        settingsActive={tab === 'more' && moreSection === 'settings'}
         onChangeMonth={setMonth}
-        onNewTx={() => setTxModal({ type: 'expense' })}
+        onToggleTheme={() =>
+          void store.updateAppearance({ themeMode: p.dark ? 'light' : 'dark' })
+        }
+        onOpenSettings={() => openMoreSection('settings')}
       />
 
       {detailAccount ? (
@@ -96,6 +106,7 @@ export function ClassicMobileShell() {
               p={p}
               onNewTx={() => setTxModal({ type: 'expense' })}
               onTransfer={() => setTxModal({ type: 'transfer' })}
+              onOpenConsultas={() => openMoreSection('consultas')}
               onEditTx={(tx) => setTxModal({ editing: tx })}
               onDeleteTx={requestDeleteTx}
             />
@@ -116,15 +127,17 @@ export function ClassicMobileShell() {
               onPayCard={(summary) => setPayModal(summary)}
             />
           ) : null}
-          {tab === 'fixed' ? (
-            <ClassicFixedScreen
+          {tab === 'more' ? (
+            <ClassicMoreScreen
               p={p}
-              onNewTx={() => setTxModal({ type: 'expense' })}
+              initialSection={moreSection}
+              onSectionChange={setMoreSection}
+              onNewFixed={() => setTxModal({ type: 'expense' })}
+              onNewBudget={() => setBudgetModal(true)}
               onEditTx={(tx) => setTxModal({ editing: tx })}
               onDeleteTx={requestDeleteTx}
             />
           ) : null}
-          {tab === 'more' ? <ClassicMoreScreen p={p} onNewBudget={() => setBudgetModal(true)} /> : null}
         </>
       )}
 
@@ -133,8 +146,10 @@ export function ClassicMobileShell() {
         active={tab}
         onSelect={(next) => {
           setDetailAccountId(null);
+          if (next === 'more') setMoreSection('hub');
           setTab(next);
         }}
+        onNewTx={() => setTxModal({ type: 'expense' })}
       />
 
       {txModal ? (

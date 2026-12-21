@@ -20,6 +20,7 @@ import { ModernExtratoScreen } from './features/ModernExtratoScreen';
 import { ModernHomeScreen } from './features/ModernHomeScreen';
 import { ModernMoreScreen, type ModernMoreSection } from './features/ModernMoreScreen';
 import { ModernBottomBar, type ModernMobileTabId } from './layout/ModernBottomBar';
+import { ModernMobileHeader } from './layout/ModernMobileHeader';
 import { ModernAccountModal } from './modals/ModernAccountModal';
 import { ModernBudgetModal } from './modals/ModernBudgetModal';
 import { ModernInvoicePaymentModal } from './modals/ModernInvoicePaymentModal';
@@ -29,18 +30,18 @@ import { ModernTransactionModal } from './modals/ModernTransactionModal';
 
 /**
  * Thin Modern Mobile Shell aggregator (React Native).
- * Composes active feature screen or individual Account/Card detail screen,
- * Option 1 Hold-to-Talk bottom bar, and isolated modal sheets from `./modals/*`.
+ * Composes persistent top bar (SaldoMark SVG, Month pill, Theme, Assistant & 1-tap Settings gear),
+ * active feature screen or Account/Card detail screen, Option 1 bottom bar, and isolated modals.
  */
 export function ModernMobileShell() {
-  const { snapshot, month } = useSaldo();
+  const { snapshot, store, month, setMonth } = useSaldo();
   const { cashAccounts, saveAccount, deleteAccount } = useCashAccounts();
   const { payInvoice } = useCreditCards();
   const { createTransaction, updateTransaction, deleteTransaction } = useLedgerRegister();
   const { saveBudget } = useBudgets();
 
   const [tab, setTab] = useState<ModernMobileTabId>('home');
-  const [moreSection, setMoreSection] = useState<ModernMoreSection>('fixed');
+  const [moreSection, setMoreSection] = useState<ModernMoreSection>('hub');
   const [extratoMode, setExtratoMode] = useState<'list' | 'agenda'>('list');
   const [detailAccountId, setDetailAccountId] = useState<string | null>(null);
   const [quickOpen, setQuickOpen] = useState(false);
@@ -76,6 +77,19 @@ export function ModernMobileShell() {
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: p.bg }]}>
+      <ModernMobileHeader
+        p={p}
+        month={month}
+        settingsActive={tab === 'more' && moreSection === 'settings'}
+        assistantActive={tab === 'more' && moreSection === 'assistant'}
+        onChangeMonth={setMonth}
+        onToggleTheme={() =>
+          void store.updateAppearance({ themeMode: p.dark ? 'light' : 'dark' })
+        }
+        onOpenAssistant={() => openMore('assistant')}
+        onOpenSettings={() => openMore('settings')}
+      />
+
       {detailAccount ? (
         <ModernAccountDetailScreen
           p={p}
@@ -99,6 +113,7 @@ export function ModernMobileShell() {
               onSelectAccount={(acc) => setDetailAccountId(acc.id)}
               onEditTx={(tx) => setTxModal({ editing: tx })}
               onOpenExtrato={() => setTab('extrato')}
+              onOpenFixed={() => openMore('fixed')}
             />
           ) : null}
           {tab === 'extrato' ? (
@@ -123,9 +138,9 @@ export function ModernMobileShell() {
           ) : null}
           {tab === 'more' ? (
             <ModernMoreScreen
-              key={moreSection}
               p={p}
               initialSection={moreSection}
+              onSectionChange={setMoreSection}
               onNewFixed={() => setTxModal({ type: 'expense' })}
               onNewBudget={() => setBudgetModal(true)}
               onEditTx={(tx) => setTxModal({ editing: tx })}
@@ -141,6 +156,7 @@ export function ModernMobileShell() {
         voiceEnabled={snapshot.ai.voiceEnabled}
         onSelect={(next) => {
           setDetailAccountId(null);
+          if (next === 'more') setMoreSection('hub');
           setTab(next);
         }}
         onTapQuickAction={() => setQuickOpen(true)}

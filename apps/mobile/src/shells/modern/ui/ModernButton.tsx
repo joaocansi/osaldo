@@ -1,10 +1,12 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ModernPalette } from '@saldo/design-tokens';
 
-/** Rounded pill action button for Modern Mobile. */
+/** Rounded pill action button for Modern Mobile with optional vector icon. */
 export function ModernButton({
   p,
   label,
+  icon,
   onPress,
   primary = false,
   danger = false,
@@ -13,6 +15,7 @@ export function ModernButton({
 }: {
   p: ModernPalette;
   label: string;
+  icon?: ReactNode;
   onPress?: () => void;
   primary?: boolean;
   danger?: boolean;
@@ -30,7 +33,7 @@ export function ModernButton({
       style={[
         styles.btn,
         {
-          height: compact ? 32 : 40,
+          height: compact ? 34 : 40,
           paddingHorizontal: compact ? 12 : 16,
           backgroundColor: bg,
           borderColor,
@@ -38,6 +41,7 @@ export function ModernButton({
         },
       ]}
     >
+      {icon ? <View style={styles.iconWrap}>{icon}</View> : null}
       <Text numberOfLines={1} style={[styles.label, { color: fg, fontSize: compact ? 12 : 13.5 }]}>
         {label}
       </Text>
@@ -47,10 +51,13 @@ export function ModernButton({
 
 const styles = StyleSheet.create({
   btn: {
-    borderRadius: 12,
+    borderRadius: 999,
     borderWidth: 1,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
   },
+  iconWrap: { alignItems: 'center', justifyContent: 'center' },
   label: { fontWeight: '700' },
 });
