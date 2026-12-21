@@ -3,10 +3,16 @@ import { InMemoryDatabaseAdapter, SaldoStore } from '@saldo/core';
 import { SaldoProvider, useSaldo } from '@saldo/shared-hooks';
 import { ClassicMobileShell } from './shells/classic/ClassicMobileShell';
 import { ModernMobileShell } from './shells/modern/ModernMobileShell';
+import { MOBILE_UI_VARIANT } from './uiVariant';
 
 function MobileShellRouter() {
   const { snapshot } = useSaldo();
-  return snapshot.appearance.mobileUiStyle === 'modern'
+  const effectiveStyle =
+    MOBILE_UI_VARIANT === 'both'
+      ? snapshot.appearance.mobileUiStyle
+      : MOBILE_UI_VARIANT;
+
+  return effectiveStyle === 'modern'
     ? <ModernMobileShell />
     : <ClassicMobileShell />;
 }
