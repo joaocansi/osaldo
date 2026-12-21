@@ -9,7 +9,10 @@ import {
   useLedgerRegister,
   useSaldo,
 } from '@saldo/shared-hooks';
-import { ModernButton, ModernCard, ModernMonthStepper, ModernProgressBar } from '../ui/ModernPrimitives';
+import { ModernButton } from '../ui/ModernButton';
+import { ModernCard } from '../ui/ModernCard';
+import { ModernMonthStepper } from '../ui/ModernMonthStepper';
+import { ModernProgressBar } from '../ui/ModernProgressBar';
 
 const WEEK_LABELS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'] as const;
 

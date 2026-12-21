@@ -5,6 +5,7 @@ import {
   type AppearanceSettings,
   type FinanceAccount,
   type FinanceBudget,
+  type FinanceRecurrence,
   type FinanceTransaction,
 } from '../domain/types';
 import { FinanceService } from '../finance/finance-service';
@@ -16,6 +17,7 @@ export interface SaldoSnapshot {
   displayName: string | null;
   accounts: FinanceAccount[];
   transactions: FinanceTransaction[];
+  recurrences: FinanceRecurrence[];
   budgets: FinanceBudget[];
   appearance: AppearanceSettings;
   ai: AISettings;
@@ -35,6 +37,7 @@ export class SaldoStore {
     displayName: null,
     accounts: [],
     transactions: [],
+    recurrences: [],
     budgets: [],
     appearance: DEFAULT_APPEARANCE_SETTINGS,
     ai: DEFAULT_AI_SETTINGS,
@@ -55,9 +58,10 @@ export class SaldoStore {
   };
 
   async hydrate(): Promise<void> {
-    const [accounts, transactions, budgets, namePref, appPref, aiPref] = await Promise.all([
+    const [accounts, transactions, recurrences, budgets, namePref, appPref, aiPref] = await Promise.all([
       this.db.listAccounts(),
       this.db.listTransactions(),
+      this.db.listRecurrences(),
       this.db.listBudgets(),
       this.db.getPreference('profile.display_name'),
       this.db.getPreference('appearance.settings'),
@@ -69,6 +73,7 @@ export class SaldoStore {
       displayName: namePref ? (JSON.parse(namePref.valueJson) as string) : null,
       accounts,
       transactions,
+      recurrences,
       budgets,
       appearance: appPref
         ? { ...DEFAULT_APPEARANCE_SETTINGS, ...(JSON.parse(appPref.valueJson) as Partial<AppearanceSettings>) }

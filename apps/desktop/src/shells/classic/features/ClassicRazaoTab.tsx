@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Search, Trash2 } from 'lucide-react';
+import { ExternalLink, Pencil, Search, Trash2 } from 'lucide-react';
 import {
   formatBRL,
   formatMonthLabel,
   formatNumericBRL,
   formatShortDate,
   formatShortMonthLabel,
+  type FinanceAccount,
+  type FinanceTransaction,
 } from '@saldo/core';
 import type { ClassicPalette } from '@saldo/design-tokens';
 import {
@@ -15,7 +17,8 @@ import {
   useLedgerRegister,
   useSaldo,
 } from '@saldo/shared-hooks';
-import { ClassicMonthStepper, LedgerButton } from '../ui/ClassicPrimitives';
+import { ClassicMonthStepper } from '../ui/ClassicMonthStepper';
+import { LedgerButton } from '../ui/LedgerButton';
 
 /**
  * Ledger Classic `Razão` home tab with wrapping 30px toolbar, 6-KPI strip,
@@ -28,12 +31,18 @@ export function ClassicRazaoTab({
   onTransfer,
   onNewAccount,
   onOpenCommand,
+  onOpenAccount,
+  onEditTx,
+  onDeleteTx,
 }: {
   p: ClassicPalette;
   onNewTx: () => void;
   onTransfer: () => void;
   onNewAccount: () => void;
   onOpenCommand: () => void;
+  onOpenAccount: (acc: FinanceAccount) => void;
+  onEditTx: (tx: FinanceTransaction) => void;
+  onDeleteTx: (tx: FinanceTransaction) => void;
 }) {
   const { month, setMonth } = useSaldo();
   const { overviews, totals: cash } = useCashAccounts();
@@ -96,59 +105,109 @@ export function ClassicRazaoTab({
         ▾ ATIVOS (CONTAS)
       </div>
       {overviews.map((o) => (
-        <button
+        <div
           key={o.account.id}
-          type="button"
-          onClick={() => {
-            ledger.setSelectedAccountId(o.account.id);
+          onDoubleClick={() => {
             setTreeOpen(false);
+            onOpenAccount(o.account);
           }}
           style={{
             width: '100%',
-            padding: '7px 12px 7px 20px',
             background: ledger.selectedAccountId === o.account.id ? `${p.blue}18` : 'transparent',
-            border: 'none',
             borderBottom: `1px solid ${p.grid}`,
             display: 'flex',
-            justifyContent: 'space-between',
-            fontSize: 12,
-            color: p.ink,
-            cursor: 'pointer',
+            alignItems: 'center',
           }}
         >
-          <span>{o.account.name}</span>
-          <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>{formatNumericBRL(o.currentBalanceCents)}</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => {
+              ledger.setSelectedAccountId(o.account.id);
+              setTreeOpen(false);
+            }}
+            style={{
+              flex: 1,
+              padding: '7px 6px 7px 20px',
+              background: 'transparent',
+              border: 'none',
+              display: 'flex',
+              justifyContent: 'space-between',
+              fontSize: 12,
+              color: p.ink,
+              cursor: 'pointer',
+              textAlign: 'left',
+            }}
+          >
+            <span>{o.account.name}</span>
+            <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>{formatNumericBRL(o.currentBalanceCents)}</span>
+          </button>
+          <button
+            type="button"
+            title={`Abrir detalhes de ${o.account.name}`}
+            onClick={() => {
+              setTreeOpen(false);
+              onOpenAccount(o.account);
+            }}
+            style={{ padding: '4px 8px 4px 4px', background: 'transparent', border: 'none', color: p.muted, cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}
+          >
+            <ExternalLink size={12} />
+          </button>
+        </div>
       ))}
       <div style={{ padding: '6px 12px', background: p.subHead, fontSize: 10.5, fontWeight: 700, color: p.muted }}>
         ▾ PASSIVOS (CARTÕES)
       </div>
       {cards.map((c) => (
-        <button
+        <div
           key={c.card.id}
-          type="button"
-          onClick={() => {
-            ledger.setSelectedAccountId(c.card.id);
+          onDoubleClick={() => {
             setTreeOpen(false);
+            onOpenAccount(c.card);
           }}
           style={{
             width: '100%',
-            padding: '7px 12px 7px 20px',
             background: ledger.selectedAccountId === c.card.id ? `${p.blue}18` : 'transparent',
-            border: 'none',
             borderBottom: `1px solid ${p.grid}`,
             display: 'flex',
-            justifyContent: 'space-between',
-            fontSize: 12,
-            color: p.ink,
-            cursor: 'pointer',
+            alignItems: 'center',
           }}
         >
-          <span>{c.card.name}{c.card.lastFourDigits ? ` ••${c.card.lastFourDigits}` : ''}</span>
-          <span style={{ fontVariantNumeric: 'tabular-nums', color: p.red, fontWeight: 600 }}>
-            -{formatNumericBRL(c.remainingCents)}
-          </span>
-        </button>
+          <button
+            type="button"
+            onClick={() => {
+              ledger.setSelectedAccountId(c.card.id);
+              setTreeOpen(false);
+            }}
+            style={{
+              flex: 1,
+              padding: '7px 6px 7px 20px',
+              background: 'transparent',
+              border: 'none',
+              display: 'flex',
+              justifyContent: 'space-between',
+              fontSize: 12,
+              color: p.ink,
+              cursor: 'pointer',
+              textAlign: 'left',
+            }}
+          >
+            <span>{c.card.name}{c.card.lastFourDigits ? ` ••${c.card.lastFourDigits}` : ''}</span>
+            <span style={{ fontVariantNumeric: 'tabular-nums', color: p.red, fontWeight: 600 }}>
+              -{formatNumericBRL(c.remainingCents)}
+            </span>
+          </button>
+          <button
+            type="button"
+            title={`Abrir fatura de ${c.card.name}`}
+            onClick={() => {
+              setTreeOpen(false);
+              onOpenAccount(c.card);
+            }}
+            style={{ padding: '4px 8px 4px 4px', background: 'transparent', border: 'none', color: p.muted, cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}
+          >
+            <ExternalLink size={12} />
+          </button>
+        </div>
       ))}
     </div>
   );
@@ -315,13 +374,17 @@ export function ClassicRazaoTab({
                     const paid = tx.status === 'paid';
                     const acc = ledger.accountById.get(tx.accountId);
                     return (
-                      <tr key={tx.id} style={{ background: idx % 2 === 1 ? p.rowOdd : p.rowEven, borderBottom: `1px solid ${p.grid}` }}>
+                      <tr
+                        key={tx.id}
+                        onDoubleClick={() => onEditTx(tx)}
+                        style={{ background: idx % 2 === 1 ? p.rowOdd : p.rowEven, borderBottom: `1px solid ${p.grid}` }}
+                      >
                         <td style={{ padding: '7px 10px', color: p.muted }}>{formatShortDate(tx.date, true)}</td>
                         <td style={{ padding: '7px 10px', color: p.muted }}>{formatShortDate(tx.dueDate).slice(0, 5)}</td>
                         <td style={{ padding: '7px 10px' }}>
                           <button
                             type="button"
-                            onClick={() => void ledger.togglePaid(tx.id)}
+                            onClick={() => void ledger.togglePaid(tx)}
                             style={{
                               padding: '2px 7px',
                               borderRadius: 2,
@@ -333,11 +396,13 @@ export function ClassicRazaoTab({
                               cursor: 'pointer',
                             }}
                           >
-                            {paid ? 'PAGO' : 'PEND'}
+                            {paid ? 'PAGO' : tx.projected ? 'PREV' : 'PEND'}
                           </button>
                         </td>
                         <td style={{ padding: '7px 10px', fontWeight: 600, color: p.ink }}>
-                          {tx.name}{tx.installmentCount > 1 ? ` [${tx.installmentNumber}/${tx.installmentCount}]` : ''}
+                          {tx.name}
+                          {tx.installmentCount > 1 ? ` [${tx.installmentNumber}/${tx.installmentCount}]` : ''}
+                          {tx.seriesId ? ' · Mensal' : ''}
                         </td>
                         <td style={{ padding: '7px 10px', color: p.muted }}>{tx.category}</td>
                         <td style={{ padding: '7px 10px', color: p.muted }}>{acc?.name ?? '—'}</td>
@@ -350,11 +415,19 @@ export function ClassicRazaoTab({
                         <td style={{ padding: '7px 10px', textAlign: 'right', fontWeight: 700, color: p.ink }}>
                           {formatNumericBRL(runningBalanceCents)}
                         </td>
-                        <td style={{ padding: '7px 10px', textAlign: 'right' }}>
+                        <td style={{ padding: '7px 10px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                          <button
+                            type="button"
+                            title="Editar"
+                            onClick={() => onEditTx(tx)}
+                            style={{ background: 'none', border: 'none', color: p.muted, cursor: 'pointer', marginRight: 6 }}
+                          >
+                            <Pencil size={13} />
+                          </button>
                           <button
                             type="button"
                             title="Excluir"
-                            onClick={() => void ledger.deleteTransaction(tx.id, 'onlyThis')}
+                            onClick={() => onDeleteTx(tx)}
                             style={{ background: 'none', border: 'none', color: p.muted, cursor: 'pointer' }}
                           >
                             <Trash2 size={14} />

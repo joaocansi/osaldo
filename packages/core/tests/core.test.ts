@@ -11,7 +11,9 @@ import {
   computeCashFlowProjection,
   computeRunningLedger,
   computeSpendingConcentration,
+  expandTransactionsWithRecurrences,
   formatBRL,
+  formatCentsDigitsInput,
   parseBRLToCents,
   resolveCardInvoiceDueDate,
   type CryptoAdapter,
@@ -39,6 +41,71 @@ describe('@saldo/core — money & formatting', () => {
     expect(formatBRL(155555510)).toBe('R$ 1.555.555,10');
     expect(formatBRL(-1232333)).toBe('-R$ 12.323,33');
     expect(parseBRLToCents('1.555.555,10')).toBe(155555510);
+  });
+
+  it('masks numeric digits live as Brazilian currency and strips non-digits', () => {
+    expect(formatCentsDigitsInput('111111')).toEqual({ display: '1.111,11', cents: 111111 });
+    expect(formatCentsDigitsInput('abc12!@#34')).toEqual({ display: '12,34', cents: 1234 });
+    expect(formatCentsDigitsInput('5')).toEqual({ display: '0,05', cents: 5 });
+    expect(formatCentsDigitsInput('xyz')).toEqual({ display: '', cents: 0 });
+  });
+});
+
+describe('@saldo/core — true infinite monthly recurrences', () => {
+  it('stores 1 rule + 1 row, projects infinitely to any future year, and supports materialization + stop', async () => {
+    const db = new InMemoryDatabaseAdapter();
+    const store = new SaldoStore(db, 'dev-a');
+    const acc = await store.finance.saveAccount({ name: 'Itaú', kind: 'account', openingBalanceCents: 500000 });
+
+    await store.finance.createTransactions({
+      name: 'Aluguel',
+      category: 'Moradia',
+      amountCents: 250000,
+      date: '2026-12-10',
+      type: 'expense',
+      accountId: acc.id,
+      mode: 'recurring',
+    });
+
+    await store.hydrate();
+    const snap = store.getSnapshot();
+    // Only 1 materialized row + 1 recurrence rule — never bloated static copies!
+    expect(snap.transactions).toHaveLength(1);
+    expect(snap.recurrences).toHaveLength(1);
+
+    // Projects seamlessly 5 years in the future (2031-08)
+    const future2031 = expandTransactionsWithRecurrences({
+      transactions: snap.transactions,
+      recurrences: snap.recurrences,
+      startMonthKey: '2031-08',
+      months: 1,
+    });
+    const projectedAug = future2031.find((t) => t.dueDate.startsWith('2031-08'));
+    expect(projectedAug?.projected).toBe(true);
+    expect(projectedAug?.amountCents).toBe(250000);
+
+    // Paying that projected month materializes it without duplicating
+    await store.finance.toggleTransactionPaid(projectedAug!);
+    await store.hydrate();
+    expect(store.getSnapshot().transactions).toHaveLength(2);
+
+    // Stopping recurrence from 2027-03 onward hides 2027-03+ while keeping 2027-02
+    const feb2027 = expandTransactionsWithRecurrences({
+      transactions: store.getSnapshot().transactions,
+      recurrences: store.getSnapshot().recurrences,
+      startMonthKey: '2027-03',
+      months: 1,
+    }).find((t) => t.dueDate.startsWith('2027-03'))!;
+    await store.finance.deleteTransaction(feb2027, 'thisAndFuture');
+    await store.hydrate();
+
+    const afterStopMar = expandTransactionsWithRecurrences({
+      transactions: store.getSnapshot().transactions,
+      recurrences: store.getSnapshot().recurrences,
+      startMonthKey: '2027-03',
+      months: 1,
+    }).filter((t) => t.dueDate.startsWith('2027-03'));
+    expect(afterStopMar).toHaveLength(0);
   });
 });
 

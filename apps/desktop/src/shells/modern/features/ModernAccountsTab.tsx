@@ -9,23 +9,28 @@ import {
 } from '@saldo/core';
 import type { ModernPalette } from '@saldo/design-tokens';
 import { useCashAccounts, useLedgerRegister, useSaldo } from '@saldo/shared-hooks';
-import { AccountKindIcon, CategoryIcon } from '../ui/CategoryIcons';
-import { ModernButton, ModernCard, ModernMonthStepper } from '../ui/ModernPrimitives';
+import { CategoryIcon, AccountKindIcon } from '../ui/CategoryIcons';
+import { ModernButton } from '../ui/ModernButton';
+import { ModernCard } from '../ui/ModernCard';
+import { ModernMonthStepper } from '../ui/ModernMonthStepper';
 
 /**
  * Flutter-faithful Modern `Contas` view:
  * KPI strip, icon-equipped category filter chips, full-label `Transferir` CTA,
- * rich account cards (no per-card Lançar clutter), and right-side Account Statement Inspector.
+ * rich account cards (no per-card Lançar clutter), and right-side Account Statement Inspector
+ * with direct drill-down into the full individual Account Detail screen.
  */
 export function ModernAccountsTab({
   p,
   onNewAccount,
   onEditAccount,
+  onOpenAccount,
   onTransfer,
 }: {
   p: ModernPalette;
   onNewAccount: () => void;
   onEditAccount: (acc: FinanceAccount) => void;
+  onOpenAccount: (acc: FinanceAccount) => void;
   onTransfer: () => void;
 }) {
   const { month, setMonth } = useSaldo();
@@ -148,7 +153,10 @@ export function ModernAccountsTab({
                 <div style={{ fontSize: 16, fontWeight: 700, color: p.ink }}>{inspected.account.name}</div>
                 <div style={{ fontSize: 12, color: p.muted }}>Extrato do mês · {inspectedMovements.length} movimentações</div>
               </div>
-              <ModernButton p={p} label="Editar" compact onClick={() => onEditAccount(inspected.account)} />
+              <div style={{ display: 'flex', gap: 6 }}>
+                <ModernButton p={p} label="Abrir detalhes" compact primary onClick={() => onOpenAccount(inspected.account)} />
+                <ModernButton p={p} label="Editar" compact onClick={() => onEditAccount(inspected.account)} />
+              </div>
             </div>
             {inspectedMovements.length === 0 ? (
               <div style={{ fontSize: 13, color: p.muted, padding: '16px 0' }}>Nenhuma movimentação nesta conta neste mês.</div>

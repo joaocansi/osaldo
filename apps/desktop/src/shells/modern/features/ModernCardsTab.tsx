@@ -12,22 +12,27 @@ import {
 } from '@saldo/design-tokens';
 import { useCashAccounts, useCreditCards, useLedgerRegister, useSaldo } from '@saldo/shared-hooks';
 import { CategoryIcon } from '../ui/CategoryIcons';
-import { ModernButton, ModernCard, ModernMonthStepper, ModernProgressBar } from '../ui/ModernPrimitives';
+import { ModernButton } from '../ui/ModernButton';
+import { ModernCard } from '../ui/ModernCard';
+import { ModernMonthStepper } from '../ui/ModernMonthStepper';
+import { ModernProgressBar } from '../ui/ModernProgressBar';
 
 /**
  * Flutter-faithful Option 2 Credit Cards view with physical bank-gradient card
  * banners, EMV chip, decorative radial rings, two-tone usage bar, direct Pay
- * Invoice CTA, and right-side Invoice Movements Inspector.
+ * Invoice CTA, and right-side Invoice Inspector + full card detail drill-down.
  */
 export function ModernCardsTab({
   p,
   onNewCard,
   onEditCard,
+  onOpenCard,
   onPayInvoice,
 }: {
   p: ModernPalette;
   onNewCard: () => void;
   onEditCard: (card: FinanceAccount) => void;
+  onOpenCard: (card: FinanceAccount) => void;
   onPayInvoice: (summary: CardInvoiceSummary) => void;
 }) {
   const { month, setMonth } = useSaldo();
@@ -169,9 +174,12 @@ export function ModernCardsTab({
                     Total {formatBRL(inspected.totalChargesCents)} · Pago {formatBRL(inspected.paidCents)}
                   </div>
                 </div>
-                {inspected.remainingCents > 0 && (
-                  <ModernButton p={p} label="Pagar" compact primary onClick={() => onPayInvoice(inspected)} />
-                )}
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <ModernButton p={p} label="Ver fatura" compact onClick={() => onOpenCard(inspected.card)} />
+                  {inspected.remainingCents > 0 && (
+                    <ModernButton p={p} label="Pagar" compact primary onClick={() => onPayInvoice(inspected)} />
+                  )}
+                </div>
               </div>
               {invoiceCharges.length === 0 ? (
                 <div style={{ fontSize: 13, color: p.muted, padding: '16px 0' }}>Nenhuma compra lançada nesta fatura.</div>

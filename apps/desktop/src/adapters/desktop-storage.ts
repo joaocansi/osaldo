@@ -84,6 +84,14 @@ export class PersistentDesktopDatabaseAdapter extends InMemoryDatabaseAdapter {
     await super.deleteBudget(id, tombstone);
     await this.flush();
   }
+  override async upsertRecurrence(rule: FinanceRecurrence): Promise<void> {
+    await super.upsertRecurrence(rule);
+    await this.flush();
+  }
+  override async deleteRecurrence(id: string, tombstone: TombstoneRecord): Promise<void> {
+    await super.deleteRecurrence(id, tombstone);
+    await this.flush();
+  }
   override async upsertPreference(record: PreferenceRecord): Promise<void> {
     await super.upsertPreference(record);
     await this.flush();

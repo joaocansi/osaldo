@@ -74,7 +74,7 @@ export function ClassicMobileShell() {
           runningRows.map(({ tx }) => (
             <Pressable
               key={tx.id}
-              onPress={() => void togglePaid(tx.id)}
+              onPress={() => void togglePaid(tx)}
               style={[styles.row, { borderBottomColor: p.grid }]}
             >
               <View style={{ flex: 1 }}>

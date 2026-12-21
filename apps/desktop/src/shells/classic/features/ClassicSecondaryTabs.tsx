@@ -3,6 +3,9 @@ import {
   CASH_ACCOUNT_KIND_OPTIONS,
   accountKindLabel,
   formatBRL,
+  type CardInvoiceSummary,
+  type FinanceAccount,
+  type FinanceTransaction,
 } from '@saldo/core';
 import type { ClassicPalette } from '@saldo/design-tokens';
 import {
@@ -15,17 +18,23 @@ import {
   useSaldo,
 } from '@saldo/shared-hooks';
 import { ALLOWS_UI_SWITCH } from '../../../uiVariant';
-import { ClassicMonthStepper, LedgerButton, LedgerTextField } from '../ui/ClassicPrimitives';
+import { ClassicMonthStepper } from '../ui/ClassicMonthStepper';
+import { LedgerButton } from '../ui/LedgerButton';
+import { LedgerTextField } from '../ui/LedgerTextField';
 
 /** `Contas` spreadsheet tab in Ledger Classic Desktop. */
 export function ClassicAccountsTab({
   p,
   onNewAccount,
   onTransfer,
+  onOpenAccount,
+  onEditAccount,
 }: {
   p: ClassicPalette;
   onNewAccount: () => void;
   onTransfer: () => void;
+  onOpenAccount: (acc: FinanceAccount) => void;
+  onEditAccount: (acc: FinanceAccount) => void;
 }) {
   const { month, setMonth } = useSaldo();
   const { overviews, filteredOverviews, filterKind, setFilterKind } = useCashAccounts();
@@ -53,17 +62,28 @@ export function ClassicAccountsTab({
               <th style={{ padding: '7px 10px', textAlign: 'right' }}>ENTRADAS</th>
               <th style={{ padding: '7px 10px', textAlign: 'right' }}>SAÍDAS</th>
               <th style={{ padding: '7px 10px', textAlign: 'right' }}>PROJETADO</th>
+              <th style={{ padding: '7px 10px', textAlign: 'right' }}>AÇÕES</th>
             </tr>
           </thead>
           <tbody>
             {filteredOverviews.map((o, i) => (
-              <tr key={o.account.id} style={{ background: i % 2 === 1 ? p.rowOdd : p.rowEven, borderBottom: `1px solid ${p.grid}` }}>
+              <tr
+                key={o.account.id}
+                onClick={() => onOpenAccount(o.account)}
+                style={{ background: i % 2 === 1 ? p.rowOdd : p.rowEven, borderBottom: `1px solid ${p.grid}`, cursor: 'pointer' }}
+              >
                 <td style={{ padding: '8px 10px', fontWeight: 700, color: p.ink }}>{o.account.name}</td>
                 <td style={{ padding: '8px 10px', color: p.muted }}>{accountKindLabel(o.account.kind)}</td>
-                <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 700, color: p.ink }}>{formatBRL(o.currentBalanceCents)}</td>
+                <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 700, color: o.currentBalanceCents < 0 ? p.red : p.ink }}>{formatBRL(o.currentBalanceCents)}</td>
                 <td style={{ padding: '8px 10px', textAlign: 'right', color: p.green }}>+{formatBRL(o.monthIncomeCents)}</td>
                 <td style={{ padding: '8px 10px', textAlign: 'right', color: p.red }}>-{formatBRL(o.monthExpenseCents)}</td>
                 <td style={{ padding: '8px 10px', textAlign: 'right', color: p.blue, fontWeight: 600 }}>{formatBRL(o.projectedBalanceCents)}</td>
+                <td style={{ padding: '8px 10px', textAlign: 'right', whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
+                  <div style={{ display: 'inline-flex', gap: 6 }}>
+                    <LedgerButton p={p} label="Extrato" height={24} onClick={() => onOpenAccount(o.account)} />
+                    <LedgerButton p={p} label="Editar" height={24} onClick={() => onEditAccount(o.account)} />
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -74,7 +94,19 @@ export function ClassicAccountsTab({
 }
 
 /** `Cartões` spreadsheet tab in Ledger Classic Desktop. */
-export function ClassicCardsTab({ p, onNewCard }: { p: ClassicPalette; onNewCard: () => void }) {
+export function ClassicCardsTab({
+  p,
+  onNewCard,
+  onOpenAccount,
+  onEditCard,
+  onPayCard,
+}: {
+  p: ClassicPalette;
+  onNewCard: () => void;
+  onOpenAccount: (card: FinanceAccount) => void;
+  onEditCard: (card: FinanceAccount) => void;
+  onPayCard: (summary: CardInvoiceSummary) => void;
+}) {
   const { month, setMonth } = useSaldo();
   const { summaries, totals } = useCreditCards();
 
@@ -99,11 +131,16 @@ export function ClassicCardsTab({ p, onNewCard }: { p: ClassicPalette; onNewCard
               <th style={{ padding: '7px 10px', textAlign: 'right' }}>FATURA MÊS</th>
               <th style={{ padding: '7px 10px', textAlign: 'right' }}>DISPONÍVEL</th>
               <th style={{ padding: '7px 10px', textAlign: 'right' }}>USO</th>
+              <th style={{ padding: '7px 10px', textAlign: 'right' }}>AÇÕES</th>
             </tr>
           </thead>
           <tbody>
             {summaries.map((s, i) => (
-              <tr key={s.card.id} style={{ background: i % 2 === 1 ? p.rowOdd : p.rowEven, borderBottom: `1px solid ${p.grid}` }}>
+              <tr
+                key={s.card.id}
+                onClick={() => onOpenAccount(s.card)}
+                style={{ background: i % 2 === 1 ? p.rowOdd : p.rowEven, borderBottom: `1px solid ${p.grid}`, cursor: 'pointer' }}
+              >
                 <td style={{ padding: '8px 10px', fontWeight: 700, color: p.ink }}>
                   {s.card.name}{s.card.lastFourDigits ? ` ••${s.card.lastFourDigits}` : ''}
                 </td>
@@ -112,6 +149,15 @@ export function ClassicCardsTab({ p, onNewCard }: { p: ClassicPalette; onNewCard
                 <td style={{ padding: '8px 10px', textAlign: 'right', color: p.red, fontWeight: 700 }}>{formatBRL(s.remainingCents)}</td>
                 <td style={{ padding: '8px 10px', textAlign: 'right', color: p.green, fontWeight: 600 }}>{formatBRL(s.availableLimitCents)}</td>
                 <td style={{ padding: '8px 10px', textAlign: 'right', color: p.blue, fontWeight: 700 }}>{Math.round(s.usageRatio * 100)}%</td>
+                <td style={{ padding: '8px 10px', textAlign: 'right', whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
+                  <div style={{ display: 'inline-flex', gap: 6 }}>
+                    <LedgerButton p={p} label="Fatura" height={24} onClick={() => onOpenAccount(s.card)} />
+                    {s.remainingCents > 0 && (
+                      <LedgerButton p={p} label="Pagar" height={24} primary onClick={() => onPayCard(s)} />
+                    )}
+                    <LedgerButton p={p} label="Editar" height={24} onClick={() => onEditCard(s.card)} />
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -122,7 +168,17 @@ export function ClassicCardsTab({ p, onNewCard }: { p: ClassicPalette; onNewCard
 }
 
 /** `Fixos & Agenda`, `Orçamento`, `Análises`, `Consultas`, and `Configurações` tabs. */
-export function ClassicFixedTab({ p, onNewTx }: { p: ClassicPalette; onNewTx: () => void }) {
+export function ClassicFixedTab({
+  p,
+  onNewTx,
+  onEditTx,
+  onDeleteTx,
+}: {
+  p: ClassicPalette;
+  onNewTx: () => void;
+  onEditTx: (tx: FinanceTransaction) => void;
+  onDeleteTx: (tx: FinanceTransaction) => void;
+}) {
   const { month, setMonth } = useSaldo();
   const fixed = useFixedAndInstallments();
   const { togglePaid } = useLedgerRegister();
@@ -152,12 +208,18 @@ export function ClassicFixedTab({ p, onNewTx }: { p: ClassicPalette; onNewTx: ()
             {fixed.items.map((tx, i) => (
               <tr key={tx.id} style={{ background: i % 2 === 1 ? p.rowOdd : p.rowEven, borderBottom: `1px solid ${p.grid}` }}>
                 <td style={{ padding: '8px 10px', color: p.muted }}>Dia {tx.dueDate.slice(8, 10)}</td>
-                <td style={{ padding: '8px 10px', fontWeight: 700, color: tx.status === 'paid' ? p.green : p.amber }}>{tx.status === 'paid' ? 'PAGO' : 'PEND'}</td>
+                <td style={{ padding: '8px 10px', fontWeight: 700, color: tx.status === 'paid' ? p.green : p.amber }}>
+                  {tx.status === 'paid' ? 'PAGO' : tx.projected ? 'PREV' : 'PEND'}
+                </td>
                 <td style={{ padding: '8px 10px', fontWeight: 600, color: p.ink }}>{tx.name}</td>
-                <td style={{ padding: '8px 10px', color: p.muted }}>{tx.installmentCount > 1 ? `Parcela ${tx.installmentNumber}/${tx.installmentCount}` : 'Recorrente'}</td>
+                <td style={{ padding: '8px 10px', color: p.muted }}>{tx.installmentCount > 1 ? `Parcela ${tx.installmentNumber}/${tx.installmentCount}` : 'Recorrente (contínua)'}</td>
                 <td style={{ padding: '8px 10px', textAlign: 'right', color: p.red, fontWeight: 700 }}>-{formatBRL(tx.amountCents)}</td>
-                <td style={{ padding: '8px 10px', textAlign: 'right' }}>
-                  <LedgerButton p={p} label={tx.status === 'paid' ? 'Desmarcar' : 'Pagar'} height={24} onClick={() => void togglePaid(tx.id)} />
+                <td style={{ padding: '8px 10px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                  <div style={{ display: 'inline-flex', gap: 6 }}>
+                    <LedgerButton p={p} label={tx.status === 'paid' ? 'Desmarcar' : 'Pagar'} height={24} onClick={() => void togglePaid(tx)} />
+                    <LedgerButton p={p} label="Editar" height={24} onClick={() => onEditTx(tx)} />
+                    <LedgerButton p={p} label="Excluir" height={24} danger onClick={() => onDeleteTx(tx)} />
+                  </div>
                 </td>
               </tr>
             ))}

@@ -11,7 +11,7 @@ import {
   Sparkles,
   Sun,
 } from 'lucide-react';
-import { formatBRL } from '@saldo/core';
+import { formatBRL, type FinanceAccount } from '@saldo/core';
 import {
   resolveCardVisualTheme,
   type ModernPalette,
@@ -50,10 +50,12 @@ export function ModernSidebar({
   p,
   active,
   onSelect,
+  onSelectAccount,
 }: {
   p: ModernPalette;
   active: ModernNavId;
   onSelect: (id: ModernNavId) => void;
+  onSelectAccount: (acc: FinanceAccount) => void;
 }) {
   const { store } = useSaldo();
   const { overviews, totals: cash } = useCashAccounts();
@@ -128,7 +130,7 @@ export function ModernSidebar({
               <button
                 key={o.account.id}
                 type="button"
-                onClick={() => onSelect('accounts')}
+                onClick={() => onSelectAccount(o.account)}
                 style={{ width: '100%', padding: '5px 8px', background: 'transparent', border: 'none', display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}
               >
                 <span style={{ width: 7, height: 7, borderRadius: 99, background: dot, flexShrink: 0 }} />
@@ -160,7 +162,7 @@ export function ModernSidebar({
               <button
                 key={c.card.id}
                 type="button"
-                onClick={() => onSelect('cards')}
+                onClick={() => onSelectAccount(c.card)}
                 style={{ width: '100%', padding: '5px 8px', background: 'transparent', border: 'none', display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}
               >
                 <span style={{ width: 7, height: 7, borderRadius: 99, background: dot, flexShrink: 0 }} />

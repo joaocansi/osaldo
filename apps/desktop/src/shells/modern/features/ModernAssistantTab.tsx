@@ -3,7 +3,8 @@ import { Mic, Send, Sparkles, Square } from 'lucide-react';
 import { formatBRL } from '@saldo/core';
 import type { ModernPalette } from '@saldo/design-tokens';
 import { useAnalytics, useCashAccounts, useCreditCards, useSaldo } from '@saldo/shared-hooks';
-import { ModernButton, ModernCard } from '../ui/ModernPrimitives';
+import { ModernButton } from '../ui/ModernButton';
+import { ModernCard } from '../ui/ModernCard';
 
 const SUGGESTIONS = [
   'Quanto tenho livre para gastar este mês?',

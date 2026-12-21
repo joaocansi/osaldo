@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   computeCardInvoiceSummary,
   computeCashAccountOverview,
+  expandTransactionsWithRecurrences,
   type CardInvoiceSummary,
   type CashAccountOverview,
   type CreateAccountInput,
@@ -13,14 +14,25 @@ export function useCashAccounts() {
   const { snapshot, store, month, refresh } = useSaldo();
   const [filterKind, setFilterKind] = useState<string>('all');
 
+  const expandedTx = useMemo(
+    () =>
+      expandTransactionsWithRecurrences({
+        transactions: snapshot.transactions,
+        recurrences: snapshot.recurrences,
+        startMonthKey: month,
+        months: 1,
+      }),
+    [snapshot.transactions, snapshot.recurrences, month],
+  );
+
   const cashAccounts = useMemo(
     () => snapshot.accounts.filter((a) => a.kind !== 'card' && !a.archived),
     [snapshot.accounts],
   );
 
   const overviews: CashAccountOverview[] = useMemo(
-    () => cashAccounts.map((acc) => computeCashAccountOverview(acc, snapshot.transactions, month)),
-    [cashAccounts, snapshot.transactions, month],
+    () => cashAccounts.map((acc) => computeCashAccountOverview(acc, expandedTx, month)),
+    [cashAccounts, expandedTx, month],
   );
 
   const filteredOverviews = useMemo(
@@ -86,14 +98,25 @@ export function useCashAccounts() {
 export function useCreditCards() {
   const { snapshot, store, month, refresh } = useSaldo();
 
+  const expandedTx = useMemo(
+    () =>
+      expandTransactionsWithRecurrences({
+        transactions: snapshot.transactions,
+        recurrences: snapshot.recurrences,
+        startMonthKey: month,
+        months: 1,
+      }),
+    [snapshot.transactions, snapshot.recurrences, month],
+  );
+
   const cards = useMemo(
     () => snapshot.accounts.filter((a) => a.kind === 'card' && !a.archived),
     [snapshot.accounts],
   );
 
   const summaries: CardInvoiceSummary[] = useMemo(
-    () => cards.map((card) => computeCardInvoiceSummary(card, snapshot.transactions, month)),
-    [cards, snapshot.transactions, month],
+    () => cards.map((card) => computeCardInvoiceSummary(card, expandedTx, month)),
+    [cards, expandedTx, month],
   );
 
   const totals = useMemo(() => {

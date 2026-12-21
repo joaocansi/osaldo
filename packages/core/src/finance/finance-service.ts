@@ -1,10 +1,11 @@
-import { addMonthsToIsoDate } from '../domain/money';
+import { addMonthsToIsoDate, addMonthsToKey, toMonthKey } from '../domain/money';
 import {
   canonicalAccountKind,
   sanitizeLastFourDigits,
   type EditScope,
   type FinanceAccount,
   type FinanceBudget,
+  type FinanceRecurrence,
   type FinanceTransaction,
   type RecurrenceMode,
   type TransactionStatus,
@@ -13,6 +14,7 @@ import {
 import type { DatabaseAdapter, TombstoneRecord } from '../ports/adapters';
 import { tickClock } from '../sync/vector-clock';
 import { resolveCardInvoiceDueDate, validateInvoicePayment } from './calculations';
+import type { RecurrenceTemplate } from './recurrence-projector';
 
 export interface CreateAccountInput {
   id?: string;
@@ -40,12 +42,24 @@ export interface CreateTransactionInput {
   notes?: string;
   mode?: RecurrenceMode;
   installmentCount?: number;
-  recurringMonthsToProject?: number;
+}
+
+export interface UpdateTransactionPatch {
+  name?: string;
+  category?: string;
+  amountCents?: number;
+  date?: string;
+  dueDate?: string;
+  accountId?: string;
+  targetAccountId?: string | null;
+  status?: TransactionStatus;
+  notes?: string;
 }
 
 /**
  * Core financial write use-cases enforcing all domain invariants, vector-clock
- * stamping, installment expansion, recurring series management, and invoice payments.
+ * stamping, infinite monthly recurrence rules, installment expansion,
+ * scope-aware edit/delete, and invoice payments.
  */
 export class FinanceService {
   constructor(
@@ -93,6 +107,10 @@ export class FinanceService {
     await this.db.deleteAccount(accountId, tombstone);
   }
 
+  /**
+   * Creates a single transaction, an installment group (`2..60` linked rows),
+   * OR a true infinite monthly `FinanceRecurrence` rule (+ initial month row).
+   */
   async createTransactions(input: CreateTransactionInput): Promise<FinanceTransaction[]> {
     const name = input.name.trim();
     if (!name) throw new Error('Informe a descrição do lançamento.');
@@ -115,15 +133,63 @@ export class FinanceService {
 
     const now = Date.now();
     const mode = input.mode ?? 'single';
-    const count =
-      mode === 'installment'
-        ? Math.min(60, Math.max(2, input.installmentCount ?? 2))
-        : mode === 'recurring'
-          ? Math.min(24, Math.max(1, input.recurringMonthsToProject ?? 12))
-          : 1;
 
+    if (mode === 'recurring') {
+      const ruleId = `rec_${now}_${Math.random().toString(36).slice(2, 6)}`;
+      const tpl: RecurrenceTemplate = {
+        name,
+        category: input.category,
+        amountCents: input.amountCents,
+        type: input.type,
+        accountId: input.accountId,
+        targetAccountId: input.type === 'transfer' ? (input.targetAccountId ?? null) : null,
+        notes: input.notes?.trim() ?? '',
+        dayOfMonth: Number(input.date.split('-')[2] ?? 1),
+        dueDayOfMonth: Number(baseDueDate.split('-')[2] ?? 1),
+        excludedMonths: [],
+      };
+      const rule: FinanceRecurrence = {
+        id: ruleId,
+        transactionTemplateJson: JSON.stringify(tpl),
+        frequency: 'monthly',
+        status: 'active',
+        startsOn: baseDueDate,
+        endsOn: null,
+        updatedAt: now,
+        deletedAt: null,
+        originDeviceId: this.deviceId,
+        vectorClock: tickClock({}, this.deviceId),
+      };
+      await this.db.upsertRecurrence(rule);
+
+      const firstTx: FinanceTransaction = {
+        id: `tx_${now}_0_${Math.random().toString(36).slice(2, 6)}`,
+        name,
+        category: input.category,
+        amountCents: input.amountCents,
+        date: input.date,
+        dueDate: baseDueDate,
+        type: input.type,
+        accountId: input.accountId,
+        targetAccountId: input.type === 'transfer' ? (input.targetAccountId ?? null) : null,
+        status: input.status ?? 'paid',
+        notes: input.notes?.trim() ?? '',
+        recurrence: 'monthly',
+        seriesId: ruleId,
+        installmentGroupId: null,
+        installmentNumber: 1,
+        installmentCount: 1,
+        updatedAt: now,
+        deletedAt: null,
+        originDeviceId: this.deviceId,
+        vectorClock: tickClock({}, this.deviceId),
+      };
+      await this.db.upsertTransactions([firstTx]);
+      return [firstTx];
+    }
+
+    const count = mode === 'installment' ? Math.min(60, Math.max(2, input.installmentCount ?? 2)) : 1;
     const groupId = mode === 'installment' ? `inst_${now}` : null;
-    const seriesId = mode === 'recurring' ? `rec_${now}` : null;
     const created: FinanceTransaction[] = [];
 
     for (let i = 0; i < count; i++) {
@@ -141,8 +207,8 @@ export class FinanceService {
         targetAccountId: input.type === 'transfer' ? (input.targetAccountId ?? null) : null,
         status: i === 0 ? (input.status ?? 'paid') : 'planned',
         notes: input.notes?.trim() ?? '',
-        recurrence: mode === 'recurring' ? 'monthly' : 'none',
-        seriesId,
+        recurrence: 'none',
+        seriesId: null,
         installmentGroupId: groupId,
         installmentNumber: mode === 'installment' ? i + 1 : 1,
         installmentCount: mode === 'installment' ? count : 1,
@@ -157,47 +223,155 @@ export class FinanceService {
     return created;
   }
 
-  async deleteTransaction(txId: string, scope: EditScope = 'onlyThis'): Promise<void> {
-    const all = await this.db.listTransactions();
-    const target = all.find((t) => t.id === txId);
-    if (!target) return;
-
-    const victims =
-      scope === 'thisAndFuture' && (target.seriesId || target.installmentGroupId)
-        ? all.filter((t) => {
-            const sameSeries =
-              (target.seriesId && t.seriesId === target.seriesId) ||
-              (target.installmentGroupId && t.installmentGroupId === target.installmentGroupId);
-            return Boolean(sameSeries && t.dueDate >= target.dueDate);
-          })
-        : [target];
-
+  /** Edits a transaction (or projected recurrence occurrence) respecting `onlyThis` vs `thisAndFuture`. */
+  async updateTransaction(
+    target: FinanceTransaction,
+    patch: UpdateTransactionPatch,
+    scope: EditScope = 'onlyThis',
+  ): Promise<void> {
     const now = Date.now();
-    await this.db.deleteTransactions(
-      victims.map((v) => v.id),
-      victims.map((v) => ({
-        entityType: 'transaction',
-        entityId: v.id,
-        deletedAt: now,
-        originDeviceId: this.deviceId,
-        vectorClock: tickClock(v.vectorClock ?? {}, this.deviceId),
-      })),
-    );
+    const materialized: FinanceTransaction = {
+      ...target,
+      ...patch,
+      id: target.projected ? `tx_${now}_${Math.random().toString(36).slice(2, 6)}` : target.id,
+      projected: false,
+      updatedAt: now,
+      deletedAt: null,
+      originDeviceId: this.deviceId,
+      vectorClock: tickClock(target.vectorClock ?? {}, this.deviceId),
+    };
+
+    if (scope === 'onlyThis' || (!target.seriesId && !target.installmentGroupId)) {
+      await this.db.upsertTransactions([materialized]);
+      return;
+    }
+
+    const all = await this.db.listTransactions();
+    const toUpdate: FinanceTransaction[] = [materialized];
+
+    for (const tx of all) {
+      if (tx.id === target.id) continue;
+      const sameSeries =
+        (target.seriesId && tx.seriesId === target.seriesId) ||
+        (target.installmentGroupId && tx.installmentGroupId === target.installmentGroupId);
+      if (sameSeries && tx.dueDate > target.dueDate) {
+        toUpdate.push({
+          ...tx,
+          name: patch.name ?? tx.name,
+          category: patch.category ?? tx.category,
+          amountCents: patch.amountCents ?? tx.amountCents,
+          accountId: patch.accountId ?? tx.accountId,
+          notes: patch.notes ?? tx.notes,
+          updatedAt: now,
+          originDeviceId: this.deviceId,
+          vectorClock: tickClock(tx.vectorClock ?? {}, this.deviceId),
+        });
+      }
+    }
+    await this.db.upsertTransactions(toUpdate);
+
+    if (target.seriesId) {
+      const rule = (await this.db.listRecurrences()).find((r) => r.id === target.seriesId);
+      if (rule) {
+        const tpl = JSON.parse(rule.transactionTemplateJson) as RecurrenceTemplate;
+        const nextTpl: RecurrenceTemplate = {
+          ...tpl,
+          name: patch.name ?? tpl.name,
+          category: patch.category ?? tpl.category,
+          amountCents: patch.amountCents ?? tpl.amountCents,
+          accountId: patch.accountId ?? tpl.accountId,
+          notes: patch.notes ?? tpl.notes,
+        };
+        await this.db.upsertRecurrence({
+          ...rule,
+          transactionTemplateJson: JSON.stringify(nextTpl),
+          updatedAt: now,
+          originDeviceId: this.deviceId,
+          vectorClock: tickClock(rule.vectorClock ?? {}, this.deviceId),
+        });
+      }
+    }
   }
 
-  async toggleTransactionPaid(txId: string): Promise<void> {
+  /** Deletes a transaction or projected recurrence occurrence with scope support. */
+  async deleteTransaction(target: FinanceTransaction | string, scope: EditScope = 'onlyThis'): Promise<void> {
     const all = await this.db.listTransactions();
-    const target = all.find((t) => t.id === txId);
-    if (!target) return;
-    await this.db.upsertTransactions([
-      {
-        ...target,
-        status: target.status === 'paid' ? 'pending' : 'paid',
-        updatedAt: Date.now(),
-        originDeviceId: this.deviceId,
-        vectorClock: tickClock(target.vectorClock ?? {}, this.deviceId),
-      },
-    ]);
+    const tx = typeof target === 'string' ? all.find((t) => t.id === target) : target;
+    if (!tx) return;
+
+    const now = Date.now();
+    const mk = toMonthKey(tx.dueDate);
+
+    // Handle recurring series rule update (exclude single month or terminate from this month onward)
+    if (tx.seriesId) {
+      const rule = (await this.db.listRecurrences()).find((r) => r.id === tx.seriesId);
+      if (rule) {
+        if (scope === 'thisAndFuture') {
+          const prevMonth = addMonthsToKey(mk, -1);
+          if (prevMonth < toMonthKey(rule.startsOn)) {
+            await this.db.deleteRecurrence(rule.id, {
+              entityType: 'recurrence',
+              entityId: rule.id,
+              deletedAt: now,
+              originDeviceId: this.deviceId,
+              vectorClock: tickClock(rule.vectorClock ?? {}, this.deviceId),
+            });
+          } else {
+            await this.db.upsertRecurrence({
+              ...rule,
+              endsOn: `${prevMonth}-28`,
+              updatedAt: now,
+              originDeviceId: this.deviceId,
+              vectorClock: tickClock(rule.vectorClock ?? {}, this.deviceId),
+            });
+          }
+        } else {
+          const tpl = JSON.parse(rule.transactionTemplateJson) as RecurrenceTemplate;
+          const excluded = Array.from(new Set([...(tpl.excludedMonths ?? []), mk]));
+          await this.db.upsertRecurrence({
+            ...rule,
+            transactionTemplateJson: JSON.stringify({ ...tpl, excludedMonths: excluded }),
+            updatedAt: now,
+            originDeviceId: this.deviceId,
+            vectorClock: tickClock(rule.vectorClock ?? {}, this.deviceId),
+          });
+        }
+      }
+    }
+
+    const victims =
+      scope === 'thisAndFuture' && (tx.seriesId || tx.installmentGroupId)
+        ? all.filter((t) => {
+            const sameSeries =
+              (tx.seriesId && t.seriesId === tx.seriesId) ||
+              (tx.installmentGroupId && t.installmentGroupId === tx.installmentGroupId);
+            return Boolean(sameSeries && t.dueDate >= tx.dueDate);
+          })
+        : tx.projected
+          ? []
+          : [tx];
+
+    if (victims.length > 0) {
+      await this.db.deleteTransactions(
+        victims.map((v) => v.id),
+        victims.map((v) => ({
+          entityType: 'transaction',
+          entityId: v.id,
+          deletedAt: now,
+          originDeviceId: this.deviceId,
+          vectorClock: tickClock(v.vectorClock ?? {}, this.deviceId),
+        })),
+      );
+    }
+  }
+
+  /** Toggles paid/pending status; materializes projected recurring items automatically. */
+  async toggleTransactionPaid(target: FinanceTransaction | string): Promise<void> {
+    const all = await this.db.listTransactions();
+    const tx = typeof target === 'string' ? all.find((t) => t.id === target) : target;
+    if (!tx) return;
+    const nextStatus: TransactionStatus = tx.status === 'paid' ? 'pending' : 'paid';
+    await this.updateTransaction(tx, { status: nextStatus }, 'onlyThis');
   }
 
   async payCardInvoice(params: {

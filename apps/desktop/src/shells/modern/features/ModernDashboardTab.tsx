@@ -17,14 +17,12 @@ import {
   useSaldo,
 } from '@saldo/shared-hooks';
 import { CategoryIcon } from '../ui/CategoryIcons';
-import {
-  DayBadge,
-  ModernButton,
-  ModernCard,
-  ModernMonthStepper,
-  ModernProgressBar,
-  RegisterSplitButton,
-} from '../ui/ModernPrimitives';
+import { DayBadge } from '../ui/DayBadge';
+import { ModernButton } from '../ui/ModernButton';
+import { ModernCard } from '../ui/ModernCard';
+import { ModernMonthStepper } from '../ui/ModernMonthStepper';
+import { ModernProgressBar } from '../ui/ModernProgressBar';
+import { RegisterSplitButton } from '../ui/RegisterSplitButton';
 
 /** Smooth SVG area chart for `Evolução do caixa (Projeção 3m)`. */
 function CashEvolutionAreaChart({
@@ -217,7 +215,7 @@ export function ModernDashboardTab({
                     <div style={{ fontSize: 11.5, color: p.muted }}>{accountById.get(tx.accountId)?.name ?? 'Conta'} · Pendente</div>
                   </div>
                   <strong style={{ fontSize: 13.5, color: p.ink, fontVariantNumeric: 'tabular-nums' }}>{formatBRL(tx.amountCents)}</strong>
-                  <ModernButton p={p} label="Pagar" compact onClick={() => void togglePaid(tx.id)} />
+                  <ModernButton p={p} label="Pagar" compact onClick={() => void togglePaid(tx)} />
                 </div>
               ))}
             </ModernCard>

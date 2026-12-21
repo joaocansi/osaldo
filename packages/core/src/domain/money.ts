@@ -65,6 +65,25 @@ export function parseBRLToCents(raw: string): number | null {
   return Math.round(num * 100);
 }
 
+/**
+ * Live ATM-style Brazilian currency input mask:
+ * strips all non-numeric characters and formats digits as `1.111,11`.
+ * Example: `'111111'` -> `{ display: '1.111,11', cents: 111111 }`.
+ */
+export function formatCentsDigitsInput(raw: string): { display: string; cents: number } {
+  const digits = raw.replace(/\D/g, '').slice(0, 13);
+  if (!digits) return { display: '', cents: 0 };
+  const cents = Number(digits);
+  if (!Number.isFinite(cents) || cents <= 0) return { display: '', cents: 0 };
+  return { display: formatNumericBRL(cents), cents };
+}
+
+/** Formats an existing cents value for initial input display (`0` -> `''`). */
+export function centsToInputDisplay(cents: number): string {
+  if (!cents) return '';
+  return formatNumericBRL(Math.abs(Math.round(cents)));
+}
+
 /** Returns `YYYY-MM` for a given `Date` or `YYYY-MM-DD` string. */
 export function toMonthKey(input: Date | string): string {
   if (typeof input === 'string') return input.slice(0, 7);

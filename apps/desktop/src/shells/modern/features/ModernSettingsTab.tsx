@@ -3,7 +3,8 @@ import { Cloud, Mic, ShieldAlert, Sparkles, User } from 'lucide-react';
 import type { ModernPalette } from '@saldo/design-tokens';
 import { useSaldo } from '@saldo/shared-hooks';
 import { ALLOWS_UI_SWITCH } from '../../../uiVariant';
-import { ModernButton, ModernCard } from '../ui/ModernPrimitives';
+import { ModernButton } from '../ui/ModernButton';
+import { ModernCard } from '../ui/ModernCard';
 
 /** Flutter-faithful Modern `Configurações` page with all sections. */
 export function ModernSettingsTab({ p }: { p: ModernPalette }) {

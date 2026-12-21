@@ -2,6 +2,7 @@ export * from './domain/types';
 export * from './domain/money';
 export * from './ports/adapters';
 export * from './finance/calculations';
+export * from './finance/recurrence-projector';
 export * from './finance/finance-service';
 export * from './sync/vector-clock';
 export * from './sync/sync-cipher';

@@ -3,6 +3,7 @@ import {
   computeBudgetStatuses,
   computeCashFlowProjection,
   computeSpendingConcentration,
+  expandTransactionsWithRecurrences,
   toMonthKey,
   type FinanceTransaction,
 } from '@saldo/core';
@@ -16,9 +17,20 @@ export function useFixedAndInstallments() {
   const { snapshot, month } = useSaldo();
   const [filterKind, setFilterKind] = useState<FixedFilterKind>('all');
 
+  const expandedTx = useMemo(
+    () =>
+      expandTransactionsWithRecurrences({
+        transactions: snapshot.transactions,
+        recurrences: snapshot.recurrences,
+        startMonthKey: month,
+        months: 1,
+      }),
+    [snapshot.transactions, snapshot.recurrences, month],
+  );
+
   const allFixed = useMemo(
     () =>
-      snapshot.transactions
+      expandedTx
         .filter(
           (t) =>
             t.type === 'expense' &&
@@ -26,7 +38,7 @@ export function useFixedAndInstallments() {
             (Boolean(t.seriesId) || t.installmentCount > 1),
         )
         .sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
-    [snapshot.transactions, month],
+    [expandedTx, month],
   );
 
   const items = useMemo(() => {
@@ -47,9 +59,20 @@ export function useFixedAndInstallments() {
 export function useBudgets() {
   const { snapshot, store, month, refresh } = useSaldo();
 
+  const expandedTx = useMemo(
+    () =>
+      expandTransactionsWithRecurrences({
+        transactions: snapshot.transactions,
+        recurrences: snapshot.recurrences,
+        startMonthKey: month,
+        months: 1,
+      }),
+    [snapshot.transactions, snapshot.recurrences, month],
+  );
+
   const statuses = useMemo(
-    () => computeBudgetStatuses(snapshot.budgets, snapshot.transactions, month),
-    [snapshot.budgets, snapshot.transactions, month],
+    () => computeBudgetStatuses(snapshot.budgets, expandedTx, month),
+    [snapshot.budgets, expandedTx, month],
   );
 
   const saveBudget = async (input: { id?: string; category: string; limitCents: number }) => {
@@ -72,12 +95,23 @@ export function useAnalytics(projectionMonths = 4) {
   const { totals: cash } = useCashAccounts();
   const { totals: cards } = useCreditCards();
 
+  const expandedRangeTx = useMemo(
+    () =>
+      expandTransactionsWithRecurrences({
+        transactions: snapshot.transactions,
+        recurrences: snapshot.recurrences,
+        startMonthKey: month,
+        months: projectionMonths,
+      }),
+    [snapshot.transactions, snapshot.recurrences, month, projectionMonths],
+  );
+
   const monthTransactions = useMemo(
     () =>
-      snapshot.transactions.filter(
+      expandedRangeTx.filter(
         (t) => toMonthKey(t.type === 'cardPayment' ? t.date : t.dueDate) === month,
       ),
-    [snapshot.transactions, month],
+    [expandedRangeTx, month],
   );
 
   const projectedAfterCardsCents = cash.projectedCents - cards.totalOpenInvoicesCents;
@@ -85,12 +119,12 @@ export function useAnalytics(projectionMonths = 4) {
   const projections = useMemo(
     () =>
       computeCashFlowProjection({
-        transactions: snapshot.transactions,
+        transactions: expandedRangeTx,
         startMonthKey: month,
         months: projectionMonths,
         projectedMonth0BalanceCents: projectedAfterCardsCents,
       }),
-    [snapshot.transactions, month, projectionMonths, projectedAfterCardsCents],
+    [expandedRangeTx, month, projectionMonths, projectedAfterCardsCents],
   );
 
   const concentration = useMemo(

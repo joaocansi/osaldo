@@ -1,5 +1,10 @@
 import { useState } from 'react';
-import type { CardInvoiceSummary, FinanceAccount } from '@saldo/core';
+import type {
+  CardInvoiceSummary,
+  FinanceAccount,
+  FinanceTransaction,
+  TransactionType,
+} from '@saldo/core';
 import { modernDarkPalette, modernLightPalette } from '@saldo/design-tokens';
 import {
   useBudgets,
@@ -8,12 +13,7 @@ import {
   useLedgerRegister,
   useSaldo,
 } from '@saldo/shared-hooks';
-import {
-  ModernAccountModal,
-  ModernBudgetModal,
-  ModernInvoicePaymentModal,
-  ModernTransactionModal,
-} from './components/ModernModals';
+import { ModernAccountDetailView } from './features/ModernAccountDetailView';
 import { ModernAccountsTab } from './features/ModernAccountsTab';
 import { ModernAnalyticsTab } from './features/ModernAnalyticsTab';
 import { ModernAssistantTab } from './features/ModernAssistantTab';
@@ -23,84 +23,150 @@ import { ModernExtratoTab } from './features/ModernExtratoTab';
 import { ModernBudgetsTab, ModernFixedTab } from './features/ModernFixedAndBudgets';
 import { ModernSettingsTab } from './features/ModernSettingsTab';
 import { ModernSidebar, type ModernNavId } from './layout/ModernSidebar';
+import { ModernAccountModal } from './modals/ModernAccountModal';
+import { ModernBudgetModal } from './modals/ModernBudgetModal';
+import { ModernInvoicePaymentModal } from './modals/ModernInvoicePaymentModal';
+import { ModernScopeModal } from './modals/ModernScopeModal';
+import { ModernTransactionModal } from './modals/ModernTransactionModal';
 
 /**
- * Isolated Modern Desktop Shell (Electron + React) replicating the complete
- * Flutter Modern feature set, Matte Obsidian palette, SaldoMark SVG, icons,
- * bank card themes, charts, persistent Agenda mode, and modals.
+ * Thin Modern Desktop Shell aggregator (Electron + React).
+ * Composes Sidebar, active tab or individual Account/Card detail view,
+ * and isolated modal dialogs from `./modals/*`.
  */
 export function ModernDesktopShell() {
   const { snapshot, month } = useSaldo();
-  const { cashAccounts, saveAccount } = useCashAccounts();
+  const { cashAccounts, saveAccount, deleteAccount } = useCashAccounts();
   const { payInvoice } = useCreditCards();
-  const { createTransaction } = useLedgerRegister();
+  const { createTransaction, updateTransaction, deleteTransaction } = useLedgerRegister();
   const { saveBudget } = useBudgets();
 
   const [active, setActive] = useState<ModernNavId>('home');
+  const [detailAccountId, setDetailAccountId] = useState<string | null>(null);
   const [extratoMode, setExtratoMode] = useState<'list' | 'agenda'>('list');
-  const [txModal, setTxModal] = useState<{ type: 'expense' | 'income' | 'transfer'; date?: string } | null>(null);
-  const [accModal, setAccModal] = useState<{ kind: 'account' | 'card'; editing?: FinanceAccount } | null>(null);
+  const [txModal, setTxModal] = useState<{
+    type?: TransactionType;
+    date?: string;
+    accountId?: string;
+    editing?: FinanceTransaction;
+  } | null>(null);
+  const [accModal, setAccModal] = useState<{ kind: string; editing?: FinanceAccount } | null>(null);
   const [payModal, setPayModal] = useState<CardInvoiceSummary | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<FinanceTransaction | null>(null);
   const [budgetModal, setBudgetModal] = useState(false);
 
   const p = snapshot.appearance.themeMode === 'dark' ? modernDarkPalette : modernLightPalette;
+  const detailAccount = detailAccountId
+    ? snapshot.accounts.find((a) => a.id === detailAccountId) ?? null
+    : null;
+
+  const requestDeleteTx = (tx: FinanceTransaction) => {
+    if (tx.seriesId || tx.installmentCount > 1) {
+      setDeleteTarget(tx);
+    } else {
+      void deleteTransaction(tx, 'onlyThis');
+    }
+  };
+
+  const handleSelectNav = (id: ModernNavId) => {
+    setDetailAccountId(null);
+    setActive(id);
+  };
 
   return (
     <div style={{ height: '100vh', display: 'flex', background: p.bg, color: p.ink, fontFamily: 'Inter, system-ui, sans-serif' }}>
-      <ModernSidebar p={p} active={active} onSelect={setActive} />
+      <ModernSidebar
+        p={p}
+        active={active}
+        onSelect={handleSelectNav}
+        onSelectAccount={(acc) => setDetailAccountId(acc.id)}
+      />
 
       <main style={{ flex: 1, overflow: 'auto', padding: '26px 32px' }}>
-        {active === 'home' && (
-          <ModernDashboardTab
+        {detailAccount ? (
+          <ModernAccountDetailView
             p={p}
-            onNewExpense={() => setTxModal({ type: 'expense' })}
-            onNewIncome={() => setTxModal({ type: 'income' })}
-            onTransfer={() => setTxModal({ type: 'transfer' })}
-            onOpenAI={() => setActive('assistant')}
-            onOpenExtrato={() => setActive('extrato')}
-            onOpenFixed={() => setActive('fixed')}
-            onSelectAccount={(acc) => setActive(acc.kind === 'card' ? 'cards' : 'accounts')}
-          />
-        )}
-        {active === 'extrato' && (
-          <ModernExtratoTab
-            p={p}
-            viewMode={extratoMode}
-            onViewModeChange={setExtratoMode}
-            onNewTxAtDate={(date) => setTxModal({ type: 'expense', date })}
-          />
-        )}
-        {active === 'accounts' && (
-          <ModernAccountsTab
-            p={p}
-            onNewAccount={() => setAccModal({ kind: 'account' })}
-            onEditAccount={(editing) => setAccModal({ kind: 'account', editing })}
-            onTransfer={() => setTxModal({ type: 'transfer' })}
-          />
-        )}
-        {active === 'cards' && (
-          <ModernCardsTab
-            p={p}
-            onNewCard={() => setAccModal({ kind: 'card' })}
-            onEditCard={(editing) => setAccModal({ kind: 'card', editing })}
+            account={detailAccount}
+            onBack={() => setDetailAccountId(null)}
+            onEditAccount={(acc) => setAccModal({ kind: acc.kind, editing: acc })}
+            onDeleteAccount={(id) => {
+              void deleteAccount(id);
+              setDetailAccountId(null);
+            }}
+            onNewTxForAccount={(acc) => setTxModal({ type: 'expense', accountId: acc.id })}
+            onEditTx={(tx) => setTxModal({ editing: tx })}
+            onDeleteTx={requestDeleteTx}
             onPayInvoice={(summary) => setPayModal(summary)}
           />
+        ) : (
+          <>
+            {active === 'home' && (
+              <ModernDashboardTab
+                p={p}
+                onNewExpense={() => setTxModal({ type: 'expense' })}
+                onNewIncome={() => setTxModal({ type: 'income' })}
+                onTransfer={() => setTxModal({ type: 'transfer' })}
+                onOpenAI={() => handleSelectNav('assistant')}
+                onOpenExtrato={() => handleSelectNav('extrato')}
+                onOpenFixed={() => handleSelectNav('fixed')}
+                onSelectAccount={(acc) => setDetailAccountId(acc.id)}
+              />
+            )}
+            {active === 'extrato' && (
+              <ModernExtratoTab
+                p={p}
+                viewMode={extratoMode}
+                onViewModeChange={setExtratoMode}
+                onNewTxAtDate={(date) => setTxModal({ type: 'expense', date })}
+                onEditTx={(tx) => setTxModal({ editing: tx })}
+                onDeleteTx={requestDeleteTx}
+              />
+            )}
+            {active === 'accounts' && (
+              <ModernAccountsTab
+                p={p}
+                onNewAccount={() => setAccModal({ kind: 'account' })}
+                onEditAccount={(editing) => setAccModal({ kind: editing.kind, editing })}
+                onOpenAccount={(acc) => setDetailAccountId(acc.id)}
+                onTransfer={() => setTxModal({ type: 'transfer' })}
+              />
+            )}
+            {active === 'cards' && (
+              <ModernCardsTab
+                p={p}
+                onNewCard={() => setAccModal({ kind: 'card' })}
+                onEditCard={(editing) => setAccModal({ kind: 'card', editing })}
+                onOpenCard={(card) => setDetailAccountId(card.id)}
+                onPayInvoice={(summary) => setPayModal(summary)}
+              />
+            )}
+            {active === 'fixed' && (
+              <ModernFixedTab
+                p={p}
+                onNewFixed={() => setTxModal({ type: 'expense' })}
+                onEditTx={(tx) => setTxModal({ editing: tx })}
+                onDeleteTx={requestDeleteTx}
+              />
+            )}
+            {active === 'budgets' && <ModernBudgetsTab p={p} onNewBudget={() => setBudgetModal(true)} />}
+            {active === 'analytics' && <ModernAnalyticsTab p={p} />}
+            {active === 'assistant' && <ModernAssistantTab p={p} />}
+            {active === 'settings' && <ModernSettingsTab p={p} />}
+          </>
         )}
-        {active === 'fixed' && <ModernFixedTab p={p} onNewFixed={() => setTxModal({ type: 'expense' })} />}
-        {active === 'budgets' && <ModernBudgetsTab p={p} onNewBudget={() => setBudgetModal(true)} />}
-        {active === 'analytics' && <ModernAnalyticsTab p={p} />}
-        {active === 'assistant' && <ModernAssistantTab p={p} />}
-        {active === 'settings' && <ModernSettingsTab p={p} />}
       </main>
 
       {txModal && (
         <ModernTransactionModal
           p={p}
           accounts={snapshot.accounts}
+          editing={txModal.editing}
           initialType={txModal.type}
+          initialAccountId={txModal.accountId}
           initialDate={txModal.date}
           onClose={() => setTxModal(null)}
-          onSubmit={async (d) => { await createTransaction(d); }}
+          onCreate={async (d) => { await createTransaction(d); }}
+          onUpdate={async (target, patch, scope) => { await updateTransaction(target, patch, scope); }}
         />
       )}
       {accModal && (
@@ -136,6 +202,17 @@ export function ModernDesktopShell() {
           p={p}
           onClose={() => setBudgetModal(false)}
           onSubmit={async (cat, cents) => { await saveBudget({ category: cat, limitCents: cents }); }}
+        />
+      )}
+      {deleteTarget && (
+        <ModernScopeModal
+          p={p}
+          isInstallment={deleteTarget.installmentCount > 1}
+          onClose={() => setDeleteTarget(null)}
+          onSelect={(scope) => {
+            void deleteTransaction(deleteTarget, scope);
+            setDeleteTarget(null);
+          }}
         />
       )}
     </div>

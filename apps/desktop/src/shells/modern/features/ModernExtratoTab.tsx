@@ -1,9 +1,11 @@
-import { CalendarDays, CheckCircle2, Clock, Download, List, Plus, Search, Trash2 } from 'lucide-react';
-import { formatBRL, formatShortDate } from '@saldo/core';
+import { CalendarDays, CheckCircle2, Clock, Download, List, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { formatBRL, formatShortDate, type FinanceTransaction } from '@saldo/core';
 import type { ModernPalette } from '@saldo/design-tokens';
 import { useAgendaView, useLedgerRegister, useSaldo } from '@saldo/shared-hooks';
 import { CategoryIcon } from '../ui/CategoryIcons';
-import { ModernButton, ModernCard, ModernMonthStepper } from '../ui/ModernPrimitives';
+import { ModernButton } from '../ui/ModernButton';
+import { ModernCard } from '../ui/ModernCard';
+import { ModernMonthStepper } from '../ui/ModernMonthStepper';
 
 const WEEKDAYS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'] as const;
 
@@ -17,11 +19,15 @@ export function ModernExtratoTab({
   viewMode,
   onViewModeChange,
   onNewTxAtDate,
+  onEditTx,
+  onDeleteTx,
 }: {
   p: ModernPalette;
   viewMode: 'list' | 'agenda';
   onViewModeChange: (m: 'list' | 'agenda') => void;
   onNewTxAtDate: (isoDate?: string) => void;
+  onEditTx: (tx: FinanceTransaction) => void;
+  onDeleteTx: (tx: FinanceTransaction) => void;
 }) {
   const { month, setMonth } = useSaldo();
   const ledger = useLedgerRegister();
@@ -217,7 +223,9 @@ export function ModernExtratoTab({
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 14, fontWeight: 600, color: p.ink }}>
-                      {tx.name}{tx.installmentCount > 1 ? ` (${tx.installmentNumber}/${tx.installmentCount})` : ''}
+                      {tx.name}
+                      {tx.installmentCount > 1 ? ` (${tx.installmentNumber}/${tx.installmentCount})` : ''}
+                      {tx.seriesId ? ' · Mensal' : ''}
                     </div>
                     <div style={{ fontSize: 12, color: p.muted }}>
                       {formatShortDate(tx.date)} · {tx.category} · {ledger.accountById.get(tx.accountId)?.name ?? 'Conta'}
@@ -225,7 +233,7 @@ export function ModernExtratoTab({
                   </div>
                   <button
                     type="button"
-                    onClick={() => void ledger.togglePaid(tx.id)}
+                    onClick={() => void ledger.togglePaid(tx)}
                     style={{
                       padding: '4px 10px',
                       borderRadius: 99,
@@ -241,12 +249,15 @@ export function ModernExtratoTab({
                     }}
                   >
                     {paid ? <CheckCircle2 size={12} /> : <Clock size={12} />}
-                    {paid ? 'Pago' : 'Pendente'}
+                    {paid ? 'Pago' : tx.projected ? 'Previsto' : 'Pendente'}
                   </button>
                   <strong style={{ minWidth: 110, textAlign: 'right', fontSize: 14, fontVariantNumeric: 'tabular-nums', color: tx.type === 'income' ? p.green : p.red }}>
                     {tx.type === 'income' ? '+' : '-'}{formatBRL(tx.amountCents)}
                   </strong>
-                  <button type="button" title="Excluir" onClick={() => void ledger.deleteTransaction(tx.id, 'onlyThis')} style={{ background: 'none', border: 'none', color: p.muted, cursor: 'pointer' }}>
+                  <button type="button" title="Editar" onClick={() => onEditTx(tx)} style={{ background: 'none', border: 'none', color: p.muted, cursor: 'pointer' }}>
+                    <Pencil size={14} />
+                  </button>
+                  <button type="button" title="Excluir" onClick={() => onDeleteTx(tx)} style={{ background: 'none', border: 'none', color: p.muted, cursor: 'pointer' }}>
                     <Trash2 size={15} />
                   </button>
                 </div>

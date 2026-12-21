@@ -1,19 +1,19 @@
 import { useEffect, useState } from 'react';
-import {
-  classicDarkPalette,
-  classicLightPalette,
-} from '@saldo/design-tokens';
+import type {
+  CardInvoiceSummary,
+  FinanceAccount,
+  FinanceTransaction,
+  TransactionType,
+} from '@saldo/core';
+import { classicDarkPalette, classicLightPalette } from '@saldo/design-tokens';
 import {
   useBudgets,
   useCashAccounts,
+  useCreditCards,
   useLedgerRegister,
   useSaldo,
 } from '@saldo/shared-hooks';
-import {
-  ClassicAccountModal,
-  ClassicBudgetModal,
-  ClassicTransactionModal,
-} from './components/ClassicModals';
+import { ClassicAccountDetailView } from './features/ClassicAccountDetailView';
 import { ClassicRazaoTab } from './features/ClassicRazaoTab';
 import {
   ClassicAccountsTab,
@@ -24,137 +24,192 @@ import {
   ClassicFixedTab,
   ClassicSettingsTab,
 } from './features/ClassicSecondaryTabs';
-import { LedgerButton } from './ui/ClassicPrimitives';
-
-const TABS = [
-  ['ledger', 'Razão'],
-  ['accounts', 'Contas'],
-  ['cards', 'Cartões'],
-  ['fixed', 'Fixos & Agenda'],
-  ['budgets', 'Orçamento'],
-  ['analytics', 'Análises'],
-  ['consultas', 'Consultas'],
-  ['settings', 'Configurações'],
-] as const;
-
-type ClassicTabId = (typeof TABS)[number][0];
+import { CLASSIC_TABS, ClassicMenuBar, type ClassicTabId } from './layout/ClassicMenuBar';
+import { ClassicStatusBar } from './layout/ClassicStatusBar';
+import { ClassicAccountModal } from './modals/ClassicAccountModal';
+import { ClassicBudgetModal } from './modals/ClassicBudgetModal';
+import { ClassicInvoicePaymentModal } from './modals/ClassicInvoicePaymentModal';
+import { ClassicScopeModal } from './modals/ClassicScopeModal';
+import { ClassicTransactionModal } from './modals/ClassicTransactionModal';
 
 /**
- * Isolated Ledger Classic Desktop Shell (Electron + React).
- * Consumes `@saldo/core` strictly via `@saldo/shared-hooks`.
+ * Thin Ledger Classic Desktop Shell aggregator (Electron + React).
+ * Composes menu bar, active tab or individual account/card detail view,
+ * status bar, keyboard shortcuts, and isolated modal dialogs.
  */
 export function ClassicDesktopShell() {
-  const { snapshot, store } = useSaldo();
-  const { saveAccount } = useCashAccounts();
-  const { createTransaction } = useLedgerRegister();
+  const { snapshot, month, store } = useSaldo();
+  const { cashAccounts, saveAccount, deleteAccount } = useCashAccounts();
+  const { payInvoice } = useCreditCards();
+  const { createTransaction, updateTransaction, deleteTransaction } = useLedgerRegister();
   const { saveBudget } = useBudgets();
 
   const [activeTab, setActiveTab] = useState<ClassicTabId>('ledger');
-  const [txModal, setTxModal] = useState<'expense' | 'transfer' | null>(null);
-  const [accModal, setAccModal] = useState<'account' | 'card' | null>(null);
+  const [detailAccountId, setDetailAccountId] = useState<string | null>(null);
+  const [txModal, setTxModal] = useState<{
+    type?: TransactionType;
+    accountId?: string;
+    editing?: FinanceTransaction;
+  } | null>(null);
+  const [accModal, setAccModal] = useState<{ kind: string; editing?: FinanceAccount } | null>(null);
+  const [payModal, setPayModal] = useState<CardInvoiceSummary | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<FinanceTransaction | null>(null);
   const [budgetModal, setBudgetModal] = useState(false);
 
   const p = snapshot.appearance.themeMode === 'dark' ? classicDarkPalette : classicLightPalette;
+  const detailAccount = detailAccountId
+    ? snapshot.accounts.find((a) => a.id === detailAccountId) ?? null
+    : null;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'F2') {
         e.preventDefault();
-        setTxModal('expense');
+        setTxModal({ type: 'expense' });
       } else if (e.key === 'F3') {
         e.preventDefault();
-        setTxModal('transfer');
+        setTxModal({ type: 'transfer' });
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
+        setDetailAccountId(null);
         setActiveTab('consultas');
       } else if (e.altKey && e.key >= '1' && e.key <= '8') {
-        const target = TABS[Number(e.key) - 1];
-        if (target) setActiveTab(target[0]);
+        const target = CLASSIC_TABS[Number(e.key) - 1];
+        if (target) {
+          setDetailAccountId(null);
+          setActiveTab(target[0]);
+        }
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  const requestDeleteTx = (tx: FinanceTransaction) => {
+    if (tx.seriesId || tx.installmentCount > 1) {
+      setDeleteTarget(tx);
+    } else {
+      void deleteTransaction(tx, 'onlyThis');
+    }
+  };
+
+  const handleSelectTab = (id: ClassicTabId) => {
+    setDetailAccountId(null);
+    setActiveTab(id);
+  };
+
   return (
     <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: p.canvas, color: p.ink, fontFamily: 'Inter, system-ui, sans-serif' }}>
-      {/* 36px Desktop Menu Bar */}
-      <header style={{ height: 36, padding: '0 12px', background: p.chrome, borderBottom: `1px solid ${p.border}`, display: 'flex', alignItems: 'center', gap: 4 }}>
-        <span style={{ fontWeight: 800, fontSize: 14, marginRight: 10 }}>Saldo</span>
-        <nav style={{ display: 'flex', alignItems: 'center', flex: 1, overflowX: 'auto' }}>
-          {TABS.map(([id, label]) => {
-            const active = activeTab === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setActiveTab(id)}
-                style={{
-                  height: 36,
-                  padding: '0 11px',
-                  background: active ? p.toolbar : 'transparent',
-                  border: 'none',
-                  borderBottom: `2.5px solid ${active ? p.accentBg : 'transparent'}`,
-                  color: active ? p.ink : p.muted,
-                  fontWeight: active ? 700 : 500,
-                  fontSize: 12.5,
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </nav>
-        <LedgerButton
-          p={p}
-          label={p.dark ? '☀ Claro' : '☾ Escuro'}
-          onClick={() => void store.updateAppearance({ themeMode: p.dark ? 'light' : 'dark' })}
-        />
-      </header>
+      <ClassicMenuBar
+        p={p}
+        activeTab={activeTab}
+        onSelectTab={handleSelectTab}
+        onToggleTheme={() => void store.updateAppearance({ themeMode: p.dark ? 'light' : 'dark' })}
+      />
 
-      {/* Active Tab */}
-      {activeTab === 'ledger' && (
-        <ClassicRazaoTab
+      {detailAccount ? (
+        <ClassicAccountDetailView
           p={p}
-          onNewTx={() => setTxModal('expense')}
-          onTransfer={() => setTxModal('transfer')}
-          onNewAccount={() => setAccModal('account')}
-          onOpenCommand={() => setActiveTab('consultas')}
+          account={detailAccount}
+          onBack={() => setDetailAccountId(null)}
+          onEditAccount={(acc) => setAccModal({ kind: acc.kind, editing: acc })}
+          onDeleteAccount={(id) => {
+            void deleteAccount(id);
+            setDetailAccountId(null);
+          }}
+          onNewTxForAccount={(acc) => setTxModal({ type: 'expense', accountId: acc.id })}
+          onEditTx={(tx) => setTxModal({ editing: tx })}
+          onDeleteTx={requestDeleteTx}
+          onPayCard={(summary) => setPayModal(summary)}
         />
+      ) : (
+        <>
+          {activeTab === 'ledger' && (
+            <ClassicRazaoTab
+              p={p}
+              onNewTx={() => setTxModal({ type: 'expense' })}
+              onTransfer={() => setTxModal({ type: 'transfer' })}
+              onNewAccount={() => setAccModal({ kind: 'account' })}
+              onOpenCommand={() => handleSelectTab('consultas')}
+              onOpenAccount={(acc) => setDetailAccountId(acc.id)}
+              onEditTx={(tx) => setTxModal({ editing: tx })}
+              onDeleteTx={requestDeleteTx}
+            />
+          )}
+          {activeTab === 'accounts' && (
+            <ClassicAccountsTab
+              p={p}
+              onNewAccount={() => setAccModal({ kind: 'account' })}
+              onTransfer={() => setTxModal({ type: 'transfer' })}
+              onOpenAccount={(acc) => setDetailAccountId(acc.id)}
+              onEditAccount={(acc) => setAccModal({ kind: acc.kind, editing: acc })}
+            />
+          )}
+          {activeTab === 'cards' && (
+            <ClassicCardsTab
+              p={p}
+              onNewCard={() => setAccModal({ kind: 'card' })}
+              onOpenAccount={(card) => setDetailAccountId(card.id)}
+              onEditCard={(card) => setAccModal({ kind: 'card', editing: card })}
+              onPayCard={(summary) => setPayModal(summary)}
+            />
+          )}
+          {activeTab === 'fixed' && (
+            <ClassicFixedTab
+              p={p}
+              onNewTx={() => setTxModal({ type: 'expense' })}
+              onEditTx={(tx) => setTxModal({ editing: tx })}
+              onDeleteTx={requestDeleteTx}
+            />
+          )}
+          {activeTab === 'budgets' && <ClassicBudgetsTab p={p} onNewBudget={() => setBudgetModal(true)} />}
+          {activeTab === 'analytics' && <ClassicAnalyticsTab p={p} />}
+          {activeTab === 'consultas' && <ClassicConsultasTab p={p} />}
+          {activeTab === 'settings' && <ClassicSettingsTab p={p} />}
+        </>
       )}
-      {activeTab === 'accounts' && (
-        <ClassicAccountsTab p={p} onNewAccount={() => setAccModal('account')} onTransfer={() => setTxModal('transfer')} />
-      )}
-      {activeTab === 'cards' && <ClassicCardsTab p={p} onNewCard={() => setAccModal('card')} />}
-      {activeTab === 'fixed' && <ClassicFixedTab p={p} onNewTx={() => setTxModal('expense')} />}
-      {activeTab === 'budgets' && <ClassicBudgetsTab p={p} onNewBudget={() => setBudgetModal(true)} />}
-      {activeTab === 'analytics' && <ClassicAnalyticsTab p={p} />}
-      {activeTab === 'consultas' && <ClassicConsultasTab p={p} />}
-      {activeTab === 'settings' && <ClassicSettingsTab p={p} />}
 
-      {/* 26px Status Bar */}
-      <footer style={{ height: 26, padding: '0 12px', background: p.chrome, borderTop: `1px solid ${p.border}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 11, color: p.muted }}>
-        <span>Local-first · Dados interoperáveis (Classic ↔ Modern)</span>
-        <span>Alt+1–8 Abas · F2 Novo · F3 Transferir · Ctrl+K Consultas</span>
-      </footer>
+      <ClassicStatusBar p={p} />
 
       {txModal && (
         <ClassicTransactionModal
           p={p}
           accounts={snapshot.accounts}
-          initialType={txModal}
+          editing={txModal.editing}
+          initialType={txModal.type}
+          initialAccountId={txModal.accountId}
           onClose={() => setTxModal(null)}
-          onSubmit={async (d) => { await createTransaction(d); }}
+          onCreate={async (d) => { await createTransaction(d); }}
+          onUpdate={async (target, patch, scope) => { await updateTransaction(target, patch, scope); }}
         />
       )}
       {accModal && (
         <ClassicAccountModal
           p={p}
-          initialKind={accModal}
+          editing={accModal.editing}
+          initialKind={accModal.kind}
           onClose={() => setAccModal(null)}
           onSubmit={async (d) => { await saveAccount(d); }}
+        />
+      )}
+      {payModal && (
+        <ClassicInvoicePaymentModal
+          p={p}
+          summary={payModal}
+          cashAccounts={cashAccounts}
+          onClose={() => setPayModal(null)}
+          onSubmit={async (d) => {
+            const dueDay = String(payModal.card.dueDay).padStart(2, '0');
+            await payInvoice({
+              cardId: payModal.card.id,
+              sourceAccountId: d.sourceAccountId,
+              amountCents: d.amountCents,
+              paymentDate: d.paymentDate,
+              invoiceDueDate: `${month}-${dueDay}`,
+              notes: d.notes,
+              negativeBalanceConfirmed: d.negativeConfirmed,
+            });
+          }}
         />
       )}
       {budgetModal && (
@@ -162,6 +217,17 @@ export function ClassicDesktopShell() {
           p={p}
           onClose={() => setBudgetModal(false)}
           onSubmit={async (cat, cents) => { await saveBudget({ category: cat, limitCents: cents }); }}
+        />
+      )}
+      {deleteTarget && (
+        <ClassicScopeModal
+          p={p}
+          isInstallment={deleteTarget.installmentCount > 1}
+          onClose={() => setDeleteTarget(null)}
+          onSelect={(scope) => {
+            void deleteTransaction(deleteTarget, scope);
+            setDeleteTarget(null);
+          }}
         />
       )}
     </div>

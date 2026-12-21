@@ -1,5 +1,5 @@
-import { Plus, Trash2 } from 'lucide-react';
-import { formatBRL } from '@saldo/core';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { formatBRL, type FinanceTransaction } from '@saldo/core';
 import type { ModernPalette } from '@saldo/design-tokens';
 import {
   useBudgets,
@@ -8,19 +8,27 @@ import {
   useSaldo,
 } from '@saldo/shared-hooks';
 import { CategoryIcon } from '../ui/CategoryIcons';
-import {
-  DayBadge,
-  ModernButton,
-  ModernCard,
-  ModernMonthStepper,
-  ModernProgressBar,
-} from '../ui/ModernPrimitives';
+import { DayBadge } from '../ui/DayBadge';
+import { ModernButton } from '../ui/ModernButton';
+import { ModernCard } from '../ui/ModernCard';
+import { ModernMonthStepper } from '../ui/ModernMonthStepper';
+import { ModernProgressBar } from '../ui/ModernProgressBar';
 
 /** Flutter-faithful Modern `Fixos & Parcelados` view. */
-export function ModernFixedTab({ p, onNewFixed }: { p: ModernPalette; onNewFixed: () => void }) {
+export function ModernFixedTab({
+  p,
+  onNewFixed,
+  onEditTx,
+  onDeleteTx,
+}: {
+  p: ModernPalette;
+  onNewFixed: () => void;
+  onEditTx: (tx: FinanceTransaction) => void;
+  onDeleteTx: (tx: FinanceTransaction) => void;
+}) {
   const { month, setMonth } = useSaldo();
   const fixed = useFixedAndInstallments();
-  const { togglePaid, deleteTransaction, accountById } = useLedgerRegister();
+  const { togglePaid, accountById } = useLedgerRegister();
 
   const paidCents = fixed.allFixed.filter((t) => t.status === 'paid').reduce((s, t) => s + t.amountCents, 0);
   const pendingCents = fixed.totalCommittedCents - paidCents;
@@ -72,8 +80,11 @@ export function ModernFixedTab({ p, onNewFixed }: { p: ModernPalette; onNewFixed
                   </div>
                 </div>
                 <strong style={{ fontSize: 14, color: p.red, fontVariantNumeric: 'tabular-nums' }}>-{formatBRL(tx.amountCents)}</strong>
-                <ModernButton p={p} label={paid ? 'Pago ✓' : 'Pagar'} compact primary={!paid} onClick={() => void togglePaid(tx.id)} />
-                <button type="button" title="Excluir esta e próximas" onClick={() => void deleteTransaction(tx.id, 'thisAndFuture')} style={{ background: 'none', border: 'none', color: p.muted, cursor: 'pointer' }}>
+                <ModernButton p={p} label={paid ? 'Pago ✓' : 'Pagar'} compact primary={!paid} onClick={() => void togglePaid(tx)} />
+                <button type="button" title="Editar" onClick={() => onEditTx(tx)} style={{ background: 'none', border: 'none', color: p.muted, cursor: 'pointer' }}>
+                  <Pencil size={14} />
+                </button>
+                <button type="button" title="Excluir" onClick={() => onDeleteTx(tx)} style={{ background: 'none', border: 'none', color: p.muted, cursor: 'pointer' }}>
                   <Trash2 size={15} />
                 </button>
               </div>
