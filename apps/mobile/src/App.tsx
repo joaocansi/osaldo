@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 import {
   InMemoryDatabaseAdapter,
   InMemorySecretStore,
@@ -17,9 +18,17 @@ function MobileShellRouter() {
       ? snapshot.appearance.mobileUiStyle
       : MOBILE_UI_VARIANT;
 
-  return effectiveStyle === 'modern'
-    ? <ModernMobileShell />
-    : <ClassicMobileShell />;
+  const content =
+    effectiveStyle === 'modern' ? <ModernMobileShell /> : <ClassicMobileShell />;
+
+  if (Platform.OS === 'web') {
+    return (
+      <View style={styles.webBackdrop}>
+        <View style={styles.phoneFrame}>{content}</View>
+      </View>
+    );
+  }
+  return content;
 }
 
 /** Root React Native application entry point sharing `@saldo/core` and E2EE Google Drive Sync. */
@@ -37,3 +46,23 @@ export default function App() {
     </SaldoProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  webBackdrop: {
+    flex: 1,
+    minHeight: '100%' as unknown as number,
+    backgroundColor: '#0A0C10',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 16,
+  },
+  phoneFrame: {
+    width: '100%',
+    maxWidth: 420,
+    flex: 1,
+    borderRadius: 24,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: '#232A36',
+  },
+});

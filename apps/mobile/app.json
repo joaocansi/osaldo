@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "Saldo",
+    "slug": "saldo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "package": "com.joaocansi.saldo"
+    },
+    "ios": {
+      "bundleIdentifier": "com.joaocansi.saldo"
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}
