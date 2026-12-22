@@ -10,10 +10,9 @@ out/
 release/
 *.tsbuildinfo
 
-# Mobile native builds
-apps/mobile/android/app/build/
-apps/mobile/ios/build/
-apps/mobile/ios/Pods/
+# Mobile native builds (generated via expo prebuild)
+apps/mobile/android/
+apps/mobile/ios/
 .expo/
 
 # Env & local secrets
