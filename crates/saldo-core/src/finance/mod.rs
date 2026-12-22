@@ -1,0 +1,19 @@
+//! Core financial logic: calculations, infinite recurrences, write use-cases,
+//! local natural-language queries, and PT-BR voice transcript parsing.
+
+pub mod calculations;
+pub mod query;
+pub mod recurrence;
+pub mod service;
+pub mod voice_parser;
+
+pub use calculations::*;
+pub use query::{answer_local_query, QueryAnswer};
+pub use recurrence::{
+    expand_transactions_through_month, expand_transactions_with_recurrences, RecurrenceTemplate,
+};
+pub use service::{
+    CreateAccountInput, CreateTransactionInput, FinanceService, PayCardInvoiceInput,
+    UpdateTransactionPatch,
+};
+pub use voice_parser::{parse_voice_transcript, VoiceEntryDraft};

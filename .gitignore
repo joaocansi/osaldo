@@ -1,29 +1,20 @@
-# Dependencies
+# Dependencies & build outputs
 node_modules/
-.pnpm-store/
-
-# Build outputs
 dist/
-dist-*/
-build/
-out/
-release/
-*.tsbuildinfo
+target/
+src-tauri/target/
+src-tauri/gen/
 
-# Mobile native builds (generated via expo prebuild)
-apps/mobile/android/
-apps/mobile/ios/
-.expo/
-
-# Env & local secrets
+# Local secrets & OAuth credentials (NEVER commit!)
 .env
 .env.local
-.env.*.local
 dart_defines.local.json
-dart_defines.*.local.json
+secrets.json
+*.db
+*.db-wal
+*.db-shm
 
-# OS & editor artifacts
+# OS / IDE noise
 .DS_Store
-.vscode/
+Thumbs.db
 *.log
-coverage/

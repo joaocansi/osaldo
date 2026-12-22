@@ -1,20 +1,33 @@
 {
-  "name": "saldo-monorepo",
+  "name": "saldo",
+  "version": "2.0.0",
   "private": true,
-  "packageManager": "pnpm@12.24.0",
+  "type": "module",
   "scripts": {
-    "test": "pnpm -r --if-present test",
-    "typecheck": "pnpm -r --if-present typecheck",
-    "build": "pnpm -r --if-present build",
-    "dev:desktop": "pnpm --filter @saldo/desktop dev",
-    "dev:desktop:classic": "SALDO_UI=classic pnpm --filter @saldo/desktop dev",
-    "dev:desktop:modern": "SALDO_UI=modern pnpm --filter @saldo/desktop dev",
-    "dev:mobile": "pnpm --filter @saldo/mobile start"
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build",
+    "tauri:android:init": "tauri android init",
+    "tauri:android:dev": "tauri android dev",
+    "tauri:android:build": "tauri android build",
+    "test:rust": "cargo test -p saldo-core"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.2.0",
+    "lucide-react": "^0.468.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@react-native-community/cli": "latest",
-    "@types/node": "^22.15.0",
+    "@tauri-apps/cli": "^2.2.7",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
     "typescript": "^5.8.2",
-    "vitest": "^3.1.1"
+    "vite": "^6.1.0"
   }
 }

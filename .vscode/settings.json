@@ -1,0 +1,9 @@
+{
+    "go.alternateTools": {
+        "go": "/home/joaocansi/.local/share/mise/shims/go",
+        "gopls": "/home/joaocansi/.local/share/mise/shims/gopls"
+    },
+    "debug.javascript.defaultRuntimeExecutable": {
+        "pwa-node": "/home/joaocansi/.local/share/mise/shims/node"
+    }
+}

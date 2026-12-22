@@ -1,8 +1,2 @@
-packages:
-  - "packages/*"
-  - "apps/*"
-
 allowBuilds:
   esbuild: true
-  electron: true
-  better-sqlite3: true

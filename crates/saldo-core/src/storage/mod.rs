@@ -1,0 +1,5 @@
+//! Local SQLite persistence layer for Saldo.
+
+pub mod sqlite;
+
+pub use sqlite::SqliteDatabase;
