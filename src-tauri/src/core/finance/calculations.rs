@@ -3,7 +3,7 @@
 //! Every function here is **pure** (takes slices `&[T]`, returns computed structs with no I/O),
 //! making financial invariants effortless to test and 100% consistent across Desktop and Mobile.
 
-use crate::domain::{
+use crate::core::domain::{
     add_months_to_key, clamp_date_in_month, format_short_date_br, month_keys_between,
     to_month_key, FinanceAccount, FinanceBudget, FinanceTransaction, TransactionStatus,
     TransactionType,

@@ -4,7 +4,7 @@
 //! directly with Google via the user's system browser + localhost callback without needing
 //! a central backend server.
 
-use crate::error::{CoreError, CoreResult};
+use crate::core::error::{CoreError, CoreResult};
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use rand::RngCore;
 use serde::{Deserialize, Serialize};
@@ -133,7 +133,7 @@ pub async fn exchange_authorization_code(
     Ok(OAuthCredentials {
         access_token: parsed.access_token,
         refresh_token: parsed.refresh_token,
-        expires_at_ms: crate::domain::now_millis() + ttl_ms - 60_000,
+        expires_at_ms: crate::core::domain::now_millis() + ttl_ms - 60_000,
         account_email: None,
     })
 }
@@ -176,7 +176,7 @@ pub async fn refresh_access_token(
         refresh_token: parsed
             .refresh_token
             .or_else(|| Some(refresh_token.to_string())),
-        expires_at_ms: crate::domain::now_millis() + ttl_ms - 60_000,
+        expires_at_ms: crate::core::domain::now_millis() + ttl_ms - 60_000,
         account_email: None,
     })
 }

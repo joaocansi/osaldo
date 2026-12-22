@@ -84,7 +84,7 @@ export const saldoApi = {
 
 // -----------------------------------------------------------------------------
 // Lightweight preview-only fixture when inspecting UI in plain Vite browser.
-// All real execution & persistence runs inside `crates/saldo-core` via Tauri 2.
+// All real execution & persistence runs inside `src-tauri/src/core` via Tauri 2.
 // -----------------------------------------------------------------------------
 let previewTheme: 'light' | 'dark' = 'light';
 let previewName = 'João';

@@ -4,11 +4,11 @@
 //! with zero external network dependency — and acts as the ground-truth summary when
 //! the user optionally configures an AI provider.
 
-use crate::domain::{
+use crate::core::domain::{
     format_brl_cents, strip_diacritics, to_month_key, FinanceAccount, FinanceBudget,
     FinanceTransaction, TransactionStatus, TransactionType, FINANCE_CATEGORIES,
 };
-use crate::finance::calculations::{
+use crate::core::finance::calculations::{
     compute_budget_statuses_for_months, compute_card_invoice_summary,
     compute_cash_account_overview, compute_spending_concentration,
 };

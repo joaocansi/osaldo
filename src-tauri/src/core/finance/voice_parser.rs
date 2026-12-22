@@ -10,7 +10,7 @@
 //! This module extracts the amount in integer cents, transaction type, category, matched account
 //! or credit card, recurrence mode, and clean description so the user only needs to verify and tap Save.
 
-use crate::domain::{
+use crate::core::domain::{
     strip_diacritics, today_iso, FinanceAccount, RecurrenceMode, TransactionStatus, TransactionType,
 };
 use serde::{Deserialize, Serialize};
@@ -293,7 +293,7 @@ fn infer_description(raw: &str, category: &str, tx_type: TransactionType) -> Str
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::{AccountKind, VectorClock};
+    use crate::core::domain::{AccountKind, VectorClock};
 
     fn sample_accounts() -> Vec<FinanceAccount> {
         vec![

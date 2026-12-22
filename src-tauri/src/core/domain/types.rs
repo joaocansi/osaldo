@@ -304,7 +304,7 @@ pub struct FinanceBudget {
 #[serde(rename_all = "camelCase")]
 pub struct FinanceRecurrence {
     pub id: String,
-    /// JSON-serialized [`crate::finance::recurrence::RecurrenceTemplate`].
+    /// JSON-serialized [`crate::core::finance::recurrence::RecurrenceTemplate`].
     pub transaction_template_json: String,
     /// Currently `"monthly"`.
     #[serde(default = "default_frequency_monthly")]

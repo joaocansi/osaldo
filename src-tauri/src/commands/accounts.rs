@@ -1,8 +1,8 @@
 //! Account and credit card IPC commands.
 
 use crate::state::ManagedState;
-use saldo_core::domain::FinanceAccount;
-use saldo_core::finance::{CreateAccountInput, FinanceService};
+use crate::core::domain::FinanceAccount;
+use crate::core::finance::{CreateAccountInput, FinanceService};
 use tauri::State;
 
 /// Creates or updates a cash account or credit card.

@@ -1,14 +1,14 @@
 # AGENTS.md — Saldo Engineering Governance (Rust + Tauri 2 · Classic Ledger)
 
-This file defines mandatory rules for every AI agent and contributor working on **Saldo** (`crates/saldo-core` in Rust + `src-tauri` Tauri 2 host + `src/` React Classic UI for Desktop & Mobile).
+This file defines mandatory rules for every AI agent and contributor working on **Saldo** (`src-tauri/src/core/` in Rust + `src-tauri/` Tauri 2 host + `src/` React Classic UI for Desktop & Mobile).
 
 ---
 
 ## 1. Core Architectural Laws (Non-Negotiable)
 
-1. **100% of Business Logic Lives in Pure Rust (`crates/saldo-core`)**
-   - Domain entities, integer-cent financial math, month-aware projections, infinite monthly recurrences, installment expansion, credit card invoice statuses (`empty`/`open`/`partial`/`paid`), historical-preserving account deletion, multi-month analytics ranges (`1M`–`12M`/custom), local queries, voice transcript parsing, embedded SQLite (`rusqlite`), E2EE cryptography (`Argon2id` + `AES-256-GCM`), and Google Drive `appDataFolder` sync MUST live exclusively in `crates/saldo-core`.
-   - `crates/saldo-core` MUST have zero dependency on Tauri or UI frameworks so every business rule runs natively under `cargo test -p saldo-core`.
+1. **100% of Business Logic Lives in Pure Rust (`src-tauri/src/core/`)**
+   - Domain entities, integer-cent financial math, month-aware projections, infinite monthly recurrences, installment expansion, credit card invoice statuses (`empty`/`open`/`partial`/`paid`), historical-preserving account deletion, multi-month analytics ranges (`1M`–`12M`/custom), local queries, voice transcript parsing, embedded SQLite (`rusqlite`), E2EE cryptography (`Argon2id` + `AES-256-GCM`), and Google Drive `appDataFolder` sync MUST live exclusively in `src-tauri/src/core/`.
+   - `src-tauri/src/core/` MUST have zero dependency on `tauri` or UI APIs so business logic stays cleanly decoupled from IPC commands (`src-tauri/src/commands/`).
 2. **English Comments in All Rust Code**
    - Every Rust module, struct, enum, and non-trivial function MUST include clear English comments explaining invariants, ownership/borrowing decisions, and financial rules.
 3. **Classic Ledger Only — Clean Cross-Platform Separation**
@@ -30,8 +30,8 @@ This file defines mandatory rules for every AI agent and contributor working on 
    - Modals live in `src/modals/`.
    - Desktop tabs live in `src/shells/desktop/`, Mobile screens live in `src/shells/mobile/`.
 2. **Default Desktop + Mobile Parity**
-   - Unless explicitly scoped by the user, every feature, fix, or visual update MUST be reflected across both `src/shells/desktop/` and `src/shells/mobile/`, backed by `crates/saldo-core` + `src-tauri/src/commands/`.
+   - Unless explicitly scoped by the user, every feature, fix, or visual update MUST be reflected across both `src/shells/desktop/` and `src/shells/mobile/`, backed by `src-tauri/src/core/` + `src-tauri/src/commands/`.
 3. **Mandatory Verification Before Finishing**
-   - Run `cargo test -p saldo-core` (0 failures, 0 warnings).
+   - Run `cargo test --manifest-path src-tauri/Cargo.toml` (0 failures, 0 warnings).
    - Run `pnpm typecheck && pnpm build`.
    - Update feature docs in `docs/` and Figma file (`OfzwUMxJ88JidIvLzvH4e6`) when UI changes.

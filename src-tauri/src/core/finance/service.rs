@@ -2,17 +2,17 @@
 //! infinite monthly recurrences, installment schedules, scope-aware edits/deletes,
 //! historical-preserving account deletion, and credit card invoice payments.
 
-use crate::domain::{
+use crate::core::domain::{
     add_months_to_iso_date, add_months_to_key, current_month_key, now_millis,
     sanitize_last_four_digits, to_month_key, AccountKind, CardBrand, EditScope, FinanceAccount,
     FinanceBudget, FinanceRecurrence, FinanceTransaction, RecurrenceMode, TombstoneRecord,
     TransactionStatus, TransactionType, VectorClock,
 };
-use crate::error::{CoreError, CoreResult};
-use crate::finance::calculations::{resolve_card_invoice_due_date, validate_invoice_payment};
-use crate::finance::recurrence::RecurrenceTemplate;
-use crate::storage::SqliteDatabase;
-use crate::sync::tick_clock;
+use crate::core::error::{CoreError, CoreResult};
+use crate::core::finance::calculations::{resolve_card_invoice_due_date, validate_invoice_payment};
+use crate::core::finance::recurrence::RecurrenceTemplate;
+use crate::core::storage::SqliteDatabase;
+use crate::core::sync::tick_clock;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 

@@ -4,8 +4,8 @@
 //! Google Drive app folder and uses optimistic version checks to prevent accidental overwrites
 //! when two devices sync simultaneously.
 
-use crate::error::{CoreError, CoreResult};
-use crate::sync::oauth::DRIVE_SYNC_FILE_NAME;
+use crate::core::error::{CoreError, CoreResult};
+use crate::core::sync::oauth::DRIVE_SYNC_FILE_NAME;
 use serde::Deserialize;
 
 const MAX_SNAPSHOT_BYTES: usize = 50 * 1024 * 1024;

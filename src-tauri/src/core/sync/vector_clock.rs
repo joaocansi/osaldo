@@ -4,7 +4,7 @@
 //! vector clocks tells us whether one snapshot strictly supersedes the other (`After`/`Before`)
 //! or whether two devices edited the same record concurrently (`Concurrent`).
 
-use crate::domain::VectorClock;
+use crate::core::domain::VectorClock;
 use std::collections::BTreeSet;
 
 /// Causal relationship between two [`VectorClock`] values.

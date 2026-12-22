@@ -13,7 +13,7 @@ import type {
 import { currentMonthKey } from '../api/types';
 
 /**
- * Primary application state hook bridging React views to Rust `saldo-core` commands.
+ * Primary application state hook bridging React views to Rust core commands (`src-tauri`).
  * Keeps UI components purely declarative while every calculation runs in Rust.
  */
 export function useSaldoApp() {

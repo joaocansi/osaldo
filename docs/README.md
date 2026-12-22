@@ -1,6 +1,6 @@
 # Saldo — Product Requirements & Architecture Index
 
-This directory is the **single source of truth** for **Saldo** (`crates/saldo-core` in Rust + `src-tauri` Tauri 2 host + `src/` React Classic Ledger UI for Desktop & Mobile). Every feature in the application has a dedicated Markdown specification in `docs/features/` and is tracked below.
+This directory is the **single source of truth** for **Saldo** (`src-tauri/src/core/` in Rust + `src-tauri/` Tauri 2 host + `src/` React Classic UI for Desktop & Mobile). Every feature in the application has a dedicated Markdown specification in `docs/features/` and is tracked below.
 
 ---
 

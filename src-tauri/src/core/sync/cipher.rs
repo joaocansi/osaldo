@@ -8,7 +8,7 @@
 //! - The JSON envelope matches Envelope v1 byte-for-byte, ensuring seamless sync compatibility
 //!   across Desktop and Mobile devices.
 
-use crate::error::{CoreError, CoreResult};
+use crate::core::error::{CoreError, CoreResult};
 use aes_gcm::{
     aead::{Aead, KeyInit},
     Aes256Gcm, Nonce,

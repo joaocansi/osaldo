@@ -3,13 +3,13 @@
 //! Snapshots are 100% UI-agnostic and platform-agnostic, meaning a Desktop Linux/Windows
 //! machine and an Android phone can sync seamlessly without data loss.
 
-use crate::domain::{
+use crate::core::domain::{
     now_millis, ConflictRecord, FinanceAccount, FinanceBudget, FinanceRecurrence,
     FinanceTransaction, PreferenceRecord, TombstoneRecord, VectorClock,
 };
-use crate::error::{CoreError, CoreResult};
-use crate::storage::SqliteDatabase;
-use crate::sync::vector_clock::{compare_clocks, ClockRelation};
+use crate::core::error::{CoreError, CoreResult};
+use crate::core::storage::SqliteDatabase;
+use crate::core::sync::vector_clock::{compare_clocks, ClockRelation};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 

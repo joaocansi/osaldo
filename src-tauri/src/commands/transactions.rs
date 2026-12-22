@@ -1,8 +1,8 @@
 //! Transaction, credit card invoice payment, and voice-entry IPC commands.
 
 use crate::state::ManagedState;
-use saldo_core::domain::{EditScope, FinanceTransaction};
-use saldo_core::finance::{
+use crate::core::domain::{EditScope, FinanceTransaction};
+use crate::core::finance::{
     parse_voice_transcript, CreateTransactionInput, FinanceService, PayCardInvoiceInput,
     UpdateTransactionPatch, VoiceEntryDraft,
 };

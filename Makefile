@@ -10,9 +10,9 @@ help: ## Show available commands
 	@echo ""
 	@echo "Setup & Quality:"
 	@echo "  make setup          Install frontend dependencies"
-	@echo "  make test           Run Rust core unit + integration tests and TS typecheck"
+	@echo "  make test           Run Rust unit + integration tests and TS typecheck"
 	@echo "  make fmt            Format Rust sources with cargo fmt"
-	@echo "  make check          Run cargo clippy on saldo-core + frontend production build"
+	@echo "  make check          Run cargo clippy + frontend production build"
 	@echo ""
 	@echo "Development:"
 	@echo "  make dev            Run Vite web preview (use ?platform=desktop or ?platform=mobile)"
@@ -28,7 +28,7 @@ setup:
 	pnpm install
 
 test-rust:
-	cargo test -p saldo-core
+	cargo test --manifest-path src-tauri/Cargo.toml
 
 typecheck:
 	pnpm typecheck
@@ -36,13 +36,13 @@ typecheck:
 test: test-rust typecheck
 
 fmt:
-	cargo fmt --all
+	cargo fmt --manifest-path src-tauri/Cargo.toml
 
 build-web:
 	pnpm build
 
 check:
-	cargo clippy -p saldo-core --all-targets
+	cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets
 	pnpm build
 
 dev:
@@ -61,4 +61,4 @@ build-android:
 	pnpm tauri:android:build
 
 clean:
-	rm -rf dist target src-tauri/target
+	rm -rf dist src-tauri/target

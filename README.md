@@ -19,9 +19,11 @@ Gerenciador financeiro pessoal **local-first**, gratuito e multiplataforma para 
 ## Arquitetura
 
 ```text
-crates/saldo-core/     Core 100% em Rust (domínio, cálculos, recorrências, SQLite,
-                       parser de voz, consultas locais, criptografia AES-256 e Drive Sync)
-src-tauri/             Host Tauri 2 (Desktop + Android/iOS) e comandos IPC tipados
+src-tauri/             Backend 100% em Rust + Tauri 2 (Desktop & Android/iOS)
+├── src/core/          Domínio financeiro, cálculos, recorrências, SQLite, voz,
+│                      consultas locais, criptografia AES-256 e Google Drive Sync
+├── src/commands/      Comandos IPC tipados consumidos pela interface React
+└── tests/             Testes de integração do core financeiro e sync E2EE
 src/                   Interface React Classic (componentes específicos de Desktop e Mobile)
 docs/                  Especificações de features, arquitetura e referência Figma
 website/               Landing page estática (GitHub Pages)

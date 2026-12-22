@@ -4,7 +4,7 @@
 //! data directory with restricted owner-only permissions (`0600` on Unix) so database
 //! backups never accidentally contain raw API keys or OAuth tokens.
 
-use saldo_core::error::{CoreError, CoreResult};
+use crate::core::error::{CoreError, CoreResult};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};

@@ -5,8 +5,8 @@
 Saldo is built as a single-repository Rust + Tauri 2 application targeting **Desktop (Linux, Windows, macOS)** and **Mobile (Android, iOS)** with a unified **Classic Ledger** interface (Light & Dark themes).
 
 ```
-crates/saldo-core/     Pure Rust domain engine, SQLite, E2EE crypto (Argon2id + AES-256-GCM), Drive sync
-src-tauri/             Tauri 2 host (Desktop binary + Android/iOS mobile_entry_point) & typed IPC commands
+src-tauri/src/core/    Pure Rust domain engine, SQLite, E2EE crypto (Argon2id + AES-256-GCM), Drive sync
+src-tauri/src/commands/ Typed Tauri 2 IPC commands (Desktop + Android/iOS mobile_entry_point)
 src/                   React + TypeScript Classic UI with explicit Desktop vs Mobile ergonomic components
 ```
 
@@ -27,7 +27,7 @@ src/                   React + TypeScript Classic UI with explicit Desktop vs Mo
 
 ## System Prerequisites for Native Tauri Builds
 
-- **Rust core tests (runs anywhere with `cargo`):** `cargo test -p saldo-core`
+- **Rust unit & integration tests:** `cargo test --manifest-path src-tauri/Cargo.toml`
 - **Frontend typecheck & bundle:** `pnpm typecheck && pnpm build`
 - **Linux Desktop native binary (`pnpm tauri:build`):** requires system WebKitGTK/GTK3 dev packages:
   ```bash

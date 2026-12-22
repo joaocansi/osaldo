@@ -5,7 +5,7 @@ description: Mandatory Desktop + Mobile Classic parity, Rust-first business logi
 
 # Saldo Cross-Platform & Modularity Rule (Rust + Tauri 2)
 
-1. **All Business Logic in Rust (`crates/saldo-core`):** Every financial calculation, persistence query, recurrence rule, voice parser rule, or sync change MUST live in `crates/saldo-core` with clear English comments and unit/integration tests.
+1. **All Business Logic in Rust (`src-tauri/src/core/`):** Every financial calculation, persistence query, recurrence rule, voice parser rule, or sync change MUST live in `src-tauri/src/core/` (zero dependency on `tauri`) with clear English comments and unit/integration tests.
 2. **Desktop & Mobile Classic Parity By Default:** Unless explicitly scoped to a single platform, EVERY feature, fix, or visual update MUST be implemented across BOTH platforms:
    - Desktop Classic: `src/components/desktop/` + `src/shells/desktop/`
    - Mobile Classic (Android/iOS): `src/components/mobile/` + `src/shells/mobile/`

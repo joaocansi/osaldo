@@ -6,15 +6,15 @@
 //! account deletion, multi-month analytics ranges, local queries, voice parsing,
 //! and E2EE multi-device snapshot syncing.
 
-use saldo_core::domain::{EditScope, RecurrenceMode, TransactionStatus, TransactionType};
-use saldo_core::error::CoreError;
-use saldo_core::finance::{
+use saldo_app_lib::core::domain::{EditScope, RecurrenceMode, TransactionStatus, TransactionType};
+use saldo_app_lib::core::error::CoreError;
+use saldo_app_lib::core::finance::{
     answer_local_query, compute_analytics_range, compute_card_invoice_summary,
     compute_cash_account_overview, expand_transactions_through_month, CardInvoiceStatus,
     CreateAccountInput, CreateTransactionInput, FinanceService, PayCardInvoiceInput,
 };
-use saldo_core::storage::SqliteDatabase;
-use saldo_core::sync::{SyncCipher, SyncSnapshotStore, SyncSnapshotV3};
+use saldo_app_lib::core::storage::SqliteDatabase;
+use saldo_app_lib::core::sync::{SyncCipher, SyncSnapshotStore, SyncSnapshotV3};
 
 fn create_sample_db() -> (SqliteDatabase, String, String) {
     let mut db = SqliteDatabase::open_in_memory().unwrap();

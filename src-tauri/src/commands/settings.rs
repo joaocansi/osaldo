@@ -2,9 +2,9 @@
 
 use crate::secrets::keys;
 use crate::state::ManagedState;
-use saldo_core::domain::{current_month_key, now_millis, AiSettings, AppearanceSettings};
-use saldo_core::finance::{answer_local_query, expand_transactions_through_month, QueryAnswer};
-use saldo_core::sync::SYNC_RESET_MARKER_KEY;
+use crate::core::domain::{current_month_key, now_millis, AiSettings, AppearanceSettings};
+use crate::core::finance::{answer_local_query, expand_transactions_through_month, QueryAnswer};
+use crate::core::sync::SYNC_RESET_MARKER_KEY;
 use tauri::State;
 
 /// Persists the user's local display name.

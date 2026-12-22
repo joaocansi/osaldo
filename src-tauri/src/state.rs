@@ -5,10 +5,10 @@
 //! delegates all work to `saldo-core`, and releases the lock before returning JSON.
 
 use crate::secrets::LocalSecretStore;
-use saldo_core::domain::{now_millis, PreferenceRecord, VectorClock};
-use saldo_core::error::CoreResult;
-use saldo_core::storage::SqliteDatabase;
-use saldo_core::sync::tick_clock;
+use crate::core::domain::{now_millis, PreferenceRecord, VectorClock};
+use crate::core::error::CoreResult;
+use crate::core::storage::SqliteDatabase;
+use crate::core::sync::tick_clock;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 use std::sync::Mutex;

@@ -4,6 +4,7 @@
 //! the JNI / native mobile bootstrap symbol when compiled for Android or iOS.
 
 pub mod commands;
+pub mod core;
 pub mod secrets;
 pub mod state;
 

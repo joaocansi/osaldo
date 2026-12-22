@@ -7,12 +7,12 @@
 //! both Desktop (Linux/Windows/macOS) and Mobile (Android/iOS) behave identically without
 //! relying on OS-provided SQLite versions.
 
-use crate::domain::{
+use crate::core::domain::{
     AccountKind, CardBrand, ConflictRecord, FinanceAccount, FinanceBudget, FinanceRecurrence,
     FinanceTransaction, PreferenceRecord, TombstoneRecord, TransactionStatus, TransactionType,
     VectorClock,
 };
-use crate::error::CoreResult;
+use crate::core::error::CoreResult;
 use rusqlite::{params, Connection, OptionalExtension};
 use std::path::Path;
 

@@ -6,8 +6,8 @@
 use crate::commands::ledger::build_sync_status;
 use crate::secrets::keys;
 use crate::state::{ManagedState, SyncStatusDto};
-use saldo_core::domain::now_millis;
-use saldo_core::sync::{
+use crate::core::domain::now_millis;
+use crate::core::sync::{
     build_desktop_auth_url, exchange_authorization_code, generate_pkce_pair,
     is_valid_google_client_id, refresh_access_token, GoogleDriveRemoteStore, OAuthCredentials,
     SyncCipher, SyncKeyMaterial, SyncSnapshotStore, SyncSnapshotV3,
@@ -130,7 +130,7 @@ pub fn disconnect_google_drive(state: State<ManagedState>) -> Result<SyncStatusD
 
 async fn perform_sync(
     state: &State<'_, ManagedState>,
-    prefetched_remote: Option<saldo_core::sync::RemoteSnapshot>,
+    prefetched_remote: Option<crate::core::sync::RemoteSnapshot>,
 ) -> Result<SyncStatusDto, String> {
     let (mut creds, material): (OAuthCredentials, SyncKeyMaterial) = {
         let ctx = state.0.lock().map_err(|_| "Estado interno bloqueado.")?;
@@ -246,7 +246,7 @@ async fn await_oauth_callback(listener: TcpListener, expected_state: &str) -> Re
     let _ = stream.write_all(response.as_bytes()).await;
 
     if let Some(err) = error {
-        return Err(saldo_core::sync::map_oauth_error(&err).to_string());
+        return Err(crate::core::sync::map_oauth_error(&err).to_string());
     }
     if state.as_deref() != Some(expected_state) {
         return Err("Validação de segurança falhou. Tente conectar novamente.".into());

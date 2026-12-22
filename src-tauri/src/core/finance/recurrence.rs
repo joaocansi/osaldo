@@ -6,7 +6,7 @@
 //! virtual occurrences (`projected: true`) on the fly, skipping months that were already
 //! materialized (e.g., edited or marked paid) or explicitly deleted (`excluded_months`).
 
-use crate::domain::{
+use crate::core::domain::{
     add_months_to_key, clamp_date_in_month, to_month_key, FinanceRecurrence, FinanceTransaction,
     TransactionStatus, TransactionType, VectorClock,
 };

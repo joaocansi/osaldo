@@ -11,12 +11,17 @@ permissions:
   contents: read
 
 jobs:
-  rust-core:
-    name: Rust Core Tests & Lint
+  rust-tauri:
+    name: Rust Core & Tauri Tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Install Linux Tauri system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
@@ -25,12 +30,14 @@ jobs:
 
       - name: Cache Cargo
         uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
 
-      - name: Run saldo-core tests
-        run: cargo test -p saldo-core
+      - name: Run Rust tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml
 
-      - name: Run Clippy on saldo-core
-        run: cargo clippy -p saldo-core --all-targets
+      - name: Run Clippy
+        run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets
 
   frontend:
     name: Frontend Typecheck & Build

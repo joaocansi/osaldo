@@ -1,5 +1,5 @@
 /**
- * Pure Data Transfer Object (DTO) definitions mirroring `crates/saldo-core`
+ * Pure Data Transfer Object (DTO) definitions mirroring `src-tauri/src/core`
  * and `src-tauri/src/commands/*` Serde JSON contracts.
  *
  * Notice: ZERO financial business logic lives here — only TypeScript types

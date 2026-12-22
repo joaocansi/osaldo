@@ -1,8 +1,8 @@
 //! Monthly category budget IPC commands.
 
 use crate::state::ManagedState;
-use saldo_core::domain::FinanceBudget;
-use saldo_core::finance::FinanceService;
+use crate::core::domain::FinanceBudget;
+use crate::core::finance::FinanceService;
 use tauri::State;
 
 /// Creates or updates a category spending limit.

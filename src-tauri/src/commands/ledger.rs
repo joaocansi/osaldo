@@ -3,12 +3,12 @@
 
 use crate::secrets::keys;
 use crate::state::{ManagedState, SyncStatusDto};
-use saldo_core::domain::{
+use crate::core::domain::{
     add_months_to_key, current_month_key, to_month_key, AiSettings, AppearanceSettings,
     FinanceAccount, FinanceBudget, FinanceRecurrence, FinanceTransaction, RecurrenceMode,
     TransactionStatus, TransactionType,
 };
-use saldo_core::finance::{
+use crate::core::finance::{
     compute_analytics_range, compute_budget_statuses_for_months, compute_card_invoice_summary,
     compute_cash_account_overview, compute_cash_flow_projection, compute_running_ledger,
     compute_spending_concentration, expand_transactions_through_month,
@@ -16,7 +16,7 @@ use saldo_core::finance::{
     CashAccountOverview, CashFlowProjectionRow, CreateAccountInput, CreateTransactionInput,
     FinanceService, RunningLedgerRow, SpendingConcentration,
 };
-use saldo_core::sync::is_valid_google_client_id;
+use crate::core::sync::is_valid_google_client_id;
 use serde::Serialize;
 use std::collections::HashMap;
 use tauri::State;
@@ -64,7 +64,7 @@ pub fn build_sync_status(ctx: &crate::state::AppContext) -> SyncStatusDto {
     let creds = ctx
         .secrets
         .get(keys::DRIVE_OAUTH_CREDENTIALS)
-        .and_then(|raw| serde_json::from_str::<saldo_core::sync::OAuthCredentials>(raw).ok());
+        .and_then(|raw| serde_json::from_str::<crate::core::sync::OAuthCredentials>(raw).ok());
     let has_key = ctx.secrets.get(keys::SYNC_KEY_MATERIAL).is_some();
     let connected = creds.is_some() && has_key;
     let account_email = creds.and_then(|c| c.account_email);
@@ -394,7 +394,7 @@ pub fn seed_demo_data(state: State<ManagedState>) -> Result<(), String> {
             credit_limit_cents: 1_500_000,
             closing_day: 25,
             due_day: 5,
-            card_brand: Some(saldo_core::domain::CardBrand::Mastercard),
+            card_brand: Some(crate::core::domain::CardBrand::Mastercard),
             last_four_digits: Some("4821".into()),
             card_style: None,
         })
@@ -409,7 +409,7 @@ pub fn seed_demo_data(state: State<ManagedState>) -> Result<(), String> {
             credit_limit_cents: 800_000,
             closing_day: 18,
             due_day: 25,
-            card_brand: Some(saldo_core::domain::CardBrand::Mastercard),
+            card_brand: Some(crate::core::domain::CardBrand::Mastercard),
             last_four_digits: Some("9012".into()),
             card_style: None,
         })
