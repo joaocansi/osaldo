@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ArrowRight, CreditCard } from 'lucide-react-native';
 import {
   formatBRL,
@@ -12,6 +13,7 @@ import {
   useAnalytics,
   useCashAccounts,
   useCreditCards,
+  useDriveSync,
   useLedgerRegister,
   useSaldo,
 } from '@saldo/shared-hooks';
@@ -41,7 +43,8 @@ export function ModernHomeScreen({
   onOpenExtrato: () => void;
   onOpenFixed: () => void;
 }) {
-  const { snapshot } = useSaldo();
+  const { snapshot, refresh } = useSaldo();
+  const sync = useDriveSync();
   const { overviews, totals: cash } = useCashAccounts();
   const { summaries: cards, totals: cardTotals } = useCreditCards();
   const { monthTransactions, togglePaid, accountById } = useLedgerRegister();
@@ -51,6 +54,17 @@ export function ModernHomeScreen({
     availableBalanceForMonthCents,
     projectedAfterCardsCents,
   } = useAnalytics(3);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      if (sync.enabled) await sync.syncNow();
+      await refresh();
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const freeToSpend = projectedAfterCardsCents;
   const upcoming = monthTransactions
@@ -58,7 +72,17 @@ export function ModernHomeScreen({
     .slice(0, 4);
 
   return (
-    <ScrollView contentContainerStyle={styles.body}>
+    <ScrollView
+      contentContainerStyle={styles.body}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={() => void handleRefresh()}
+          tintColor={p.blue}
+          colors={[p.blue]}
+        />
+      }
+    >
       <Text style={[styles.greeting, { color: p.muted }]}>
         Olá, <Text style={{ color: p.ink, fontWeight: '800' }}>{snapshot.displayName ?? 'João'}</Text>
       </Text>

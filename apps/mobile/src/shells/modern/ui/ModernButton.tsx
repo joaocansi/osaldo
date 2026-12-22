@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ModernPalette } from '@saldo/design-tokens';
+import { triggerImpactHaptic, triggerSelectionHaptic } from '../../../adapters/mobile-haptics';
 
-/** Rounded pill action button for Modern Mobile with optional vector icon. */
+/** Rounded pill action button for Modern Mobile with native Android ripple & haptics. */
 export function ModernButton({
   p,
   label,
@@ -25,19 +26,30 @@ export function ModernButton({
   const bg = danger ? p.red : primary ? p.primary : p.surface;
   const fg = danger ? '#FFFFFF' : primary ? p.onPrimary : p.ink;
   const borderColor = primary || danger ? bg : p.border;
+  const rippleColor =
+    primary || danger
+      ? 'rgba(255,255,255,0.22)'
+      : p.dark
+        ? 'rgba(255,255,255,0.14)'
+        : 'rgba(0,0,0,0.08)';
 
   return (
     <Pressable
       disabled={disabled}
-      onPress={onPress}
-      style={[
+      android_ripple={{ color: rippleColor }}
+      onPress={() => {
+        if (primary || danger) triggerImpactHaptic();
+        else triggerSelectionHaptic();
+        onPress?.();
+      }}
+      style={({ pressed }) => [
         styles.btn,
         {
-          height: compact ? 34 : 40,
-          paddingHorizontal: compact ? 12 : 16,
+          height: compact ? 36 : 42,
+          paddingHorizontal: compact ? 13 : 16,
           backgroundColor: bg,
           borderColor,
-          opacity: disabled ? 0.45 : 1,
+          opacity: disabled ? 0.45 : pressed ? 0.8 : 1,
         },
       ]}
     >
@@ -57,6 +69,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
+    overflow: 'hidden',
   },
   iconWrap: { alignItems: 'center', justifyContent: 'center' },
   label: { fontWeight: '700' },

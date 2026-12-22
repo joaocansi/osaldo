@@ -1,8 +1,18 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
-import { InMemorySecretStore, SaldoStore } from '@saldo/core';
+import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SaldoStore } from '@saldo/core';
+import {
+  classicDarkPalette,
+  classicLightPalette,
+  modernDarkPalette,
+  modernLightPalette,
+} from '@saldo/design-tokens';
 import { SaldoProvider, useSaldo } from '@saldo/shared-hooks';
 import { MobileDriveAuthAdapter } from './adapters/mobile-drive-auth';
+import { SecureMobileSecretStoreAdapter } from './adapters/mobile-secret-store';
 import { PersistentMobileDatabaseAdapter } from './adapters/mobile-storage';
 import { ClassicMobileShell } from './shells/classic/ClassicMobileShell';
 import { ModernMobileShell } from './shells/modern/ModernMobileShell';
@@ -10,10 +20,25 @@ import { MOBILE_UI_VARIANT } from './uiVariant';
 
 function MobileShellRouter() {
   const { snapshot } = useSaldo();
+  const isDark = snapshot.appearance.themeMode === 'dark';
   const effectiveStyle =
     MOBILE_UI_VARIANT === 'both'
       ? snapshot.appearance.mobileUiStyle
       : MOBILE_UI_VARIANT;
+
+  // Keep native Android/iOS root window background aligned with active theme & shell.
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const rootBg =
+      effectiveStyle === 'modern'
+        ? isDark
+          ? modernDarkPalette.bg
+          : modernLightPalette.bg
+        : isDark
+          ? classicDarkPalette.canvas
+          : classicLightPalette.canvas;
+    void SystemUI.setBackgroundColorAsync(rootBg).catch(() => {});
+  }, [effectiveStyle, isDark]);
 
   const content =
     effectiveStyle === 'modern' ? <ModernMobileShell /> : <ClassicMobileShell />;
@@ -25,22 +50,35 @@ function MobileShellRouter() {
       </View>
     );
   }
-  return content;
+
+  return (
+    <>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      {content}
+    </>
+  );
 }
 
-/** Root React Native application entry point sharing `@saldo/core` and E2EE Google Drive Sync. */
+/**
+ * Root React Native entry point:
+ * - SafeAreaProvider for Android edge-to-edge & iOS notch insets
+ * - Native SQLite persistence (`expo-sqlite`) + Keystore/Keychain (`expo-secure-store`)
+ * - Dynamic StatusBar & SystemUI root color sync
+ */
 export default function App() {
   const store = useMemo(() => {
     const db = new PersistentMobileDatabaseAdapter();
-    const secretStore = new InMemorySecretStore();
+    const secretStore = new SecureMobileSecretStoreAdapter();
     const driveAuth = new MobileDriveAuthAdapter(secretStore);
     return new SaldoStore(db, 'mobile-rn', { driveAuth, secretStore });
   }, []);
 
   return (
-    <SaldoProvider store={store}>
-      <MobileShellRouter />
-    </SaldoProvider>
+    <SafeAreaProvider>
+      <SaldoProvider store={store}>
+        <MobileShellRouter />
+      </SaldoProvider>
+    </SafeAreaProvider>
   );
 }
 

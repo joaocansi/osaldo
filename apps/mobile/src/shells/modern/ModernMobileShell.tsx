@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { SafeAreaView, StyleSheet } from 'react-native';
+import { useEffect, useState } from 'react';
+import { BackHandler, Platform, StyleSheet, View } from 'react-native';
 import type {
   CardInvoiceSummary,
   FinanceAccount,
@@ -29,9 +29,8 @@ import { ModernScopeModal } from './modals/ModernScopeModal';
 import { ModernTransactionModal } from './modals/ModernTransactionModal';
 
 /**
- * Thin Modern Mobile Shell aggregator (React Native).
- * Composes persistent top bar (SaldoMark SVG, Month pill, Theme, Assistant & 1-tap Settings gear),
- * active feature screen or Account/Card detail screen, Option 1 bottom bar, and isolated modals.
+ * Edge-to-edge Modern Mobile Shell aggregator (React Native) with
+ * Android hardware Back button handling, SafeArea insets via header/footer, and isolated modals.
  */
 export function ModernMobileShell() {
   const { snapshot, store, month, setMonth } = useSaldo();
@@ -61,6 +60,24 @@ export function ModernMobileShell() {
     ? snapshot.accounts.find((a) => a.id === detailAccountId) ?? null
     : null;
 
+  // Handle Android system Back button / edge swipe-back gesture naturally.
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (quickOpen) { setQuickOpen(false); return true; }
+      if (txModal) { setTxModal(null); return true; }
+      if (accModal) { setAccModal(null); return true; }
+      if (payModal) { setPayModal(null); return true; }
+      if (deleteTarget) { setDeleteTarget(null); return true; }
+      if (budgetModal) { setBudgetModal(false); return true; }
+      if (detailAccountId) { setDetailAccountId(null); return true; }
+      if (tab === 'more' && moreSection !== 'hub') { setMoreSection('hub'); return true; }
+      if (tab !== 'home') { setTab('home'); return true; }
+      return false;
+    });
+    return () => sub.remove();
+  }, [quickOpen, txModal, accModal, payModal, deleteTarget, budgetModal, detailAccountId, tab, moreSection]);
+
   const requestDeleteTx = (tx: FinanceTransaction) => {
     if (tx.seriesId || tx.installmentCount > 1) {
       setDeleteTarget(tx);
@@ -76,7 +93,7 @@ export function ModernMobileShell() {
   };
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: p.bg }]}>
+    <View style={[styles.root, { backgroundColor: p.bg }]}>
       <ModernMobileHeader
         p={p}
         month={month}
@@ -239,7 +256,7 @@ export function ModernMobileShell() {
           }}
         />
       ) : null}
-    </SafeAreaView>
+    </View>
   );
 }
 

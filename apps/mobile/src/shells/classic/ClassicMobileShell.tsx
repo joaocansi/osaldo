@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { SafeAreaView, StyleSheet } from 'react-native';
+import { useEffect, useState } from 'react';
+import { BackHandler, Platform, StyleSheet, View } from 'react-native';
 import type {
   CardInvoiceSummary,
   FinanceAccount,
@@ -28,9 +28,8 @@ import { ClassicScopeModal } from './modals/ClassicScopeModal';
 import { ClassicTransactionModal } from './modals/ClassicTransactionModal';
 
 /**
- * Thin Ledger Classic Mobile Shell aggregator (React Native).
- * Composes persistent top bar (with Saldo emblem, Theme toggle & 1-tap Settings gear),
- * active tab or Account/Card detail screen, centered-`+` bottom bar, and isolated modals.
+ * Edge-to-edge Ledger Classic Mobile Shell aggregator (React Native) with
+ * Android hardware Back button handling, SafeArea insets via header/footer, and isolated modals.
  */
 export function ClassicMobileShell() {
   const { snapshot, store, month, setMonth } = useSaldo();
@@ -57,6 +56,23 @@ export function ClassicMobileShell() {
     ? snapshot.accounts.find((a) => a.id === detailAccountId) ?? null
     : null;
 
+  // Handle Android system Back button / predictive back gesture naturally.
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (txModal) { setTxModal(null); return true; }
+      if (accModal) { setAccModal(null); return true; }
+      if (payModal) { setPayModal(null); return true; }
+      if (deleteTarget) { setDeleteTarget(null); return true; }
+      if (budgetModal) { setBudgetModal(false); return true; }
+      if (detailAccountId) { setDetailAccountId(null); return true; }
+      if (tab === 'more' && moreSection !== 'hub') { setMoreSection('hub'); return true; }
+      if (tab !== 'ledger') { setTab('ledger'); return true; }
+      return false;
+    });
+    return () => sub.remove();
+  }, [txModal, accModal, payModal, deleteTarget, budgetModal, detailAccountId, tab, moreSection]);
+
   const requestDeleteTx = (tx: FinanceTransaction) => {
     if (tx.seriesId || tx.installmentCount > 1) {
       setDeleteTarget(tx);
@@ -72,7 +88,7 @@ export function ClassicMobileShell() {
   };
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: p.canvas }]}>
+    <View style={[styles.root, { backgroundColor: p.canvas }]}>
       <ClassicMobileHeader
         p={p}
         month={month}
@@ -214,7 +230,7 @@ export function ClassicMobileShell() {
           }}
         />
       ) : null}
-    </SafeAreaView>
+    </View>
   );
 }
 

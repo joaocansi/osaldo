@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -31,6 +31,7 @@ import {
   useFixedAndInstallments,
   useSaldo,
 } from '@saldo/shared-hooks';
+import { confirmDestructiveAction } from '../../../adapters/mobile-confirm';
 import { ALLOWS_MOBILE_UI_SWITCH } from '../../../uiVariant';
 import { ClassicDriveSyncModal } from '../modals/ClassicDriveSyncModal';
 import { ClassicButton } from '../ui/ClassicButton';
@@ -364,14 +365,15 @@ export function ClassicMoreScreen({
                 <View style={[styles.panelBody, { backgroundColor: p.rowEven }]}>
                   <View style={styles.rowBetween}>
                     <View style={{ flex: 1 }}>
-                      <Text style={{ fontSize: 13, fontWeight: '700', color: p.ink }}>Tema de cores</Text>
+                      <Text style={{ fontSize: 13, fontWeight: '700', color: p.ink }}>Modo escuro</Text>
                       <Text style={{ fontSize: 11, color: p.muted }}>Alterna entre esquema Claro e Escuro</Text>
                     </View>
-                    <ClassicButton
-                      p={p}
-                      label={p.dark ? 'Escuro → Claro' : 'Claro → Escuro'}
-                      compact
-                      onPress={() => void store.updateAppearance({ themeMode: p.dark ? 'light' : 'dark' })}
+                    <Switch
+                      value={p.dark}
+                      onValueChange={(next) =>
+                        void store.updateAppearance({ themeMode: next ? 'dark' : 'light' })
+                      }
+                      trackColor={{ false: p.border, true: p.accentBg }}
                     />
                   </View>
                   {ALLOWS_MOBILE_UI_SWITCH ? (
@@ -447,7 +449,20 @@ export function ClassicMoreScreen({
                         compact
                         onPress={() => void sync.syncNow()}
                       />
-                      <ClassicButton p={p} label="Desconectar" danger compact onPress={() => void sync.disconnect()} />
+                      <ClassicButton
+                        p={p}
+                        label="Desconectar"
+                        danger
+                        compact
+                        onPress={() =>
+                          confirmDestructiveAction({
+                            title: 'Desconectar Google Drive',
+                            message: 'Os dados locais serão mantidos neste aparelho, mas a sincronização será pausada.',
+                            confirmLabel: 'Desconectar',
+                            onConfirm: () => void sync.disconnect(),
+                          })
+                        }
+                      />
                     </View>
                   )}
                 </View>
@@ -483,7 +498,20 @@ export function ClassicMoreScreen({
                   <Text style={{ fontSize: 12, color: p.muted }}>
                     Remove permanentemente todas as contas, cartões, lançamentos e metas deste dispositivo.
                   </Text>
-                  <ClassicButton p={p} label="Resetar app" danger compact onPress={() => void store.factoryReset()} />
+                  <ClassicButton
+                    p={p}
+                    label="Resetar app"
+                    danger
+                    compact
+                    onPress={() =>
+                      confirmDestructiveAction({
+                        title: 'Resetar todos os dados',
+                        message: 'Tem certeza? Todas as contas, cartões, lançamentos e metas deste aparelho serão apagados permanentemente.',
+                        confirmLabel: 'Resetar',
+                        onConfirm: () => void store.factoryReset(),
+                      })
+                    }
+                  />
                 </View>
               </View>
             </>

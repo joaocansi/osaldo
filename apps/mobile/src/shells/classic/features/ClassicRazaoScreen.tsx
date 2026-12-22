@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import {
   ArrowLeftRight,
   ChevronDown,
@@ -23,7 +23,9 @@ import {
   useAnalytics,
   useCashAccounts,
   useCreditCards,
+  useDriveSync,
   useLedgerRegister,
+  useSaldo,
 } from '@saldo/shared-hooks';
 import { ClassicButton } from '../ui/ClassicButton';
 import { ClassicAccountKindIcon, ClassicCategoryIcon } from '../ui/ClassicIcons';
@@ -48,6 +50,8 @@ export function ClassicRazaoScreen({
   onEditTx: (tx: FinanceTransaction) => void;
   onDeleteTx: (tx: FinanceTransaction) => void;
 }) {
+  const { refresh } = useSaldo();
+  const sync = useDriveSync();
   const { overviews, totals: cash } = useCashAccounts();
   const { summaries: cards, totals: cardTotals } = useCreditCards();
   const {
@@ -58,6 +62,17 @@ export function ClassicRazaoScreen({
   } = useAnalytics(4);
   const ledger = useLedgerRegister();
   const [showAccountsTree, setShowAccountsTree] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      if (sync.enabled) await sync.syncNow();
+      await refresh();
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const netMonthCents = cash.totalMonthIncomeCents - cash.totalMonthExpenseCents;
   const marginPct =
@@ -70,7 +85,18 @@ export function ClassicRazaoScreen({
     : 'Todas as contas';
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: p.bg }}>
+    <ScrollView
+      style={{ flex: 1, backgroundColor: p.bg }}
+      keyboardShouldPersistTaps="handled"
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={() => void handleRefresh()}
+          tintColor={p.accentBg}
+          colors={[p.accentBg]}
+        />
+      }
+    >
       {/* 2x3 Accounting KPI Strip matching Desktop Classic */}
       <View style={[styles.kpiWrap, { backgroundColor: p.rowEven, borderBottomColor: p.border }]}>
         <View style={[styles.kpiRow, { borderBottomColor: p.grid }]}>

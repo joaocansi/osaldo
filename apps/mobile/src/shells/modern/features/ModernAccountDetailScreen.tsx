@@ -16,6 +16,7 @@ import {
   useLedgerRegister,
   useSaldo,
 } from '@saldo/shared-hooks';
+import { confirmDestructiveAction } from '../../../adapters/mobile-confirm';
 import { ModernButton } from '../ui/ModernButton';
 import { ModernCard } from '../ui/ModernCard';
 import { ModernMonthStepper } from '../ui/ModernMonthStepper';
@@ -124,7 +125,20 @@ export function ModernAccountDetailScreen({
           <ModernButton p={p} label={cardSummary.paidCents > 0 ? 'Pagar restante' : 'Pagar fatura'} compact onPress={() => onPayInvoice(cardSummary)} />
         ) : null}
         <ModernButton p={p} label="Editar" compact onPress={() => onEditAccount(account)} />
-        <ModernButton p={p} label="Excluir" compact danger onPress={() => onDeleteAccount(account.id)} />
+        <ModernButton
+          p={p}
+          label="Excluir"
+          compact
+          danger
+          onPress={() =>
+            confirmDestructiveAction({
+              title: isCard ? 'Excluir cartão' : 'Excluir conta',
+              message: `Deseja remover "${account.name}"? Lançamentos futuros e recorrências serão removidos; o histórico pago anterior será preservado.`,
+              confirmLabel: 'Excluir',
+              onConfirm: () => onDeleteAccount(account.id),
+            })
+          }
+        />
       </View>
 
       {isCard && cardSummary ? (

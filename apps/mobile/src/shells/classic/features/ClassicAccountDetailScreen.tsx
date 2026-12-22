@@ -17,6 +17,7 @@ import {
   useLedgerRegister,
   useSaldo,
 } from '@saldo/shared-hooks';
+import { confirmDestructiveAction } from '../../../adapters/mobile-confirm';
 import { ClassicButton } from '../ui/ClassicButton';
 
 /** Individual Account or Credit Card detail & statement screen for Ledger Classic Mobile. */
@@ -74,7 +75,20 @@ export function ClassicAccountDetailScreen({
           </Text>
         </View>
         <ClassicButton p={p} label="Editar" compact onPress={() => onEditAccount(account)} />
-        <ClassicButton p={p} label="Excluir" compact danger onPress={() => onDeleteAccount(account.id)} />
+        <ClassicButton
+          p={p}
+          label="Excluir"
+          compact
+          danger
+          onPress={() =>
+            confirmDestructiveAction({
+              title: isCard ? 'Excluir cartão' : 'Excluir conta',
+              message: `Deseja remover "${account.name}"? Lançamentos futuros e recorrências serão removidos; o histórico pago anterior será preservado.`,
+              confirmLabel: 'Excluir',
+              onConfirm: () => onDeleteAccount(account.id),
+            })
+          }
+        />
       </View>
 
       {/* KPI Strip */}

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Home,
   Landmark,
@@ -9,14 +10,14 @@ import {
   ReceiptText,
 } from 'lucide-react-native';
 import type { ModernPalette } from '@saldo/design-tokens';
+import { triggerImpactHaptic, triggerSelectionHaptic } from '../../../adapters/mobile-haptics';
 
 export type ModernMobileTabId = 'home' | 'extrato' | 'accounts' | 'more';
 type VoiceState = 'idle' | 'listening' | 'processing';
 
 /**
- * Approved Option 1 Modern Mobile Bottom Bar with crisp lucide vector icons:
- * - Início · Extrato · Center elevated `+`/Mic FAB · Carteira · Mais
- * - Tap central button for Quick Action Sheet; hold to talk when voice is enabled.
+ * Edge-to-edge Option 1 Modern Mobile Bottom Bar with Android nav bar safe-area insets,
+ * Material ripple feedback, and haptic response on tabs & central `+`/Mic FAB.
  */
 export function ModernBottomBar({
   p,
@@ -33,12 +34,15 @@ export function ModernBottomBar({
   onTapQuickAction: () => void;
   onVoiceProcessed: () => void;
 }) {
+  const insets = useSafeAreaInsets();
   const [voiceState, setVoiceState] = useState<VoiceState>('idle');
   const heldRef = useRef(false);
+  const ripple = { color: p.dark ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.08)' };
 
   const handleLongPress = () => {
     if (!voiceEnabled) return;
     heldRef.current = true;
+    triggerImpactHaptic();
     setVoiceState('listening');
   };
 
@@ -54,6 +58,7 @@ export function ModernBottomBar({
 
   const handlePress = () => {
     if (voiceState !== 'idle') return;
+    triggerImpactHaptic();
     onTapQuickAction();
   };
 
@@ -61,7 +66,15 @@ export function ModernBottomBar({
     const isAct = active === id;
     const color = isAct ? p.ink : p.muted;
     return (
-      <Pressable key={id} onPress={() => onSelect(id)} style={styles.navBtn}>
+      <Pressable
+        key={id}
+        android_ripple={ripple}
+        onPress={() => {
+          triggerSelectionHaptic();
+          onSelect(id);
+        }}
+        style={({ pressed }) => [styles.navBtn, { opacity: pressed ? 0.72 : 1 }]}
+      >
         <View
           style={[
             styles.iconPill,
@@ -78,55 +91,70 @@ export function ModernBottomBar({
   };
 
   return (
-    <View style={[styles.bar, { backgroundColor: p.surface, borderTopColor: p.border }]}>
-      {renderItem('home', 'Início', Home)}
-      {renderItem('extrato', 'Extrato', ReceiptText)}
+    <View
+      style={[
+        styles.outer,
+        {
+          paddingBottom: insets.bottom,
+          backgroundColor: p.surface,
+          borderTopColor: p.border,
+        },
+      ]}
+    >
+      <View style={styles.bar}>
+        {renderItem('home', 'Início', Home)}
+        {renderItem('extrato', 'Extrato', ReceiptText)}
 
-      <View style={styles.centerWrap}>
-        <Pressable
-          accessibilityLabel="Novo lançamento"
-          delayLongPress={220}
-          onPress={handlePress}
-          onLongPress={handleLongPress}
-          onPressOut={handlePressOut}
-          style={[
-            styles.fab,
-            {
-              backgroundColor:
-                voiceState === 'listening'
-                  ? p.red
-                  : voiceState === 'processing'
-                    ? p.blue
-                    : p.primary,
-              borderColor: p.bg,
-            },
-          ]}
-        >
-          {voiceState === 'processing' ? (
-            <ActivityIndicator color="#FFFFFF" size="small" />
-          ) : voiceState === 'listening' ? (
-            <Mic size={22} color="#FFFFFF" />
-          ) : (
-            <Plus size={24} color={p.onPrimary} strokeWidth={2.5} />
-          )}
-        </Pressable>
+        <View style={styles.centerWrap}>
+          <Pressable
+            accessibilityLabel="Novo lançamento"
+            android_ripple={{ color: 'rgba(255,255,255,0.24)', borderless: true }}
+            delayLongPress={220}
+            onPress={handlePress}
+            onLongPress={handleLongPress}
+            onPressOut={handlePressOut}
+            style={({ pressed }) => [
+              styles.fab,
+              {
+                backgroundColor:
+                  voiceState === 'listening'
+                    ? p.red
+                    : voiceState === 'processing'
+                      ? p.blue
+                      : p.primary,
+                borderColor: p.bg,
+                transform: [{ scale: pressed ? 0.94 : 1 }],
+              },
+            ]}
+          >
+            {voiceState === 'processing' ? (
+              <ActivityIndicator color="#FFFFFF" size="small" />
+            ) : voiceState === 'listening' ? (
+              <Mic size={22} color="#FFFFFF" />
+            ) : (
+              <Plus size={24} color={p.onPrimary} strokeWidth={2.5} />
+            )}
+          </Pressable>
+        </View>
+
+        {renderItem('accounts', 'Carteira', Landmark)}
+        {renderItem('more', 'Mais', LayoutGrid)}
       </View>
-
-      {renderItem('accounts', 'Carteira', Landmark)}
-      {renderItem('more', 'Mais', LayoutGrid)}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  outer: {
+    borderTopWidth: 1,
+  },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderTopWidth: 1,
     paddingTop: 6,
-    paddingBottom: 8,
+    paddingBottom: 6,
     paddingHorizontal: 6,
-    height: 64,
+    height: 62,
   },
   navBtn: {
     flex: 1,
@@ -153,5 +181,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: -20,
+    elevation: 4,
   },
 });

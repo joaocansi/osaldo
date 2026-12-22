@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   CreditCard,
   Landmark,
@@ -7,12 +8,13 @@ import {
   TableProperties,
 } from 'lucide-react-native';
 import type { ClassicPalette } from '@saldo/design-tokens';
+import { triggerImpactHaptic, triggerSelectionHaptic } from '../../../adapters/mobile-haptics';
 
 export type ClassicMobileTabId = 'ledger' | 'accounts' | 'cards' | 'more';
 
 /**
- * 5-slot Ledger Classic bottom navigation bar matching the Flutter Classic Mobile design:
- * Razão · Contas · Centered navy `+` action · Cartões · Mais (with crisp vector icons).
+ * Edge-to-edge 5-slot Ledger Classic bottom navigation bar with Android gesture/nav bar insets,
+ * Material ripple feedback, and haptics.
  */
 export function ClassicBottomTabs({
   p,
@@ -25,6 +27,9 @@ export function ClassicBottomTabs({
   onSelect: (id: ClassicMobileTabId) => void;
   onNewTx: () => void;
 }) {
+  const insets = useSafeAreaInsets();
+  const ripple = { color: p.dark ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.08)' };
+
   const renderTab = (
     id: ClassicMobileTabId,
     label: string,
@@ -35,12 +40,17 @@ export function ClassicBottomTabs({
     return (
       <Pressable
         key={id}
-        onPress={() => onSelect(id)}
-        style={[
+        android_ripple={ripple}
+        onPress={() => {
+          triggerSelectionHaptic();
+          onSelect(id);
+        }}
+        style={({ pressed }) => [
           styles.tab,
           {
             borderTopWidth: 2,
             borderTopColor: isAct ? p.accentBg : 'transparent',
+            opacity: pressed ? 0.72 : 1,
           },
         ]}
       >
@@ -59,29 +69,49 @@ export function ClassicBottomTabs({
   };
 
   return (
-    <View style={[styles.bar, { backgroundColor: p.chrome, borderTopColor: p.border }]}>
-      {renderTab('ledger', 'Razão', TableProperties)}
-      {renderTab('accounts', 'Contas', Landmark)}
-      <View style={styles.centerSlot}>
-        <Pressable
-          accessibilityLabel="Novo lançamento"
-          onPress={onNewTx}
-          style={[styles.addBtn, { backgroundColor: p.accentBg }]}
-        >
-          <Plus size={20} color={p.accentInk} strokeWidth={2.5} />
-        </Pressable>
+    <View
+      style={[
+        styles.outer,
+        {
+          paddingBottom: insets.bottom,
+          backgroundColor: p.chrome,
+          borderTopColor: p.border,
+        },
+      ]}
+    >
+      <View style={styles.bar}>
+        {renderTab('ledger', 'Razão', TableProperties)}
+        {renderTab('accounts', 'Contas', Landmark)}
+        <View style={styles.centerSlot}>
+          <Pressable
+            accessibilityLabel="Novo lançamento"
+            android_ripple={{ color: 'rgba(255,255,255,0.24)' }}
+            onPress={() => {
+              triggerImpactHaptic();
+              onNewTx();
+            }}
+            style={({ pressed }) => [
+              styles.addBtn,
+              { backgroundColor: p.accentBg, opacity: pressed ? 0.8 : 1 },
+            ]}
+          >
+            <Plus size={20} color={p.accentInk} strokeWidth={2.5} />
+          </Pressable>
+        </View>
+        {renderTab('cards', 'Cartões', CreditCard)}
+        {renderTab('more', 'Mais', LayoutGrid)}
       </View>
-      {renderTab('cards', 'Cartões', CreditCard)}
-      {renderTab('more', 'Mais', LayoutGrid)}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  outer: {
+    borderTopWidth: 1,
+  },
   bar: {
     height: 58,
     flexDirection: 'row',
-    borderTopWidth: 1,
     alignItems: 'stretch',
   },
   tab: {
@@ -100,10 +130,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   addBtn: {
-    width: 42,
+    width: 44,
     height: 36,
     borderRadius: 4,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
 });

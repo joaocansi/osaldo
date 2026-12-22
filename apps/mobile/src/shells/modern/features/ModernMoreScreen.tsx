@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -31,6 +31,7 @@ import {
   useLedgerRegister,
   useSaldo,
 } from '@saldo/shared-hooks';
+import { confirmDestructiveAction } from '../../../adapters/mobile-confirm';
 import { ALLOWS_MOBILE_UI_SWITCH } from '../../../uiVariant';
 import { ModernDriveSyncModal } from '../modals/ModernDriveSyncModal';
 import { ModernButton } from '../ui/ModernButton';
@@ -474,14 +475,15 @@ export function ModernMoreScreen({
             </View>
             <View style={styles.rowBetween}>
               <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 13.5, fontWeight: '700', color: p.ink }}>Tema de cores</Text>
-                <Text style={{ fontSize: 11.5, color: p.muted }}>Claro ou Escuro</Text>
+                <Text style={{ fontSize: 13.5, fontWeight: '700', color: p.ink }}>Modo escuro</Text>
+                <Text style={{ fontSize: 11.5, color: p.muted }}>Alterna entre tema Claro e Escuro</Text>
               </View>
-              <ModernButton
-                p={p}
-                label={p.dark ? 'Escuro → Claro' : 'Claro → Escuro'}
-                compact
-                onPress={() => void store.updateAppearance({ themeMode: p.dark ? 'light' : 'dark' })}
+              <Switch
+                value={p.dark}
+                onValueChange={(next) =>
+                  void store.updateAppearance({ themeMode: next ? 'dark' : 'light' })
+                }
+                trackColor={{ false: p.border, true: p.blue }}
               />
             </View>
             {ALLOWS_MOBILE_UI_SWITCH ? (
@@ -515,12 +517,12 @@ export function ModernMoreScreen({
                   <Text style={{ fontSize: 11.5, color: p.muted }}>Segurar botão + para falar</Text>
                 </View>
               </View>
-              <ModernButton
-                p={p}
-                label={snapshot.ai.voiceEnabled ? 'Ativada' : 'Desativada'}
-                primary={snapshot.ai.voiceEnabled}
-                compact
-                onPress={() => void store.updateAISettings({ voiceEnabled: !snapshot.ai.voiceEnabled })}
+              <Switch
+                value={snapshot.ai.voiceEnabled}
+                onValueChange={(next) =>
+                  void store.updateAISettings({ voiceEnabled: next })
+                }
+                trackColor={{ false: p.border, true: p.blue }}
               />
             </View>
           </ModernCard>
@@ -559,7 +561,20 @@ export function ModernMoreScreen({
                   compact
                   onPress={() => void sync.syncNow()}
                 />
-                <ModernButton p={p} label="Desconectar" danger compact onPress={() => void sync.disconnect()} />
+                <ModernButton
+                  p={p}
+                  label="Desconectar"
+                  danger
+                  compact
+                  onPress={() =>
+                    confirmDestructiveAction({
+                      title: 'Desconectar Google Drive',
+                      message: 'Os dados locais serão mantidos neste aparelho, mas a sincronização será pausada.',
+                      confirmLabel: 'Desconectar',
+                      onConfirm: () => void sync.disconnect(),
+                    })
+                  }
+                />
               </View>
             )}
           </ModernCard>
@@ -622,7 +637,20 @@ export function ModernMoreScreen({
             <Text style={{ fontSize: 12, color: p.muted }}>
               Remove permanentemente todos os dados locais deste dispositivo.
             </Text>
-            <ModernButton p={p} label="Resetar todos os dados" danger compact onPress={() => void store.factoryReset()} />
+            <ModernButton
+              p={p}
+              label="Resetar todos os dados"
+              danger
+              compact
+              onPress={() =>
+                confirmDestructiveAction({
+                  title: 'Resetar todos os dados',
+                  message: 'Tem certeza? Todas as contas, cartões, lançamentos e metas deste aparelho serão apagados permanentemente.',
+                  confirmLabel: 'Resetar',
+                  onConfirm: () => void store.factoryReset(),
+                })
+              }
+            />
           </ModernCard>
         </>
       ) : null}

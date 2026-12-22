@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ClassicPalette } from '@saldo/design-tokens';
+import { triggerImpactHaptic, triggerSelectionHaptic } from '../../../adapters/mobile-haptics';
 
-/** Sharp utilitarian button for Ledger Classic Mobile with optional vector icon. */
+/** Sharp utilitarian button for Ledger Classic Mobile with native Android ripple & haptics. */
 export function ClassicButton({
   p,
   label,
@@ -25,19 +26,30 @@ export function ClassicButton({
   const bg = danger ? p.red : primary ? p.accentBg : p.bg;
   const fg = danger ? '#FFFFFF' : primary ? p.accentInk : p.ink;
   const borderColor = danger ? p.red : primary ? p.accentBg : p.border;
+  const rippleColor =
+    primary || danger
+      ? 'rgba(255,255,255,0.22)'
+      : p.dark
+        ? 'rgba(255,255,255,0.14)'
+        : 'rgba(0,0,0,0.08)';
 
   return (
     <Pressable
       disabled={disabled}
-      onPress={onPress}
-      style={[
+      android_ripple={{ color: rippleColor }}
+      onPress={() => {
+        if (primary || danger) triggerImpactHaptic();
+        else triggerSelectionHaptic();
+        onPress?.();
+      }}
+      style={({ pressed }) => [
         styles.btn,
         {
-          height: compact ? 30 : 38,
+          height: compact ? 32 : 40,
           paddingHorizontal: compact ? 10 : 14,
           backgroundColor: bg,
           borderColor,
-          opacity: disabled ? 0.45 : 1,
+          opacity: disabled ? 0.45 : pressed ? 0.78 : 1,
         },
       ]}
     >
@@ -63,6 +75,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
+    overflow: 'hidden',
   },
   iconWrap: {
     alignItems: 'center',
