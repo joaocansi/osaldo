@@ -1,9 +1,8 @@
-name: CI/CD
+name: CI
 
 on:
   push:
-    branches: [main]
-    tags: ['v*']
+    branches: [main, feat/rust-tauri-classic]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -12,136 +11,48 @@ permissions:
   contents: read
 
 jobs:
-  test:
-    name: Test and analyze
-    runs-on: windows-latest
-
-    steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: 3.47.2
-          cache: true
-
-      - name: Fetch dependencies
-        run: flutter pub get
-
-      - name: Check formatting
-        run: dart format --output=none --set-exit-if-changed lib test tool packages/core/lib packages/core/test
-
-      - name: Analyze Flutter app
-        run: flutter analyze lib test tool
-
-      - name: Analyze core package
-        working-directory: packages/core
-        run: dart analyze
-
-      - name: Test core package
-        working-directory: packages/core
-        run: dart test
-
-      - name: Test Flutter app
-        run: flutter test
-
-  build-android:
-    name: Build Android APK
-    needs: test
+  rust-core:
+    name: Rust Core Tests & Lint
     runs-on: ubuntu-latest
-
     steps:
-      - name: Check out source
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Java
-        uses: actions/setup-java@v4
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
         with:
-          distribution: temurin
-          java-version: '17'
+          components: clippy, rustfmt
 
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: 3.47.2
-          cache: true
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
 
-      - name: Fetch dependencies
-        run: flutter pub get
+      - name: Run saldo-core tests
+        run: cargo test -p saldo-core
 
-      - name: Build release APK
-        run: flutter build apk --release
+      - name: Run Clippy on saldo-core
+        run: cargo clippy -p saldo-core --all-targets
 
-      - name: Name the APK for distribution
-        run: >-
-          mv build/app/outputs/flutter-apk/app-release.apk
-          build/app/outputs/flutter-apk/osaldo-android-release.apk
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: osaldo-android-apk
-          path: build/app/outputs/flutter-apk/osaldo-android-release.apk
-          if-no-files-found: error
-          retention-days: 14
-
-  build-windows:
-    name: Build Windows bundle
-    needs: test
-    runs-on: windows-latest
-
-    steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: 3.47.2
-          cache: true
-
-      - name: Fetch dependencies
-        run: flutter pub get
-
-      - name: Build Windows release
-        run: flutter build windows --release
-
-      - name: Package Windows bundle
-        shell: pwsh
-        run: >-
-          Compress-Archive -Path build/windows/x64/runner/Release/*
-          -DestinationPath build/windows/osaldo-windows-x64.zip
-
-      - name: Upload Windows bundle
-        uses: actions/upload-artifact@v4
-        with:
-          name: osaldo-windows-x64
-          path: build/windows/osaldo-windows-x64.zip
-          if-no-files-found: error
-          retention-days: 14
-
-  publish-release:
-    name: Publish GitHub Release
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build-android, build-windows]
+  frontend:
+    name: Frontend Typecheck & Build
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-
     steps:
-      - name: Download release artifacts
-        uses: actions/download-artifact@v4
-        with:
-          path: release
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          generate_release_notes: true
-          files: |
-            release/osaldo-android-apk/osaldo-android-release.apk
-            release/osaldo-windows-x64/osaldo-windows-x64.zip
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Build production bundle
+        run: pnpm build
