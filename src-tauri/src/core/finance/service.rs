@@ -3,7 +3,7 @@
 //! historical-preserving account deletion, and credit card invoice payments.
 
 use crate::core::domain::{
-    add_months_to_iso_date, add_months_to_key, current_month_key, now_millis,
+    add_months_to_iso_date, add_months_to_key, clamp_date_in_month, current_month_key, now_millis,
     sanitize_last_four_digits, to_month_key, AccountKind, CardBrand, EditScope, FinanceAccount,
     FinanceBudget, FinanceRecurrence, FinanceTransaction, RecurrenceMode, TombstoneRecord,
     TransactionStatus, TransactionType, VectorClock,
@@ -467,6 +467,9 @@ impl<'a> FinanceService<'a> {
     }
 
     /// Updates a transaction (or materializes a virtual projected recurrence) with `OnlyThis` or `ThisAndFuture` scope.
+    ///
+    /// Recalculates `due_date` automatically whenever `date` or `account_id` changes (including
+    /// credit card invoice cycle math) so Ledger, Fixed/Agenda, and Card Invoices stay in sync.
     pub fn update_transaction(
         &mut self,
         target: &FinanceTransaction,
@@ -474,34 +477,74 @@ impl<'a> FinanceService<'a> {
         scope: EditScope,
     ) -> CoreResult<()> {
         let now = now_millis();
+        let accounts = self.db.list_accounts(false)?;
+
+        let next_name = patch
+            .name
+            .as_deref()
+            .map(str::trim)
+            .map(String::from)
+            .unwrap_or_else(|| target.name.clone());
+        if next_name.is_empty() {
+            return Err(CoreError::Validation(
+                "Informe a descrição do lançamento.".into(),
+            ));
+        }
+
+        let next_date = patch.date.clone().unwrap_or_else(|| target.date.clone());
+        let next_account_id = patch
+            .account_id
+            .clone()
+            .unwrap_or_else(|| target.account_id.clone());
+
+        // Keep `due_date` synchronized when the user edits `date` or changes payment method.
+        let next_due_date = if let Some(ref explicit_due) = patch.due_date {
+            explicit_due.clone()
+        } else if target.tx_type == TransactionType::CardPayment {
+            target.due_date.clone()
+        } else if patch.date.is_some() || patch.account_id.is_some() {
+            match accounts.iter().find(|a| a.id == next_account_id) {
+                Some(acc) if acc.kind.is_card() => {
+                    resolve_card_invoice_due_date(&next_date, acc.closing_day, acc.due_day)
+                }
+                _ => next_date.clone(),
+            }
+        } else {
+            target.due_date.clone()
+        };
+
+        let next_target_account_id = match target.tx_type {
+            TransactionType::Transfer => patch
+                .target_account_id
+                .clone()
+                .or_else(|| target.target_account_id.clone()),
+            TransactionType::CardPayment => target.target_account_id.clone(),
+            _ => None,
+        };
+
         let materialized = FinanceTransaction {
             id: if target.projected {
                 format!("tx_{}", short_id())
             } else {
                 target.id.clone()
             },
-            name: patch.name.clone().unwrap_or_else(|| target.name.clone()),
+            name: next_name,
             category: patch
                 .category
                 .clone()
                 .unwrap_or_else(|| target.category.clone()),
             amount_cents: patch.amount_cents.unwrap_or(target.amount_cents),
-            date: patch.date.clone().unwrap_or_else(|| target.date.clone()),
-            due_date: patch
-                .due_date
-                .clone()
-                .unwrap_or_else(|| target.due_date.clone()),
+            date: next_date,
+            due_date: next_due_date,
             tx_type: target.tx_type,
-            account_id: patch
-                .account_id
-                .clone()
-                .unwrap_or_else(|| target.account_id.clone()),
-            target_account_id: patch
-                .target_account_id
-                .clone()
-                .or_else(|| target.target_account_id.clone()),
+            account_id: next_account_id,
+            target_account_id: next_target_account_id,
             status: patch.status.unwrap_or(target.status),
-            notes: patch.notes.clone().unwrap_or_else(|| target.notes.clone()),
+            notes: patch
+                .notes
+                .as_deref()
+                .map(|n| n.trim().to_string())
+                .unwrap_or_else(|| target.notes.clone()),
             recurrence: target.recurrence.clone(),
             series_id: target.series_id.clone(),
             installment_group_id: target.installment_group_id.clone(),
@@ -514,6 +557,52 @@ impl<'a> FinanceService<'a> {
             vector_clock: tick_clock(&target.vector_clock, self.device_id),
         };
 
+        // Guard transfer integrity on edits too: origin and destination must always differ.
+        if materialized.amount_cents <= 0 {
+            return Err(CoreError::Validation(
+                "Informe um valor maior que zero.".into(),
+            ));
+        }
+        if materialized.tx_type == TransactionType::Transfer
+            && materialized
+                .target_account_id
+                .as_deref()
+                .map(|t| t.is_empty() || t == materialized.account_id)
+                .unwrap_or(true)
+        {
+            return Err(CoreError::Validation(
+                "Selecione uma conta de destino diferente da origem.".into(),
+            ));
+        }
+
+        // If a virtual recurring occurrence was moved to a different month, exclude its original
+        // month from the recurrence template so the unedited ghost copy does not reappear.
+        let original_due_month = to_month_key(&target.due_date);
+        let updated_due_month = to_month_key(&materialized.due_date);
+        if target.projected && original_due_month != updated_due_month {
+            if let Some(ref series_id) = target.series_id {
+                if let Some(mut rule) = self
+                    .db
+                    .list_recurrences(false)?
+                    .into_iter()
+                    .find(|r| &r.id == series_id)
+                {
+                    if let Ok(mut tpl) =
+                        serde_json::from_str::<RecurrenceTemplate>(&rule.transaction_template_json)
+                    {
+                        if !tpl.excluded_months.contains(&original_due_month) {
+                            tpl.excluded_months.push(original_due_month);
+                            rule.transaction_template_json = serde_json::to_string(&tpl)?;
+                            rule.updated_at = now;
+                            rule.origin_device_id = self.device_id.to_string();
+                            rule.vector_clock = tick_clock(&rule.vector_clock, self.device_id);
+                            self.db.upsert_recurrence(&rule)?;
+                        }
+                    }
+                }
+            }
+        }
+
         if scope == EditScope::OnlyThis
             || (target.series_id.is_none() && target.installment_group_id.is_none())
         {
@@ -522,8 +611,22 @@ impl<'a> FinanceService<'a> {
             return Ok(());
         }
 
+        let new_day_of_month = materialized
+            .date
+            .split('-')
+            .nth(2)
+            .and_then(|d| d.parse::<u32>().ok())
+            .unwrap_or(1);
+        let new_due_day_of_month = materialized
+            .due_date
+            .split('-')
+            .nth(2)
+            .and_then(|d| d.parse::<u32>().ok())
+            .unwrap_or(new_day_of_month);
+        let effective_account = accounts.iter().find(|a| a.id == materialized.account_id);
+
         let all = self.db.list_transactions(false)?;
-        let mut to_update = vec![materialized];
+        let mut to_update = vec![materialized.clone()];
 
         for tx in all {
             if tx.id == target.id {
@@ -535,7 +638,7 @@ impl<'a> FinanceService<'a> {
             if same_series && tx.due_date > target.due_date {
                 let mut updated = tx.clone();
                 if let Some(ref n) = patch.name {
-                    updated.name = n.clone();
+                    updated.name = n.trim().to_string();
                 }
                 if let Some(ref c) = patch.category {
                     updated.category = c.clone();
@@ -546,8 +649,25 @@ impl<'a> FinanceService<'a> {
                 if let Some(ref acc) = patch.account_id {
                     updated.account_id = acc.clone();
                 }
+                if updated.tx_type == TransactionType::Transfer {
+                    if let Some(ref tgt) = patch.target_account_id {
+                        updated.target_account_id = Some(tgt.clone());
+                    }
+                }
                 if let Some(ref notes) = patch.notes {
-                    updated.notes = notes.clone();
+                    updated.notes = notes.trim().to_string();
+                }
+                if patch.date.is_some() || patch.account_id.is_some() {
+                    let tx_month = to_month_key(&updated.date);
+                    updated.date = clamp_date_in_month(&tx_month, new_day_of_month);
+                    updated.due_date = match effective_account {
+                        Some(acc) if acc.kind.is_card() => resolve_card_invoice_due_date(
+                            &updated.date,
+                            acc.closing_day,
+                            acc.due_day,
+                        ),
+                        _ => updated.date.clone(),
+                    };
                 }
                 updated.updated_at = now;
                 updated.origin_device_id = self.device_id.to_string();
@@ -568,20 +688,29 @@ impl<'a> FinanceService<'a> {
                 if let Ok(mut tpl) =
                     serde_json::from_str::<RecurrenceTemplate>(&rule.transaction_template_json)
                 {
-                    if let Some(n) = patch.name {
-                        tpl.name = n;
+                    if let Some(ref n) = patch.name {
+                        tpl.name = n.trim().to_string();
                     }
-                    if let Some(c) = patch.category {
-                        tpl.category = c;
+                    if let Some(ref c) = patch.category {
+                        tpl.category = c.clone();
                     }
                     if let Some(a) = patch.amount_cents {
                         tpl.amount_cents = a;
                     }
-                    if let Some(acc) = patch.account_id {
-                        tpl.account_id = acc;
+                    if let Some(ref acc) = patch.account_id {
+                        tpl.account_id = acc.clone();
                     }
-                    if let Some(notes) = patch.notes {
-                        tpl.notes = notes;
+                    if tpl.tx_type == TransactionType::Transfer {
+                        if let Some(ref tgt) = patch.target_account_id {
+                            tpl.target_account_id = Some(tgt.clone());
+                        }
+                    }
+                    if let Some(ref notes) = patch.notes {
+                        tpl.notes = notes.trim().to_string();
+                    }
+                    if patch.date.is_some() || patch.account_id.is_some() {
+                        tpl.day_of_month = new_day_of_month;
+                        tpl.due_day_of_month = new_due_day_of_month;
                     }
                     rule.transaction_template_json = serde_json::to_string(&tpl)?;
                     rule.updated_at = now;

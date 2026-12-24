@@ -1,9 +1,10 @@
-import { Lock } from 'lucide-react';
-import { useState } from 'react';
-import { DesktopModal } from '../components/desktop/DesktopModal';
-import { MobileBottomSheet } from '../components/mobile/MobileBottomSheet';
+import { AlertTriangle, Lock } from 'lucide-react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { saldoApi } from '../api/bridge';
+import { AdaptiveModal } from '../components/shared/AdaptiveModal';
 import { LedgerButton } from '../components/shared/LedgerButton';
 import { LedgerTextField } from '../components/shared/LedgerTextField';
+import { useModalPresence } from '../hooks/useModalPresence';
 import type { PlatformKind } from '../hooks/usePlatform';
 import type { ClassicPalette } from '../theme/classicTokens';
 
@@ -12,19 +13,67 @@ interface DriveSyncModalProps {
   platform: PlatformKind;
   palette: ClassicPalette;
   onClose: () => void;
-  onConnect: (passphrase: string) => Promise<void>;
+  onConnect: (passphrase: string, allowAccountChange?: boolean) => Promise<void>;
 }
 
-/** Clean passphrase prompt for Google Drive sync (simple human copy, mentions AES-256 only). */
-export function DriveSyncModal({ open, platform, palette, onClose, onConnect }: DriveSyncModalProps) {
+interface AccountChangePrompt {
+  previousEmail: string;
+  nextEmail: string;
+}
+
+function parseAccountChangeError(message: string): AccountChangePrompt | null {
+  const prefix = 'ACCOUNT_CHANGE_REQUIRED|';
+  const idx = message.indexOf(prefix);
+  if (idx < 0) return null;
+  const parts = message.slice(idx + prefix.length).split('|');
+  if (parts.length < 2) return null;
+  return { previousEmail: parts[0], nextEmail: parts[1] };
+}
+
+/** Clean passphrase prompt for Google Drive sync (supports safe account-change confirmation). */
+export const DriveSyncModal = memo(function DriveSyncModal(props: DriveSyncModalProps) {
+  const present = useModalPresence(props.open);
+  if (!present) return null;
+  return <DriveSyncModalContent {...props} />;
+});
+
+function DriveSyncModalContent({ open, platform, palette, onClose, onConnect }: DriveSyncModalProps) {
   const isMobile = platform === 'mobile';
   const [pass, setPass] = useState('');
   const [confirm, setConfirm] = useState('');
   const [err, setErr] = useState<string | null>(null);
+  const [accountChange, setAccountChange] = useState<AccountChangePrompt | null>(null);
   const [busy, setBusy] = useState(false);
+  const attemptRef = useRef(0);
 
-  const handleSubmit = async () => {
+  // Reset transient error/loading state cleanly whenever the modal is closed or reopened.
+  useEffect(() => {
+    if (!open) {
+      setErr(null);
+      setAccountChange(null);
+      setBusy(false);
+    }
+  }, [open]);
+
+  const handleClose = useCallback(() => {
+    if (busy) {
+      attemptRef.current += 1;
+      setBusy(false);
+      void saldoApi.cancelGoogleDriveConnect().catch(() => {
+        // Ignore cancellation errors if OAuth already completed or wasn't running.
+      });
+    }
     setErr(null);
+    setAccountChange(null);
+    onClose();
+  }, [busy, onClose]);
+
+  const runConnect = async (allowAccountChange: boolean) => {
+    if (busy) return;
+    setErr(null);
+    if (!allowAccountChange) {
+      setAccountChange(null);
+    }
     if (pass.length < 12) {
       setErr('A frase-secreta deve ter pelo menos 12 caracteres.');
       return;
@@ -33,15 +82,26 @@ export function DriveSyncModal({ open, platform, palette, onClose, onConnect }: 
       setErr('As frases-secretas não conferem.');
       return;
     }
+    const attemptId = ++attemptRef.current;
     setBusy(true);
     try {
-      await onConnect(pass);
+      await onConnect(pass, allowAccountChange);
+      if (attemptRef.current !== attemptId) return;
       setPass('');
       setConfirm('');
+      setAccountChange(null);
+      setBusy(false);
       onClose();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
-    } finally {
+      if (attemptRef.current !== attemptId) return;
+      const msg = e instanceof Error ? e.message : String(e);
+      const changeReq = parseAccountChangeError(msg);
+      if (changeReq) {
+        setAccountChange(changeReq);
+        setErr(null);
+      } else {
+        setErr(msg);
+      }
       setBusy(false);
     }
   };
@@ -56,7 +116,7 @@ export function DriveSyncModal({ open, platform, palette, onClose, onConnect }: 
           padding: 10,
           borderRadius: 3,
           background: palette.greenBg,
-          border: `1px solid ${palette.green}`,
+          border: `1px solid ${palette.greenBorder}`,
           fontSize: 12,
           color: palette.green,
         }}
@@ -74,6 +134,7 @@ export function DriveSyncModal({ open, platform, palette, onClose, onConnect }: 
         onChange={(e) => setPass(e.target.value)}
         palette={palette}
         tall={isMobile}
+        disabled={busy}
       />
       <LedgerTextField
         label="Confirmar frase-secreta"
@@ -82,7 +143,47 @@ export function DriveSyncModal({ open, platform, palette, onClose, onConnect }: 
         onChange={(e) => setConfirm(e.target.value)}
         palette={palette}
         tall={isMobile}
+        disabled={busy}
       />
+
+      {accountChange && !busy && (
+        <div
+          style={{
+            padding: 10,
+            borderRadius: 3,
+            background: palette.amberBg,
+            border: `1px solid ${palette.amberBorder}`,
+            fontSize: 12,
+            color: palette.amber,
+            lineHeight: 1.45,
+            display: 'flex',
+            gap: 8,
+            alignItems: 'flex-start',
+          }}
+        >
+          <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 1 }} />
+          <div>
+            Este aparelho estava vinculado a <strong>{accountChange.previousEmail}</strong> e você entrou com{' '}
+            <strong>{accountChange.nextEmail}</strong>. Confirme abaixo para trocar a conta e mesclar com segurança.
+          </div>
+        </div>
+      )}
+
+      {busy && (
+        <div
+          style={{
+            padding: 10,
+            borderRadius: 3,
+            background: palette.blueBg,
+            border: `1px solid ${palette.blueBorder}`,
+            fontSize: 12,
+            color: palette.blue,
+            lineHeight: 1.45,
+          }}
+        >
+          Conclua o login na tela do Google. Se fechou a janela sem finalizar, clique em <strong>Cancelar conexão</strong> para tentar novamente.
+        </div>
+      )}
 
       {err && <div style={{ fontSize: 12, fontWeight: 600, color: palette.red }}>{err}</div>}
     </>
@@ -90,22 +191,37 @@ export function DriveSyncModal({ open, platform, palette, onClose, onConnect }: 
 
   const footer = (
     <>
-      <LedgerButton palette={palette} onClick={onClose} fullWidth={isMobile}>
-        Cancelar
+      <LedgerButton palette={palette} onClick={handleClose} fullWidth={isMobile}>
+        {busy ? 'Cancelar conexão' : 'Cancelar'}
       </LedgerButton>
-      <LedgerButton palette={palette} variant="primary" disabled={busy} onClick={handleSubmit} fullWidth={isMobile}>
-        {busy ? 'Conectando...' : 'Conectar Google Drive'}
+      <LedgerButton
+        type="submit"
+        palette={palette}
+        variant="primary"
+        disabled={busy}
+        fullWidth={isMobile}
+      >
+        {busy
+          ? 'Conectando...'
+          : accountChange
+            ? 'Confirmar troca de conta'
+            : 'Conectar Google Drive'}
       </LedgerButton>
     </>
   );
 
-  return isMobile ? (
-    <MobileBottomSheet open={open} title="Sincronização criptografada" onClose={onClose} palette={palette} footer={footer}>
+  return (
+    <AdaptiveModal
+      platform={platform}
+      open={open}
+      title="Sincronização criptografada"
+      onClose={handleClose}
+      onSubmit={() => void runConnect(Boolean(accountChange))}
+      palette={palette}
+      width={420}
+      footer={footer}
+    >
       {body}
-    </MobileBottomSheet>
-  ) : (
-    <DesktopModal open={open} title="Sincronização criptografada" onClose={onClose} palette={palette} width={420} footer={footer}>
-      {body}
-    </DesktopModal>
+    </AdaptiveModal>
   );
 }

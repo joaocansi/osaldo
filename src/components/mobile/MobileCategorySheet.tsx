@@ -1,9 +1,11 @@
+import Box from '@mui/material/Box';
+import ButtonBase from '@mui/material/ButtonBase';
 import { Check, ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import { FINANCE_CATEGORIES } from '../../api/types';
 import type { ClassicPalette } from '../../theme/classicTokens';
 import { CategoryIcon } from '../shared/CategoryIcon';
-import { MobileBottomSheet } from './MobileBottomSheet';
+import { AdaptiveModal } from '../shared/AdaptiveModal';
 
 interface MobileCategorySheetProps {
   label: string;
@@ -12,14 +14,15 @@ interface MobileCategorySheetProps {
   palette: ClassicPalette;
 }
 
-/** Dedicated Mobile 2-column icon tile picker for spending/income categories. */
+/** Dedicated Mobile 2-column icon tile picker backed by MUI `ButtonBase` + `SwipeableDrawer`. */
 export function MobileCategorySheet({ label, value, onChange, palette }: MobileCategorySheetProps) {
   const [open, setOpen] = useState(false);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, width: '100%' }}>
-      <span
-        style={{
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: '4px', width: '100%', minWidth: 0 }}>
+      <Box
+        component="span"
+        sx={{
           fontSize: 10,
           fontWeight: 700,
           letterSpacing: '0.04em',
@@ -28,75 +31,82 @@ export function MobileCategorySheet({ label, value, onChange, palette }: MobileC
         }}
       >
         {label}
-      </span>
+      </Box>
 
-      <button
-        type="button"
+      <ButtonBase
         onClick={() => setOpen(true)}
-        style={{
-          minHeight: 46,
-          padding: '0 12px',
-          borderRadius: 4,
+        sx={{
+          minHeight: 38,
+          width: '100%',
+          minWidth: 0,
+          px: '10px',
+          borderRadius: '3px',
           border: `1px solid ${palette.border}`,
-          background: palette.bg,
+          bgcolor: palette.bg,
           color: palette.ink,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          cursor: 'pointer',
-          fontSize: 13.5,
+          fontSize: 13,
           fontWeight: 600,
+          '&:hover': { borderColor: palette.hoverBorder, bgcolor: palette.hoverSurface },
         }}
       >
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-          <CategoryIcon category={value} size={16} color={palette.muted} />
-          {value}
-        </span>
-        <ChevronDown size={16} color={palette.muted} />
-      </button>
+        <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: '7px', minWidth: 0, overflow: 'hidden' }}>
+          <CategoryIcon category={value} size={15} color={palette.muted} />
+          <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {value}
+          </Box>
+        </Box>
+        <ChevronDown size={15} color={palette.muted} style={{ flexShrink: 0 }} />
+      </ButtonBase>
 
-      <MobileBottomSheet open={open} title="Escolher categoria" onClose={() => setOpen(false)} palette={palette}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+      <AdaptiveModal platform="mobile" open={open} title="Escolher categoria" onClose={() => setOpen(false)} palette={palette}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '8px' }}>
           {FINANCE_CATEGORIES.map((cat) => {
             const active = cat === value;
             return (
-              <button
+              <ButtonBase
                 key={cat}
-                type="button"
                 onClick={() => {
                   onChange(cat);
                   setOpen(false);
                 }}
-                style={{
-                  minHeight: 50,
-                  padding: '0 12px',
-                  borderRadius: 4,
+                sx={{
+                  minHeight: 42,
+                  px: '10px',
+                  borderRadius: '4px',
                   border: `1px solid ${active ? palette.accentBg : palette.border}`,
-                  background: active ? palette.accentBg : palette.toolbar,
+                  bgcolor: active ? palette.accentBg : palette.toolbar,
                   color: active ? palette.accentInk : palette.ink,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  gap: 6,
-                  fontSize: 13,
+                  gap: '6px',
+                  fontSize: 12.5,
                   fontWeight: 600,
-                  cursor: 'pointer',
+                  minWidth: 0,
+                  '&:hover': {
+                    bgcolor: active ? palette.hoverAccentBg : palette.hoverSurface,
+                  },
                 }}
               >
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: '7px', minWidth: 0, overflow: 'hidden' }}>
                   <CategoryIcon
                     category={cat}
-                    size={16}
+                    size={15}
                     color={active ? palette.accentInk : palette.muted}
                   />
-                  {cat}
-                </span>
-                {active && <Check size={14} />}
-              </button>
+                  <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {cat}
+                  </Box>
+                </Box>
+                {active && <Check size={14} style={{ flexShrink: 0 }} />}
+              </ButtonBase>
             );
           })}
-        </div>
-      </MobileBottomSheet>
-    </div>
+        </Box>
+      </AdaptiveModal>
+    </Box>
   );
 }

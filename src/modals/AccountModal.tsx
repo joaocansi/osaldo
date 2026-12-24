@@ -1,19 +1,24 @@
-import { useEffect, useState } from 'react';
+import { memo, useRef, useState } from 'react';
 import {
   CASH_ACCOUNT_KIND_OPTIONS,
   type AccountKind,
   type CreateAccountInput,
   type FinanceAccount,
 } from '../api/types';
-import { DesktopModal } from '../components/desktop/DesktopModal';
-import { DesktopSelectField } from '../components/desktop/DesktopSelectField';
-import { MobileBottomSheet } from '../components/mobile/MobileBottomSheet';
-import { MobileSelectSheet } from '../components/mobile/MobileSelectSheet';
+import { AdaptiveModal } from '../components/shared/AdaptiveModal';
+import { AdaptiveSelect } from '../components/shared/AdaptiveSelect';
 import { LedgerButton } from '../components/shared/LedgerButton';
 import { LedgerCurrencyInput } from '../components/shared/LedgerCurrencyInput';
 import { LedgerTextField } from '../components/shared/LedgerTextField';
+import { useModalPresence } from '../hooks/useModalPresence';
 import type { PlatformKind } from '../hooks/usePlatform';
 import type { ClassicPalette } from '../theme/classicTokens';
+
+const ACCOUNT_KIND_OPTIONS = Object.entries(CASH_ACCOUNT_KIND_OPTIONS).map(([k, label]) => ({
+  value: k,
+  label,
+  accountKind: k as AccountKind,
+}));
 
 interface AccountModalProps {
   open: boolean;
@@ -27,7 +32,20 @@ interface AccountModalProps {
 }
 
 /** Create / Edit modal for Cash Accounts or Credit Cards. */
-export function AccountModal({
+export const AccountModal = memo(function AccountModal(props: AccountModalProps) {
+  const present = useModalPresence(props.open);
+  const sessionRef = useRef(0);
+  const prevOpenRef = useRef(false);
+  if (props.open && !prevOpenRef.current) {
+    sessionRef.current += 1;
+  }
+  prevOpenRef.current = props.open;
+
+  if (!present) return null;
+  return <AccountModalContent key={sessionRef.current} {...props} />;
+});
+
+function AccountModalContent({
   open,
   platform,
   palette,
@@ -40,44 +58,17 @@ export function AccountModal({
   const isMobile = platform === 'mobile';
   const isCard = editing ? editing.kind === 'card' : mode === 'card';
 
-  const [name, setName] = useState('');
-  const [kind, setKind] = useState<AccountKind>(isCard ? 'card' : 'account');
-  const [openingBalanceCents, setOpeningBalanceCents] = useState(0);
-  const [creditLimitCents, setCreditLimitCents] = useState(0);
-  const [closingDay, setClosingDay] = useState('25');
-  const [dueDay, setDueDay] = useState('5');
-  const [lastFour, setLastFour] = useState('');
+  const [name, setName] = useState(() => editing?.name ?? '');
+  const [kind, setKind] = useState<AccountKind>(() => editing?.kind ?? (isCard ? 'card' : 'account'));
+  const [openingBalanceCents, setOpeningBalanceCents] = useState(() => editing?.openingBalanceCents ?? 0);
+  const [creditLimitCents, setCreditLimitCents] = useState(() => editing?.creditLimitCents ?? 0);
+  const [closingDay, setClosingDay] = useState(() => String(editing?.closingDay ?? 25));
+  const [dueDay, setDueDay] = useState(() => String(editing?.dueDay ?? 5));
+  const [lastFour, setLastFour] = useState(() => editing?.lastFourDigits ?? '');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    setErr(null);
-    setConfirmDelete(false);
-    if (editing) {
-      setName(editing.name);
-      setKind(editing.kind);
-      setOpeningBalanceCents(editing.openingBalanceCents);
-      setCreditLimitCents(editing.creditLimitCents);
-      setClosingDay(String(editing.closingDay));
-      setDueDay(String(editing.dueDay));
-      setLastFour(editing.lastFourDigits ?? '');
-    } else {
-      setName('');
-      setKind(mode === 'card' ? 'card' : 'account');
-      setOpeningBalanceCents(0);
-      setCreditLimitCents(0);
-      setClosingDay('25');
-      setDueDay('5');
-      setLastFour('');
-    }
-  }, [open, editing, mode]);
-
-  const kindOptions = Object.entries(CASH_ACCOUNT_KIND_OPTIONS).map(([k, label]) => ({
-    value: k,
-    label,
-    accountKind: k as AccountKind,
-  }));
+  const kindOptions = ACCOUNT_KIND_OPTIONS;
 
   const handleSave = async () => {
     if (!name.trim()) {
@@ -112,25 +103,17 @@ export function AccountModal({
         tall={isMobile}
       />
 
-      {!isCard &&
-        (isMobile ? (
-          <MobileSelectSheet
-            label="Categoria da conta"
-            sheetTitle="Tipo de conta"
-            value={kind}
-            options={kindOptions}
-            onChange={(v) => setKind(v as AccountKind)}
-            palette={palette}
-          />
-        ) : (
-          <DesktopSelectField
-            label="Categoria da conta"
-            value={kind}
-            options={kindOptions}
-            onChange={(v) => setKind(v as AccountKind)}
-            palette={palette}
-          />
-        ))}
+      {!isCard && (
+        <AdaptiveSelect
+          platform={platform}
+          label="Categoria da conta"
+          sheetTitle="Tipo de conta"
+          value={kind}
+          options={kindOptions}
+          onChange={(v) => setKind(v as AccountKind)}
+          palette={palette}
+        />
+      )}
 
       {isCard ? (
         <>
@@ -141,7 +124,7 @@ export function AccountModal({
             palette={palette}
             large={isMobile}
           />
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, width: '100%', minWidth: 0 }}>
             <LedgerTextField
               label="Dia fecha"
               type="number"
@@ -150,7 +133,7 @@ export function AccountModal({
               value={closingDay}
               onChange={(e) => setClosingDay(e.target.value)}
               palette={palette}
-              mono
+              tabular
             />
             <LedgerTextField
               label="Dia vence"
@@ -160,7 +143,7 @@ export function AccountModal({
               value={dueDay}
               onChange={(e) => setDueDay(e.target.value)}
               palette={palette}
-              mono
+              tabular
             />
             <LedgerTextField
               label="Final (4 díg.)"
@@ -169,7 +152,7 @@ export function AccountModal({
               value={lastFour}
               onChange={(e) => setLastFour(e.target.value.replace(/\D/g, '').slice(0, 4))}
               palette={palette}
-              mono
+              tabular
             />
           </div>
         </>
@@ -189,7 +172,7 @@ export function AccountModal({
             marginTop: 6,
             padding: 10,
             borderRadius: 3,
-            border: `1px solid ${palette.red}`,
+            border: `1px solid ${palette.redBorder}`,
             background: palette.redBg,
             display: 'flex',
             flexDirection: 'column',
@@ -233,7 +216,7 @@ export function AccountModal({
       <LedgerButton palette={palette} onClick={onClose} fullWidth={isMobile}>
         Cancelar
       </LedgerButton>
-      <LedgerButton palette={palette} variant="primary" onClick={handleSave} fullWidth={isMobile}>
+      <LedgerButton type="submit" palette={palette} variant="primary" fullWidth={isMobile}>
         Salvar
       </LedgerButton>
     </>
@@ -247,13 +230,18 @@ export function AccountModal({
       ? 'Novo cartão'
       : 'Nova conta';
 
-  return isMobile ? (
-    <MobileBottomSheet open={open} title={title} onClose={onClose} palette={palette} footer={footer}>
+  return (
+    <AdaptiveModal
+      platform={platform}
+      open={open}
+      title={title}
+      onClose={onClose}
+      onSubmit={() => void handleSave()}
+      palette={palette}
+      width={440}
+      footer={footer}
+    >
       {body}
-    </MobileBottomSheet>
-  ) : (
-    <DesktopModal open={open} title={title} onClose={onClose} palette={palette} width={440} footer={footer}>
-      {body}
-    </DesktopModal>
+    </AdaptiveModal>
   );
 }

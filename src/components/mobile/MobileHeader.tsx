@@ -1,4 +1,5 @@
 import { Moon, Settings, Sun } from 'lucide-react';
+import { memo } from 'react';
 import type { ClassicPalette } from '../../theme/classicTokens';
 import { MonthStepper } from '../shared/MonthStepper';
 import { SaldoMark } from '../shared/SaldoMark';
@@ -20,7 +21,7 @@ interface MobileHeaderProps {
  * Exposes 1-tap Theme toggle and 1-tap Settings access, and hides the month
  * switcher on Menu (`Mais`) and `Configurações`.
  */
-export function MobileHeader({
+export const MobileHeader = memo(function MobileHeader({
   monthKey,
   onChangeMonth,
   showMonthStepper,
@@ -116,4 +117,4 @@ export function MobileHeader({
       </div>
     </header>
   );
-}
+});

@@ -5,16 +5,21 @@ target/
 src-tauri/target/
 src-tauri/gen/
 
-# Local secrets & OAuth credentials (NEVER commit!)
+# Local secrets, keystores & OAuth credentials (NEVER commit!)
 .env
 .env.local
+keystore.properties
+*.jks
+*.keystore
 dart_defines.local.json
 secrets.json
+.vault.key
 *.db
 *.db-wal
 *.db-shm
 
 # OS / IDE noise
+.vscode/
 .DS_Store
 Thumbs.db
 *.log

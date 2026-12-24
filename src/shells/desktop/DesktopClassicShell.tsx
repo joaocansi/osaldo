@@ -1,35 +1,28 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { saldoApi } from '../../api/bridge';
 import type {
   CardInvoiceSummary,
+  CashAccountOverview,
   FinanceAccount,
-  FinanceBudget,
-  FinanceTransaction,
-  TransactionType,
-  VoiceEntryDraft,
 } from '../../api/types';
 import { DESKTOP_TABS, DesktopMenuBar, type DesktopTabId } from '../../components/desktop/DesktopMenuBar';
 import { DesktopStatusBar } from '../../components/desktop/DesktopStatusBar';
-import { useAnalyticsRange } from '../../hooks/useAnalyticsRange';
+import { prefetchDefaultAnalytics } from '../../hooks/useAnalyticsRange';
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
 import type { useSaldoApp } from '../../hooks/useSaldoApp';
-import { AccountModal } from '../../modals/AccountModal';
-import { BudgetModal } from '../../modals/BudgetModal';
-import { DriveSyncModal } from '../../modals/DriveSyncModal';
-import { InvoicePaymentModal } from '../../modals/InvoicePaymentModal';
-import { ScopeConfirmModal } from '../../modals/ScopeConfirmModal';
-import { TransactionModal } from '../../modals/TransactionModal';
-import { VoiceEntryModal } from '../../modals/VoiceEntryModal';
 import type { ClassicPalette } from '../../theme/classicTokens';
+import { AnalyticsView } from '../shared/AnalyticsView';
+import { ConsultasView } from '../shared/ConsultasView';
+import { SettingsView } from '../shared/SettingsView';
+import { ShellModalsHost } from '../shared/ShellModalsHost';
+import { useShellModals } from '../shared/useShellModals';
 import { AccountDetailPanel } from './AccountDetailPanel';
 import { AccountsTab } from './AccountsTab';
-import { AnalyticsTab } from './AnalyticsTab';
 import { BudgetsTab } from './BudgetsTab';
+import { CardDetailPanel } from './CardDetailPanel';
 import { CardsTab } from './CardsTab';
-import { ConsultasTab } from './ConsultasTab';
 import { FixedTab } from './FixedTab';
 import { RazaoTab } from './RazaoTab';
-import { SettingsTab } from './SettingsTab';
 
 interface DesktopClassicShellProps {
   app: ReturnType<typeof useSaldoApp>;
@@ -38,87 +31,125 @@ interface DesktopClassicShellProps {
 
 /**
  * Thin Desktop Classic Shell aggregator composing menu bar, active feature tab,
- * bottom status bar, keyboard shortcuts, and desktop dialogs.
+ * bottom status bar, keyboard shortcuts, and the shared modal host.
  */
 export function DesktopClassicShell({ app, palette }: DesktopClassicShellProps) {
   const [activeTab, setActiveTab] = useState<DesktopTabId>('razao');
   const [detailAccountId, setDetailAccountId] = useState<string | null>(null);
+  const [detailCardId, setDetailCardId] = useState<string | null>(null);
 
-  // Modal states
-  const [txModal, setTxModal] = useState<{
-    open: boolean;
-    initialType?: TransactionType;
-    editing?: FinanceTransaction | null;
-    voiceDraft?: VoiceEntryDraft | null;
-    defaultAccountId?: string | null;
-  }>({ open: false });
-  const [voiceOpen, setVoiceOpen] = useState(false);
-  const [accModal, setAccModal] = useState<{ open: boolean; mode: 'account' | 'card'; editing?: FinanceAccount | null }>({ open: false, mode: 'account' });
-  const [budgetModal, setBudgetModal] = useState<{ open: boolean; editing?: FinanceBudget | null }>({ open: false });
-  const [paySummary, setPaySummary] = useState<CardInvoiceSummary | null>(null);
-  const [driveModalOpen, setDriveModalOpen] = useState(false);
-  const [pendingDelete, setPendingDelete] = useState<FinanceTransaction | null>(null);
-  const [pendingEdit, setPendingEdit] = useState<{
-    target: FinanceTransaction;
-    patch: Parameters<typeof app.updateTransaction>[1];
-  } | null>(null);
+  const modals = useShellModals(app);
+  const { actions } = modals;
 
-  const range = useAnalyticsRange(app.monthKey, app.dashboard?.ledgerRows.length ?? 0);
+  // Quietly warm up default 3-month analytics after first paint so the very first click
+  // on `Análises` opens instantaneously from cache.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      prefetchDefaultAnalytics(app.monthKey, app.revision);
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [app.monthKey, app.revision]);
+
+  const handleSelectTab = useCallback((t: DesktopTabId) => {
+    setDetailAccountId(null);
+    setDetailCardId(null);
+    setActiveTab(t);
+  }, []);
+
+  const handleOpenAccountDetail = useCallback((acc: FinanceAccount) => {
+    if (acc.kind === 'card') {
+      setDetailAccountId(null);
+      setDetailCardId(acc.id);
+    } else {
+      setDetailCardId(null);
+      setDetailAccountId(acc.id);
+    }
+  }, []);
+
+  const handleOpenAccountDetailByOverview = useCallback((ov: CashAccountOverview) => {
+    setDetailCardId(null);
+    setDetailAccountId(ov.account.id);
+  }, []);
+
+  const handleOpenCardDetailBySummary = useCallback((s: CardInvoiceSummary) => {
+    setDetailAccountId(null);
+    setDetailCardId(s.card.id);
+  }, []);
+
+  const handleBackFromAccountDetail = useCallback(() => setDetailAccountId(null), []);
+  const handleBackFromCardDetail = useCallback(() => setDetailCardId(null), []);
+  const handleOpenConsultas = useCallback(() => setActiveTab('consultas'), []);
+  const handleOpenSettings = useCallback(() => setActiveTab('settings'), []);
+  const handleSyncNowClick = useCallback(() => {
+    void app.syncNow();
+  }, [app.syncNow]);
 
   useKeyboardShortcuts(
     useMemo(
       () => ({
         onSelectTabIndex: (idx) => {
           const tab = DESKTOP_TABS[idx];
-          if (tab) {
-            setDetailAccountId(null);
-            setActiveTab(tab.id);
-          }
+          if (tab) handleSelectTab(tab.id);
         },
-        onNewTransaction: () => setTxModal({ open: true, initialType: 'expense' }),
-        onNewTransfer: () => setTxModal({ open: true, initialType: 'transfer' }),
-        onOpenConsultas: () => setActiveTab('consultas'),
+        onNewTransaction: actions.handleNewExpense,
+        onNewTransfer: actions.handleNewTransferBlank,
+        onOpenConsultas: handleOpenConsultas,
       }),
-      [],
+      [handleSelectTab, actions.handleNewExpense, actions.handleNewTransferBlank, handleOpenConsultas],
     ),
   );
 
+  const handleExportCsvClick = useCallback(() => {
+    void saldoApi.exportCsv(app.monthKey).then((csv) => {
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `saldo-${app.monthKey}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  }, [app.monthKey]);
+
+  const detailOverview = useMemo(
+    () =>
+      detailAccountId && app.dashboard
+        ? app.dashboard.accountOverviews.find((o) => o.account.id === detailAccountId) ?? null
+        : null,
+    [detailAccountId, app.dashboard],
+  );
+
+  const detailCardSummary = useMemo(
+    () =>
+      detailCardId && app.dashboard
+        ? app.dashboard.cardSummaries.find((s) => s.card.id === detailCardId) ?? null
+        : null,
+    [detailCardId, app.dashboard],
+  );
+
+  const detailTxs = useMemo(
+    () =>
+      detailAccountId && app.dashboard
+        ? app.dashboard.monthTransactions.filter(
+            (t) => t.accountId === detailAccountId || t.targetAccountId === detailAccountId,
+          )
+        : [],
+    [detailAccountId, app.dashboard],
+  );
+
   if (!app.hydration || !app.dashboard) return null;
-
-  const detailOverview = detailAccountId
-    ? app.dashboard.accountOverviews.find((o) => o.account.id === detailAccountId) ?? null
-    : null;
-  const detailTxs = detailAccountId
-    ? app.dashboard.ledgerRows
-        .map((r) => r.tx)
-        .filter((t) => t.accountId === detailAccountId || t.targetAccountId === detailAccountId)
-    : [];
-
-  const handleExportCsv = async () => {
-    const csv = await saldoApi.exportCsv(app.monthKey);
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `saldo-${app.monthKey}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%', background: palette.bg, color: palette.ink }}>
       <DesktopMenuBar
         activeTab={activeTab}
-        onSelectTab={(t) => {
-          setDetailAccountId(null);
-          setActiveTab(t);
-        }}
-        onToggleTheme={() => void app.toggleTheme()}
+        onSelectTab={handleSelectTab}
+        onToggleTheme={actions.handleToggleTheme}
         palette={palette}
       />
 
       {app.error && (
-        <div style={{ padding: '6px 14px', background: palette.redBg, borderBottom: `1px solid ${palette.red}`, color: palette.red, fontSize: 12, display: 'flex', justifyContent: 'space-between' }}>
+        <div style={{ padding: '6px 14px', background: palette.redBg, borderBottom: `1px solid ${palette.redBorder}`, color: palette.red, fontSize: 12, display: 'flex', justifyContent: 'space-between' }}>
           <span>{app.error}</span>
           <button type="button" onClick={app.clearError} style={{ border: 'none', background: 'transparent', color: palette.red, cursor: 'pointer', fontWeight: 700 }}>
             Fechar
@@ -130,12 +161,31 @@ export function DesktopClassicShell({ app, palette }: DesktopClassicShellProps) 
         <AccountDetailPanel
           overview={detailOverview}
           transactions={detailTxs}
+          accounts={app.hydration.accounts}
           monthKey={app.monthKey}
           palette={palette}
-          onBack={() => setDetailAccountId(null)}
-          onEditAccount={(acc) => setAccModal({ open: true, mode: 'account', editing: acc })}
-          onNewInAccount={(accId) => setTxModal({ open: true, initialType: 'expense', defaultAccountId: accId })}
-          onTogglePaid={(tx) => void app.toggleTransactionPaid(tx)}
+          onBack={handleBackFromAccountDetail}
+          onChangeMonth={app.setMonthKey}
+          onEditAccount={actions.handleEditAccount}
+          onNewInAccount={actions.handleNewInAccount}
+          onTransferFromAccount={actions.handleTransferFromAccount}
+          onTogglePaid={actions.handleTogglePaid}
+          onEditTx={actions.handleEditTx}
+          onDeleteTx={actions.handleDeleteTx}
+        />
+      ) : detailCardSummary ? (
+        <CardDetailPanel
+          summary={detailCardSummary}
+          accounts={app.hydration.accounts}
+          monthKey={app.monthKey}
+          palette={palette}
+          onBack={handleBackFromCardDetail}
+          onChangeMonth={app.setMonthKey}
+          onNewChargeInCard={actions.handleNewInAccount}
+          onPayInvoice={actions.handlePayInvoice}
+          onEditCard={actions.handleEditCard}
+          onEditTx={actions.handleEditTx}
+          onDeleteTx={actions.handleDeleteTx}
         />
       ) : activeTab === 'razao' ? (
         <RazaoTab
@@ -146,22 +196,16 @@ export function DesktopClassicShell({ app, palette }: DesktopClassicShellProps) 
           palette={palette}
           onChangeMonth={app.setMonthKey}
           onSelectAccount={app.setSelectedAccountId}
-          onOpenAccountDetail={(acc) => {
-            if (acc.kind === 'card') setActiveTab('cards');
-            else setDetailAccountId(acc.id);
-          }}
-          onNewTransaction={() => setTxModal({ open: true, initialType: 'expense' })}
-          onVoiceEntry={() => setVoiceOpen(true)}
-          onTransfer={() => setTxModal({ open: true, initialType: 'transfer' })}
-          onNewAccount={() => setAccModal({ open: true, mode: 'account' })}
-          onOpenConsultas={() => setActiveTab('consultas')}
-          onExportCsv={() => void handleExportCsv()}
-          onTogglePaid={(tx) => void app.toggleTransactionPaid(tx)}
-          onEditTx={(tx) => setTxModal({ open: true, editing: tx })}
-          onDeleteTx={(tx) => {
-            if (tx.seriesId || tx.installmentGroupId) setPendingDelete(tx);
-            else void app.deleteTransaction(tx, 'onlyThis');
-          }}
+          onOpenAccountDetail={handleOpenAccountDetail}
+          onNewTransaction={actions.handleNewExpense}
+          onVoiceEntry={actions.handleVoiceEntry}
+          onTransfer={actions.handleNewTransferBlank}
+          onNewAccount={actions.handleNewAccount}
+          onOpenConsultas={handleOpenConsultas}
+          onExportCsv={handleExportCsvClick}
+          onTogglePaid={actions.handleTogglePaid}
+          onEditTx={actions.handleEditTx}
+          onDeleteTx={actions.handleDeleteTx}
         />
       ) : activeTab === 'accounts' ? (
         <AccountsTab
@@ -169,10 +213,10 @@ export function DesktopClassicShell({ app, palette }: DesktopClassicShellProps) 
           monthKey={app.monthKey}
           palette={palette}
           onChangeMonth={app.setMonthKey}
-          onNewAccount={() => setAccModal({ open: true, mode: 'account' })}
-          onTransfer={() => setTxModal({ open: true, initialType: 'transfer' })}
-          onOpenDetail={(ov) => setDetailAccountId(ov.account.id)}
-          onEditAccount={(acc) => setAccModal({ open: true, mode: 'account', editing: acc })}
+          onNewAccount={actions.handleNewAccount}
+          onNewTransaction={actions.handleNewExpense}
+          onOpenDetail={handleOpenAccountDetailByOverview}
+          onEditAccount={actions.handleEditAccount}
         />
       ) : activeTab === 'cards' ? (
         <CardsTab
@@ -181,19 +225,24 @@ export function DesktopClassicShell({ app, palette }: DesktopClassicShellProps) 
           monthKey={app.monthKey}
           palette={palette}
           onChangeMonth={app.setMonthKey}
-          onNewCard={() => setAccModal({ open: true, mode: 'card' })}
-          onPayInvoice={(s) => setPaySummary(s)}
-          onEditCard={(c) => setAccModal({ open: true, mode: 'card', editing: c })}
+          onNewCard={actions.handleNewCard}
+          onOpenDetail={handleOpenCardDetailBySummary}
+          onPayInvoice={actions.handlePayInvoice}
+          onEditCard={actions.handleEditCard}
         />
       ) : activeTab === 'fixed' ? (
         <FixedTab
           rows={app.dashboard.fixedAndInstallmentRows}
           accounts={app.hydration.accounts}
           monthKey={app.monthKey}
+          viewMode={app.hydration.fixedViewMode}
           palette={palette}
           onChangeMonth={app.setMonthKey}
-          onNewFixed={() => setTxModal({ open: true, initialType: 'expense' })}
-          onTogglePaid={(tx) => void app.toggleTransactionPaid(tx)}
+          onChangeViewMode={actions.handleChangeFixedViewMode}
+          onNewFixed={actions.handleNewFixed}
+          onTogglePaid={actions.handleTogglePaid}
+          onEditTx={actions.handleEditTx}
+          onDeleteTx={actions.handleDeleteTx}
         />
       ) : activeTab === 'budgets' ? (
         <BudgetsTab
@@ -201,136 +250,53 @@ export function DesktopClassicShell({ app, palette }: DesktopClassicShellProps) 
           monthKey={app.monthKey}
           palette={palette}
           onChangeMonth={app.setMonthKey}
-          onNewBudget={() => setBudgetModal({ open: true })}
-          onEditBudget={(b) => setBudgetModal({ open: true, editing: b })}
-          onDeleteBudget={(id) => void app.deleteBudget(id)}
+          onNewBudget={actions.handleNewBudget}
+          onEditBudget={actions.handleEditBudget}
+          onDeleteBudget={actions.handleDeleteBudget}
         />
       ) : activeTab === 'analytics' ? (
-        <AnalyticsTab
-          preset={range.preset}
-          onSelectPreset={range.setPreset}
-          startMonth={range.startMonth}
-          endMonth={range.endMonth}
-          customStart={range.customStart}
-          customEnd={range.customEnd}
-          onChangeCustomStart={range.setCustomStart}
-          onChangeCustomEnd={range.setCustomEnd}
-          report={range.report}
+        <AnalyticsView
+          platform="desktop"
+          monthKey={app.monthKey}
+          revision={app.revision}
           palette={palette}
         />
       ) : activeTab === 'consultas' ? (
-        <ConsultasTab monthKey={app.monthKey} palette={palette} onChangeMonth={app.setMonthKey} />
+        <ConsultasView
+          platform="desktop"
+          monthKey={app.monthKey}
+          ai={app.hydration.ai}
+          aiHasApiKey={app.hydration.aiHasApiKey}
+          palette={palette}
+          onChangeMonth={app.setMonthKey}
+          onOpenSettings={handleOpenSettings}
+        />
       ) : (
-        <SettingsTab
+        <SettingsView
+          platform="desktop"
           hydration={app.hydration}
           palette={palette}
-          onToggleTheme={() => void app.toggleTheme()}
+          onToggleTheme={actions.handleToggleTheme}
           onSaveDisplayName={app.saveDisplayName}
           onUpdateAiSettings={app.updateAiSettings}
-          onOpenConnectDrive={() => setDriveModalOpen(true)}
+          onOpenConnectDrive={actions.handleOpenConnectDrive}
           onSyncNow={app.syncNow}
+          onSetAutoSync={app.setAutoSync}
+          onResolveConflict={app.resolveSyncConflict}
           onDisconnectDrive={app.disconnectGoogleDrive}
           onFactoryReset={app.factoryReset}
-          onSeedDemoData={app.seedDemoData}
+          syncPhase={app.syncPhase}
         />
       )}
 
-      <DesktopStatusBar sync={app.hydration.sync} palette={palette} />
-
-      {/* Modals */}
-      <TransactionModal
-        open={txModal.open}
-        platform="desktop"
+      <DesktopStatusBar
+        sync={app.hydration.sync}
+        syncPhase={app.syncPhase}
+        onSyncNow={handleSyncNowClick}
         palette={palette}
-        accounts={app.hydration.accounts}
-        initialType={txModal.initialType}
-        editingTx={txModal.editing}
-        voiceDraft={txModal.voiceDraft}
-        defaultAccountId={txModal.defaultAccountId}
-        onClose={() => setTxModal({ open: false })}
-        onSubmitNew={app.createTransaction}
-        onSubmitEdit={async (target, patch) => {
-          if (target.seriesId || target.installmentGroupId) {
-            setPendingEdit({ target, patch });
-          } else {
-            await app.updateTransaction(target, patch, 'onlyThis');
-          }
-        }}
       />
 
-      <VoiceEntryModal
-        open={voiceOpen}
-        platform="desktop"
-        palette={palette}
-        accounts={app.hydration.accounts}
-        onClose={() => setVoiceOpen(false)}
-        onConfirmDirect={app.createTransaction}
-        onOpenInForm={(draft) => setTxModal({ open: true, voiceDraft: draft })}
-      />
-
-      <AccountModal
-        open={accModal.open}
-        platform="desktop"
-        palette={palette}
-        mode={accModal.mode}
-        editing={accModal.editing}
-        onClose={() => setAccModal({ open: false, mode: 'account' })}
-        onSave={app.saveAccount}
-        onDelete={app.deleteAccount}
-      />
-
-      <BudgetModal
-        open={budgetModal.open}
-        platform="desktop"
-        palette={palette}
-        editing={budgetModal.editing}
-        onClose={() => setBudgetModal({ open: false })}
-        onSave={app.saveBudget}
-      />
-
-      <InvoicePaymentModal
-        open={Boolean(paySummary)}
-        platform="desktop"
-        palette={palette}
-        summary={paySummary}
-        cashOverviews={app.dashboard.accountOverviews}
-        onClose={() => setPaySummary(null)}
-        onPay={app.payCardInvoice}
-      />
-
-      <DriveSyncModal
-        open={driveModalOpen}
-        platform="desktop"
-        palette={palette}
-        onClose={() => setDriveModalOpen(false)}
-        onConnect={app.connectGoogleDrive}
-      />
-
-      <ScopeConfirmModal
-        open={Boolean(pendingDelete)}
-        platform="desktop"
-        palette={palette}
-        actionLabel="Excluir"
-        itemName={pendingDelete?.name ?? ''}
-        onClose={() => setPendingDelete(null)}
-        onSelect={async (scope) => {
-          if (pendingDelete) await app.deleteTransaction(pendingDelete, scope);
-          setPendingDelete(null);
-        }}
-      />
-
-      <ScopeConfirmModal
-        open={Boolean(pendingEdit)}
-        platform="desktop"
-        palette={palette}
-        actionLabel="Alterar"
-        itemName={pendingEdit?.target.name ?? ''}
-        onClose={() => setPendingEdit(null)}
-        onSelect={async (scope) => {
-          if (pendingEdit) await app.updateTransaction(pendingEdit.target, pendingEdit.patch, scope);
-          setPendingEdit(null);
-        }}
-      />
+      <ShellModalsHost platform="desktop" app={app} modals={modals} palette={palette} />
     </div>
   );
 }

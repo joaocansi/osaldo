@@ -1,6 +1,8 @@
 import { ArrowLeftRight, Mic, PenLine } from 'lucide-react';
+import { memo } from 'react';
+import { useModalPresence } from '../../hooks/useModalPresence';
 import type { ClassicPalette } from '../../theme/classicTokens';
-import { MobileBottomSheet } from './MobileBottomSheet';
+import { AdaptiveModal } from '../shared/AdaptiveModal';
 
 interface MobileQuickActionSheetProps {
   open: boolean;
@@ -17,7 +19,7 @@ interface MobileQuickActionSheetProps {
  * 2. Lançamento por voz (Microfone)
  * 3. Transferência entre contas
  */
-export function MobileQuickActionSheet({
+export const MobileQuickActionSheet = memo(function MobileQuickActionSheet({
   open,
   onClose,
   onManualEntry,
@@ -25,6 +27,8 @@ export function MobileQuickActionSheet({
   onTransfer,
   palette,
 }: MobileQuickActionSheetProps) {
+  const present = useModalPresence(open);
+  if (!present) return null;
   const row = (
     title: string,
     subtitle: string,
@@ -66,7 +70,7 @@ export function MobileQuickActionSheet({
           flexShrink: 0,
         }}
       >
-        <Icon size={18} color={highlight ? palette.accentInk : palette.accentBg} />
+        <Icon size={18} color={highlight ? palette.accentInk : palette.accentFg} />
       </span>
       <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <span style={{ fontSize: 14, fontWeight: 700 }}>{title}</span>
@@ -76,7 +80,7 @@ export function MobileQuickActionSheet({
   );
 
   return (
-    <MobileBottomSheet open={open} title="Novo registro" onClose={onClose} palette={palette}>
+    <AdaptiveModal platform="mobile" open={open} title="Novo registro" onClose={onClose} palette={palette}>
       {row(
         'Falar lançamento (Microfone)',
         'Ex.: "Gastei 85 reais no almoço no Itaú Black"',
@@ -96,6 +100,6 @@ export function MobileQuickActionSheet({
         ArrowLeftRight,
         onTransfer,
       )}
-    </MobileBottomSheet>
+    </AdaptiveModal>
   );
-}
+});

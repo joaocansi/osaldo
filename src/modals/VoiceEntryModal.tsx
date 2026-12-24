@@ -1,5 +1,5 @@
 import { Mic, MicOff, PenLine } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import {
   formatBrl,
   formatShortDate,
@@ -7,12 +7,12 @@ import {
   type FinanceAccount,
   type VoiceEntryDraft,
 } from '../api/types';
-import { DesktopModal } from '../components/desktop/DesktopModal';
-import { MobileBottomSheet } from '../components/mobile/MobileBottomSheet';
+import { AdaptiveModal } from '../components/shared/AdaptiveModal';
 import { CategoryIcon } from '../components/shared/CategoryIcon';
 import { LedgerButton } from '../components/shared/LedgerButton';
 import { MethodIcon } from '../components/shared/MethodIcon';
 import { StatusBadge } from '../components/shared/StatusBadge';
+import { useModalPresence } from '../hooks/useModalPresence';
 import type { PlatformKind } from '../hooks/usePlatform';
 import { useVoiceInput } from '../hooks/useVoiceInput';
 import type { ClassicPalette } from '../theme/classicTokens';
@@ -32,7 +32,13 @@ interface VoiceEntryModalProps {
  * captures spoken Portuguese (with manual typing fallback), parses fields via
  * Rust `parse_voice_entry`, and previews the structured ledger record before saving.
  */
-export function VoiceEntryModal({
+export const VoiceEntryModal = memo(function VoiceEntryModal(props: VoiceEntryModalProps) {
+  const present = useModalPresence(props.open);
+  if (!present) return null;
+  return <VoiceEntryModalContent {...props} />;
+});
+
+function VoiceEntryModalContent({
   open,
   platform,
   palette,
@@ -110,9 +116,9 @@ export function VoiceEntryModal({
             width: 64,
             height: 64,
             borderRadius: 32,
-            border: `2px solid ${voice.listening ? palette.red : palette.accentBg}`,
-            background: voice.listening ? palette.red : palette.accentBg,
-            color: voice.listening ? '#FFFFFF' : palette.accentInk,
+            border: `2px solid ${voice.listening ? palette.dangerBg : palette.accentBg}`,
+            background: voice.listening ? palette.dangerBg : palette.accentBg,
+            color: voice.listening ? palette.dangerInk : palette.accentInk,
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -189,7 +195,7 @@ export function VoiceEntryModal({
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
             <span style={{ fontSize: 13.5, fontWeight: 700, color: palette.ink }}>{voice.draft.name}</span>
             <span
-              className="mono"
+              className="tabular"
               style={{
                 fontSize: 16,
                 fontWeight: 700,
@@ -212,7 +218,7 @@ export function VoiceEntryModal({
                 {matchedTarget ? ` → ${matchedTarget.name}` : ''}
               </span>
             )}
-            <span className="mono">{formatShortDate(voice.draft.date)}</span>
+            <span className="tabular">{formatShortDate(voice.draft.date)}</span>
             {voice.draft.mode === 'recurring' && <StatusBadge label="FIXA MENSAL" tone="blue" palette={palette} />}
             {voice.draft.mode === 'installment' && (
               <StatusBadge label={`${voice.draft.installmentCount}x`} tone="amber" palette={palette} />
@@ -254,13 +260,17 @@ export function VoiceEntryModal({
     </>
   );
 
-  return isMobile ? (
-    <MobileBottomSheet open={open} title="Entrada por voz" onClose={onClose} palette={palette} footer={footer}>
+  return (
+    <AdaptiveModal
+      platform={platform}
+      open={open}
+      title="Entrada por voz"
+      onClose={onClose}
+      palette={palette}
+      width={480}
+      footer={footer}
+    >
       {body}
-    </MobileBottomSheet>
-  ) : (
-    <DesktopModal open={open} title="Entrada por voz" onClose={onClose} palette={palette} width={480} footer={footer}>
-      {body}
-    </DesktopModal>
+    </AdaptiveModal>
   );
 }

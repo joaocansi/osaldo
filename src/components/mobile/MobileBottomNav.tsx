@@ -1,5 +1,21 @@
-import { BarChart3, CreditCard, Landmark, LayoutGrid, Mic, Plus, Table2 } from 'lucide-react';
-import { useRef } from 'react';
+import BottomNavigation from '@mui/material/BottomNavigation';
+import BottomNavigationAction from '@mui/material/BottomNavigationAction';
+import Box from '@mui/material/Box';
+import ButtonBase from '@mui/material/ButtonBase';
+import {
+  BarChart3,
+  CalendarClock,
+  ChevronUp,
+  CreditCard,
+  Landmark,
+  LayoutGrid,
+  MessageSquare,
+  Mic,
+  Plus,
+  Settings,
+  Table2,
+} from 'lucide-react';
+import { memo, useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import type { ClassicPalette } from '../../theme/classicTokens';
 
 export type MobileMainTab =
@@ -22,11 +38,26 @@ interface MobileBottomNavProps {
   palette: ClassicPalette;
 }
 
+const MORE_SUBSCREEN_META: Partial<
+  Record<MobileMainTab, { label: string; Icon: typeof BarChart3 }>
+> = {
+  analytics: { label: 'Análises', Icon: BarChart3 },
+  fixed: { label: 'Fixos', Icon: CalendarClock },
+  consultas: { label: 'Consultas', Icon: MessageSquare },
+  settings: { label: 'Config.', Icon: Settings },
+};
+
 /**
- * 5-slot Mobile Classic bottom bar respecting Android gesture bar insets.
- * Center `+` button includes a microphone indicator: tap for quick menu or hold to speak.
+ * 5-slot Mobile Classic bottom bar backed by Material UI `BottomNavigation`.
+ *
+ * 5th-slot (`Mais`) behavior:
+ * - Shows `Mais` on main tabs (`Razão`, `Contas`, `Cartões`) and on the `Mais` hub.
+ * - On ANY sub-screen inside `Mais` (`Análises`, `Fixos`, `Consultas`, `Config.`),
+ *   uniformly displays that active sub-screen's icon + label with a subtle menu cue,
+ *   and tapping it always returns cleanly to the `Mais` hub.
+ * - Center `+` button triggers Quick Actions on tap (`onClick`) and Voice entry on 450ms hold.
  */
-export function MobileBottomNav({
+export const MobileBottomNav = memo(function MobileBottomNav({
   activeTab,
   onSelectTab,
   onPressCenterAction,
@@ -35,123 +66,187 @@ export function MobileBottomNav({
 }: MobileBottomNavProps) {
   const holdTimer = useRef<number | null>(null);
   const longPressed = useRef(false);
+  const startPoint = useRef<{ x: number; y: number } | null>(null);
 
-  const startHold = () => {
+  const clearHold = () => {
+    if (holdTimer.current !== null) {
+      window.clearTimeout(holdTimer.current);
+      holdTimer.current = null;
+    }
+    startPoint.current = null;
+  };
+
+  useEffect(() => clearHold, []);
+
+  const handlePointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
     longPressed.current = false;
+    clearHold();
+    startPoint.current = { x: e.clientX, y: e.clientY };
     holdTimer.current = window.setTimeout(() => {
+      holdTimer.current = null;
       longPressed.current = true;
       onLongPressVoice();
     }, 450);
   };
 
-  const endHold = () => {
-    if (holdTimer.current !== null) {
-      window.clearTimeout(holdTimer.current);
-      holdTimer.current = null;
-    }
-    if (!longPressed.current) {
-      onPressCenterAction();
+  const handlePointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (!startPoint.current || holdTimer.current === null) return;
+    const dx = Math.abs(e.clientX - startPoint.current.x);
+    const dy = Math.abs(e.clientY - startPoint.current.y);
+    if (dx > 12 || dy > 12) {
+      clearHold();
     }
   };
 
-  const tabBtn = (id: MobileMainTab, label: string, Icon: typeof Table2, isActive: boolean) => (
-    <button
-      key={id}
-      type="button"
-      onClick={() => onSelectTab(id)}
-      style={{
-        flex: 1,
-        height: 54,
-        border: 'none',
-        borderTop: isActive ? `2px solid ${palette.accentBg}` : '2px solid transparent',
-        background: 'transparent',
-        color: isActive ? palette.accentBg : palette.muted,
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 3,
-        cursor: 'pointer',
-        padding: 0,
-      }}
-    >
-      <Icon size={18} strokeWidth={isActive ? 2.2 : 1.8} />
-      <span style={{ fontSize: 10, fontWeight: isActive ? 700 : 500 }}>{label}</span>
-    </button>
-  );
+  const handleCenterClick = () => {
+    clearHold();
+    if (longPressed.current) {
+      longPressed.current = false;
+      return;
+    }
+    onPressCenterAction();
+  };
 
-  const isMoreFamily = activeTab === 'more' || activeTab === 'fixed' || activeTab === 'consultas' || activeTab === 'settings';
+  const activeSub = MORE_SUBSCREEN_META[activeTab];
+  const isMoreActive = activeTab === 'more' || Boolean(activeSub);
+  const navValue: 'razao' | 'accounts' | 'cards' | 'more' = isMoreActive
+    ? 'more'
+    : (activeTab as 'razao' | 'accounts' | 'cards');
+
+  const FifthIcon = activeSub ? activeSub.Icon : LayoutGrid;
+  const fifthLabel = activeSub ? activeSub.label : 'Mais';
+
+  const actionSx = (selected: boolean) => ({
+    minWidth: 0,
+    flex: 1,
+    height: 56,
+    px: '2px',
+    py: 0,
+    color: selected ? palette.accentFg : palette.muted,
+    borderTop: selected ? `2px solid ${palette.accentFg}` : '2px solid transparent',
+    gap: '3px',
+    '&.Mui-selected': {
+      color: palette.accentFg,
+    },
+    '& .MuiBottomNavigationAction-label': {
+      fontSize: '10px',
+      fontWeight: selected ? 700 : 500,
+      lineHeight: 1.1,
+      opacity: 1,
+      transition: 'none',
+    },
+    '& .MuiBottomNavigationAction-label.Mui-selected': {
+      fontSize: '10px',
+      fontWeight: 700,
+    },
+  });
 
   return (
-    <nav
+    <Box
+      component="nav"
       className="safe-bottom"
-      style={{
-        background: palette.chrome,
+      sx={{
+        bgcolor: palette.chrome,
         borderTop: `1px solid ${palette.border}`,
         flexShrink: 0,
       }}
     >
-      <div
-        style={{
+      <BottomNavigation
+        showLabels
+        value={navValue}
+        onChange={(_e, next: 'razao' | 'accounts' | 'cards' | 'more') => onSelectTab(next)}
+        sx={{
           height: 56,
-          display: 'flex',
+          bgcolor: 'transparent',
+          px: '4px',
           alignItems: 'center',
-          padding: '0 4px',
         }}
       >
-        {tabBtn('razao', 'Razão', Table2, activeTab === 'razao')}
-        {tabBtn('accounts', 'Contas', Landmark, activeTab === 'accounts')}
+        <BottomNavigationAction
+          value="razao"
+          label="Razão"
+          icon={<Table2 size={18} strokeWidth={navValue === 'razao' ? 2.2 : 1.8} />}
+          sx={actionSx(navValue === 'razao')}
+        />
+        <BottomNavigationAction
+          value="accounts"
+          label="Contas"
+          icon={<Landmark size={18} strokeWidth={navValue === 'accounts' ? 2.2 : 1.8} />}
+          sx={actionSx(navValue === 'accounts')}
+        />
 
-        <div style={{ width: 62, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-          <button
-            type="button"
+        {/* Center Quick-Action + Voice Hold Trigger */}
+        <Box sx={{ width: 62, display: 'flex', justifyContent: 'center', alignItems: 'center', flexShrink: 0 }}>
+          <ButtonBase
             aria-label="Novo lançamento ou entrada por voz"
             title="Toque para lançar · Segure para falar"
-            onPointerDown={startHold}
-            onPointerUp={endHold}
-            onPointerLeave={() => {
-              if (holdTimer.current !== null) {
-                window.clearTimeout(holdTimer.current);
-                holdTimer.current = null;
-              }
-            }}
-            style={{
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={clearHold}
+            onPointerCancel={clearHold}
+            onPointerLeave={clearHold}
+            onContextMenu={(e) => e.preventDefault()}
+            onClick={handleCenterClick}
+            sx={{
               position: 'relative',
               width: 48,
               height: 40,
-              borderRadius: 4,
-              border: 'none',
-              background: palette.accentBg,
+              borderRadius: '4px',
+              bgcolor: palette.accentBg,
               color: palette.accentInk,
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              cursor: 'pointer',
+              touchAction: 'manipulation',
+              userSelect: 'none',
+              WebkitUserSelect: 'none',
+              '&:hover': { bgcolor: palette.hoverAccentBg },
             }}
           >
             <Plus size={20} strokeWidth={2.4} />
-            <span
-              style={{
+            <Box
+              component="span"
+              sx={{
                 position: 'absolute',
                 right: 3,
                 bottom: 3,
                 display: 'inline-flex',
                 opacity: 0.88,
+                pointerEvents: 'none',
               }}
             >
               <Mic size={9} />
-            </span>
-          </button>
-        </div>
+            </Box>
+          </ButtonBase>
+        </Box>
 
-        {tabBtn('cards', 'Cartões', CreditCard, activeTab === 'cards')}
-        {tabBtn(
-          activeTab === 'analytics' ? 'analytics' : 'more',
-          activeTab === 'analytics' ? 'Análises' : 'Mais',
-          activeTab === 'analytics' ? BarChart3 : LayoutGrid,
-          isMoreFamily || activeTab === 'analytics',
-        )}
-      </div>
-    </nav>
+        <BottomNavigationAction
+          value="cards"
+          label="Cartões"
+          icon={<CreditCard size={18} strokeWidth={navValue === 'cards' ? 2.2 : 1.8} />}
+          sx={actionSx(navValue === 'cards')}
+        />
+        <BottomNavigationAction
+          value="more"
+          label={
+            activeSub ? (
+              <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
+                {fifthLabel}
+                <ChevronUp size={9} strokeWidth={2.4} />
+              </Box>
+            ) : (
+              fifthLabel
+            )
+          }
+          icon={<FifthIcon size={18} strokeWidth={navValue === 'more' ? 2.2 : 1.8} />}
+          onClick={() => {
+            if (activeTab !== 'more') {
+              onSelectTab('more');
+            }
+          }}
+          sx={actionSx(navValue === 'more')}
+        />
+      </BottomNavigation>
+    </Box>
   );
-}
+});

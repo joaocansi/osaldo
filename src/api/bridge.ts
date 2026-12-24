@@ -8,6 +8,9 @@
  */
 import { invoke } from '@tauri-apps/api/core';
 import type {
+  AiChatMessage,
+  AiProviderKind,
+  AiQueryResponse,
   AnalyticsRangeReport,
   AppHydrationDto,
   CreateAccountInput,
@@ -16,7 +19,7 @@ import type {
   EditScope,
   FinanceTransaction,
   PayCardInvoiceInput,
-  QueryAnswer,
+  SyncConflictRecord,
   SyncStatusDto,
   UpdateTransactionPatch,
   VoiceEntryDraft,
@@ -44,7 +47,6 @@ export const saldoApi = {
   getAnalyticsRange: (startMonth: string, endMonth: string) =>
     callRust<AnalyticsRangeReport>('get_analytics_range', { startMonth, endMonth }),
   exportCsv: (monthKey: string) => callRust<string>('export_csv', { monthKey }),
-  seedDemoData: () => callRust<void>('seed_demo_data'),
 
   saveAccount: (input: CreateAccountInput) => callRust('save_account', { input }),
   deleteAccount: (accountId: string, referenceMonthKey?: string) =>
@@ -69,16 +71,37 @@ export const saldoApi = {
 
   saveDisplayName: (name: string) => callRust<void>('save_display_name', { name }),
   updateTheme: (themeMode: 'light' | 'dark') => callRust<void>('update_theme', { themeMode }),
-  updateAiSettings: (endpoint: string, model: string, apiKey?: string) =>
-    callRust<void>('update_ai_settings', { endpoint, model, apiKey: apiKey ?? null }),
+  updateFixedViewMode: (viewMode: 'list' | 'calendar') =>
+    callRust<void>('update_fixed_view_mode', { viewMode }),
+  updateAiSettings: (
+    provider: AiProviderKind,
+    endpoint: string,
+    model: string,
+    apiKey?: string,
+    clearApiKey?: boolean,
+  ) =>
+    callRust<void>('update_ai_settings', {
+      provider,
+      endpoint,
+      model,
+      apiKey: apiKey ?? null,
+      clearApiKey: clearApiKey ?? false,
+    }),
   factoryReset: () => callRust<void>('factory_reset'),
-  runLocalQuery: (prompt: string, monthKey: string) =>
-    callRust<QueryAnswer>('run_local_query', { prompt, monthKey }),
+  askAiAssistant: (messages: AiChatMessage[], monthKey: string) =>
+    callRust<AiQueryResponse>('ask_ai_assistant', { messages, monthKey }),
 
   getSyncStatus: () => callRust<SyncStatusDto>('get_sync_status'),
-  connectGoogleDrive: (passphrase: string) =>
-    callRust<SyncStatusDto>('connect_google_drive', { passphrase }),
+  setAutoSync: (enabled: boolean) => callRust<SyncStatusDto>('set_auto_sync', { enabled }),
+  connectGoogleDrive: (passphrase: string, allowAccountChange = false) =>
+    callRust<SyncStatusDto>('connect_google_drive', { passphrase, allowAccountChange }),
+  completeOAuthCallback: (callbackUrl: string) =>
+    callRust<void>('complete_oauth_callback', { callbackUrl }),
+  cancelGoogleDriveConnect: () => callRust<void>('cancel_google_drive_connect'),
   syncNow: () => callRust<SyncStatusDto>('sync_now'),
+  listSyncConflicts: () => callRust<SyncConflictRecord[]>('list_sync_conflicts'),
+  resolveSyncConflict: (conflictId: string, useRemote: boolean) =>
+    callRust<SyncStatusDto>('resolve_sync_conflict', { conflictId, useRemote }),
   disconnectGoogleDrive: () => callRust<SyncStatusDto>('disconnect_google_drive'),
 };
 
@@ -87,6 +110,7 @@ export const saldoApi = {
 // All real execution & persistence runs inside `src-tauri/src/core` via Tauri 2.
 // -----------------------------------------------------------------------------
 let previewTheme: 'light' | 'dark' = 'light';
+let previewFixedViewMode: 'list' | 'calendar' = 'list';
 let previewName = 'João';
 let previewAi = { provider: 'openai', endpoint: 'https://api.openai.com/v1', model: 'gpt-4.1-mini', voiceEnabled: true };
 
@@ -140,6 +164,7 @@ function buildPreviewFixture(monthKey: string): DashboardViewDto {
       { card: ultra, period: mk, totalChargesCents: 102000, paidCents: 60000, remainingCents: 42000, invoiceStatus: 'partial', charges: [], payments: [payUltra], cumulativeUnpaidThroughPeriodCents: 42000, availableLimitCents: 758000, usageRatio: 0.0525 },
     ],
     ledgerRows,
+    monthTransactions: [...txs, payUltra],
     projection4m: [
       { monthKey: mk, incomeCents: 950000, expenseCents: 412430, fixedCents: 339990, netCents: 537570, endBalanceCents: 1272570 },
       { monthKey: shiftMonthKey(mk, 1), incomeCents: 950000, expenseCents: 339990, fixedCents: 339990, netCents: 610010, endBalanceCents: 1882580 },
@@ -176,12 +201,11 @@ function browserPreviewFallback<T>(command: string, args?: Record<string, unknow
       return {
         displayName: previewName,
         accounts: [...dash.accountOverviews.map((a) => a.account), ...dash.cardSummaries.map((c) => c.card)],
-        transactions: dash.ledgerRows.map((r) => r.tx),
-        budgets: dash.budgets.map((b) => b.budget),
         appearance: { themeMode: previewTheme },
+        fixedViewMode: previewFixedViewMode,
         ai: previewAi,
         aiHasApiKey: false,
-        sync: { connected: false, accountEmail: null, lastSyncedAt: null, oauthConfigured: false, statusLabel: 'Local', error: null },
+        sync: { connected: false, autoSync: true, accountEmail: null, lastSyncedAt: null, oauthConfigured: false, statusLabel: 'Local', conflictCount: 0, error: null, dataChanged: false },
       } as T;
     case 'get_dashboard_view':
       return dash as T;
@@ -225,24 +249,33 @@ function browserPreviewFallback<T>(command: string, args?: Record<string, unknow
         installmentCount: 1,
       } as T;
     }
-    case 'run_local_query':
+    case 'ask_ai_assistant':
       return {
-        title: `Panorama Financeiro · ${mk}`,
-        lines: [
-          'Saldo disponível: R$ 16.771,50  |  Projetado fim do mês: R$ 12.725,70',
-          'Entradas: +R$ 9.500,00  |  Saídas: -R$ 4.124,30  |  Resultado: +R$ 5.375,70',
-          'Maior categoria de gasto: Moradia (R$ 2.400,00 · 58,2%).',
-        ],
+        answer:
+          'Modo de visualização sem runtime Tauri: execute via `pnpm tauri:dev` e configure sua chave em Configurações → Provedor de Consultas / IA (OpenAI, OpenRouter ou Customizado).',
+        model: previewAi.model,
+        provider: previewAi.provider,
+        totalTokens: null,
       } as T;
     case 'update_theme':
       previewTheme = args?.themeMode === 'dark' ? 'dark' : 'light';
+      return undefined as T;
+    case 'update_fixed_view_mode':
+      previewFixedViewMode = args?.viewMode === 'calendar' ? 'calendar' : 'list';
       return undefined as T;
     case 'save_display_name':
       previewName = String(args?.name ?? previewName);
       return undefined as T;
     case 'update_ai_settings':
-      previewAi = { ...previewAi, endpoint: String(args?.endpoint ?? previewAi.endpoint), model: String(args?.model ?? previewAi.model) };
+      previewAi = {
+        ...previewAi,
+        provider: String(args?.provider ?? previewAi.provider),
+        endpoint: String(args?.endpoint ?? previewAi.endpoint),
+        model: String(args?.model ?? previewAi.model),
+      };
       return undefined as T;
+    case 'list_sync_conflicts':
+      return [] as T;
     default:
       return undefined as T;
   }

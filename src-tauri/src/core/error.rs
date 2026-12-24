@@ -44,6 +44,10 @@ pub enum CoreError {
     /// Network, OAuth, or Google Drive API error.
     #[error("{0}")]
     Sync(String),
+
+    /// Outbound HTTP or external AI provider API error.
+    #[error("{0}")]
+    Network(String),
 }
 
 /// Convenience alias used throughout the crate so signatures stay concise.

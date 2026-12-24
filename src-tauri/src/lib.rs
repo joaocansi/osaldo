@@ -8,8 +8,7 @@ pub mod core;
 pub mod secrets;
 pub mod state;
 
-use crate::state::{AppContext, ManagedState};
-use std::sync::Mutex;
+use crate::state::{AppContext, ManagedState, PendingOAuthState, SyncExecutionLock};
 use tauri::Manager;
 
 /// Boots the Tauri 2 runtime, initializes SQLite + secret storage, and registers all IPC commands.
@@ -17,6 +16,7 @@ use tauri::Manager;
 pub fn run() {
     // Load optional `.env.local` in workspace root for Google OAuth credentials during development.
     let _ = dotenvy::from_filename(".env.local");
+    let _ = dotenvy::from_filename("../.env.local");
     let _ = dotenvy::dotenv();
 
     tauri::Builder::default()
@@ -27,7 +27,9 @@ pub fn run() {
                 .app_data_dir()
                 .unwrap_or_else(|_| dirs::data_local_dir().unwrap_or_default().join("saldo"));
             let ctx = AppContext::init(&app_dir).expect("failed to initialize local Saldo store");
-            app.manage(ManagedState(Mutex::new(ctx)));
+            app.manage(ManagedState::new(ctx));
+            app.manage(PendingOAuthState::default());
+            app.manage(SyncExecutionLock::default());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -48,12 +50,18 @@ pub fn run() {
             commands::budgets::delete_budget,
             commands::settings::save_display_name,
             commands::settings::update_theme,
+            commands::settings::update_fixed_view_mode,
             commands::settings::update_ai_settings,
             commands::settings::factory_reset,
-            commands::settings::run_local_query,
+            commands::settings::ask_ai_assistant,
             commands::sync::get_sync_status,
             commands::sync::connect_google_drive,
+            commands::sync::complete_oauth_callback,
+            commands::sync::cancel_google_drive_connect,
+            commands::sync::set_auto_sync,
             commands::sync::sync_now,
+            commands::sync::list_sync_conflicts,
+            commands::sync::resolve_sync_conflict,
             commands::sync::disconnect_google_drive,
         ])
         .run(tauri::generate_context!())

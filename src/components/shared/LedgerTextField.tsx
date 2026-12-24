@@ -1,26 +1,58 @@
+import TextField from '@mui/material/TextField';
 import type { InputHTMLAttributes } from 'react';
 import type { ClassicPalette } from '../../theme/classicTokens';
 
 interface LedgerTextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   palette: ClassicPalette;
-  mono?: boolean;
+  tabular?: boolean;
   tall?: boolean;
 }
 
-/** Clean Classic bordered text input with optional uppercase accounting label. */
+// Static module-level sx objects avoid per-render Emotion serialization; borders & colors
+// come directly from `MuiOutlinedInput` in `src/theme/muiTheme.ts`.
+const REGULAR_FIELD_SX = {
+  '& .MuiOutlinedInput-root': { height: 36 },
+  '& .MuiOutlinedInput-input': { py: '6px', px: '10px', minWidth: 0 },
+} as const;
+
+const TALL_FIELD_SX = {
+  '& .MuiOutlinedInput-root': { height: 38 },
+  '& .MuiOutlinedInput-input': { py: '6px', px: '10px', minWidth: 0 },
+} as const;
+
+/** Clean Classic bordered text input backed by Material UI `TextField`. */
 export function LedgerTextField({
   label,
   palette,
-  mono = false,
+  tabular = false,
   tall = false,
   style,
-  ...rest
+  className,
+  value,
+  onChange,
+  type,
+  placeholder,
+  disabled,
+  autoFocus,
+  min,
+  max,
+  maxLength,
+  name,
+  id,
+  required,
+  readOnly,
+  autoComplete,
+  inputMode,
+  onKeyDown,
+  onFocus,
+  onBlur,
 }: LedgerTextFieldProps) {
   return (
-    <label style={{ display: 'flex', flexDirection: 'column', gap: 4, width: '100%' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, width: '100%', minWidth: 0 }}>
       {label && (
-        <span
+        <label
+          htmlFor={id}
           style={{
             fontSize: 10,
             fontWeight: 700,
@@ -30,24 +62,39 @@ export function LedgerTextField({
           }}
         >
           {label}
-        </span>
+        </label>
       )}
-      <input
-        {...rest}
-        className={mono ? 'mono' : undefined}
-        style={{
-          height: tall ? 44 : 36,
-          padding: '0 10px',
-          borderRadius: 3,
-          border: `1px solid ${palette.border}`,
-          background: palette.bg,
-          color: palette.ink,
-          fontSize: tall ? 14 : 13,
-          outline: 'none',
-          width: '100%',
-          ...style,
+      <TextField
+        id={id}
+        name={name}
+        type={type}
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        disabled={disabled}
+        autoFocus={autoFocus}
+        required={required}
+        autoComplete={autoComplete}
+        size="small"
+        fullWidth
+        variant="outlined"
+        className={className}
+        slotProps={{
+          htmlInput: {
+            min,
+            max,
+            maxLength,
+            readOnly,
+            inputMode,
+            className: tabular ? 'tabular' : undefined,
+            onKeyDown,
+            onFocus,
+            onBlur,
+            style,
+          },
         }}
+        sx={tall ? TALL_FIELD_SX : REGULAR_FIELD_SX}
       />
-    </label>
+    </div>
   );
 }

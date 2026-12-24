@@ -1,4 +1,5 @@
 import { BarChart3, CalendarClock, ChevronRight, Settings, ShieldCheck, Terminal } from 'lucide-react';
+import { memo } from 'react';
 import type { SyncStatusDto } from '../../api/types';
 import type { MobileMainTab } from '../../components/mobile/MobileBottomNav';
 import type { ClassicPalette } from '../../theme/classicTokens';
@@ -15,7 +16,7 @@ interface MobileMoreViewProps {
  * Mobile Classic System Menu (`Mais`).
  * Rendered WITHOUT the month switcher in the header (non-temporal menu).
  */
-export function MobileMoreView({
+export const MobileMoreView = memo(function MobileMoreView({
   fixedCount,
   budgetsCount,
   sync,
@@ -98,7 +99,7 @@ export function MobileMoreView({
                 flexShrink: 0,
               }}
             >
-              <Icon size={18} color={palette.accentBg} />
+              <Icon size={18} color={palette.accentFg} />
             </span>
             <span>
               <span style={{ display: 'block', fontSize: 13.5, fontWeight: 700, color: palette.ink }}>{title}</span>
@@ -109,7 +110,7 @@ export function MobileMoreView({
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
             {count !== undefined && (
               <span
-                className="mono"
+                className="tabular"
                 style={{
                   padding: '2px 7px',
                   borderRadius: 3,
@@ -134,7 +135,7 @@ export function MobileMoreView({
           padding: '10px 12px',
           borderRadius: 4,
           background: sync.connected ? palette.greenBg : palette.bg,
-          border: `1px solid ${sync.connected ? palette.green : palette.border}`,
+          border: `1px solid ${sync.connected ? palette.greenBorder : palette.border}`,
           display: 'flex',
           alignItems: 'center',
           gap: 8,
@@ -152,4 +153,4 @@ export function MobileMoreView({
       </div>
     </div>
   );
-}
+});

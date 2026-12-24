@@ -65,6 +65,52 @@ pub fn is_valid_google_client_id(value: &str) -> bool {
             .unwrap_or(false)
 }
 
+/// Builds the official Google Android reverse-client-ID redirect URI:
+/// `<prefix>.apps.googleusercontent.com` -> `com.googleusercontent.apps.<prefix>:/oauth2redirect`.
+pub fn build_android_redirect_uri(client_id: &str) -> Option<String> {
+    let trimmed = client_id.trim();
+    if !is_valid_google_client_id(trimmed) {
+        return None;
+    }
+    let prefix = trimmed.strip_suffix(".apps.googleusercontent.com")?;
+    Some(format!("com.googleusercontent.apps.{prefix}:/oauth2redirect"))
+}
+
+/// Extracts and validates the OAuth `code` and CSRF `state` from either a Desktop
+/// loopback HTTP path (`/callback?code=...&state=...`) or an Android custom-scheme
+/// deep-link URI (`com.googleusercontent.apps.xxx:/oauth2redirect?code=...&state=...`).
+pub fn parse_oauth_callback_query(url_or_path: &str, expected_state: &str) -> Result<String, String> {
+    let query = url_or_path.split('?').nth(1).unwrap_or("");
+    let query = query.split('#').next().unwrap_or(query);
+
+    let mut code = None;
+    let mut state = None;
+    let mut error = None;
+    for pair in query.split('&') {
+        if pair.is_empty() {
+            continue;
+        }
+        let mut kv = pair.splitn(2, '=');
+        let k = kv.next().unwrap_or("");
+        let v = url_decode(kv.next().unwrap_or(""));
+        match k {
+            "code" => code = Some(v),
+            "state" => state = Some(v),
+            "error" => error = Some(v),
+            _ => {}
+        }
+    }
+
+    if let Some(err) = error {
+        return Err(map_oauth_error(&err).to_string());
+    }
+    if state.as_deref() != Some(expected_state) {
+        return Err("Validação de segurança falhou. Tente conectar novamente.".into());
+    }
+    code.filter(|c| !c.is_empty())
+        .ok_or_else(|| "Código de autorização ausente.".into())
+}
+
 /// Builds the Google OAuth 2.0 browser authorization URL for a loopback redirect URI.
 pub fn build_desktop_auth_url(client_id: &str, redirect_uri: &str, pkce: &PkcePair) -> String {
     let params = [
@@ -121,7 +167,9 @@ pub async fn exchange_authorization_code(
         .map_err(|e| map_oauth_error(&e.to_string()))?;
 
     if !res.status().is_success() {
+        let status = res.status();
         let body = res.text().await.unwrap_or_default();
+        eprintln!("[saldo][oauth] token exchange failed ({status}): {body}");
         return Err(map_oauth_error(&body));
     }
 
@@ -162,7 +210,9 @@ pub async fn refresh_access_token(
         .map_err(|e| map_oauth_error(&e.to_string()))?;
 
     if !res.status().is_success() {
+        let status = res.status();
         let body = res.text().await.unwrap_or_default();
+        eprintln!("[saldo][oauth] token exchange failed ({status}): {body}");
         return Err(map_oauth_error(&body));
     }
 
@@ -184,14 +234,16 @@ pub async fn refresh_access_token(
 /// Translates raw Google OAuth errors into clear Brazilian Portuguese user messages.
 pub fn map_oauth_error(raw: &str) -> CoreError {
     let lower = raw.to_lowercase();
-    let msg = if lower.contains("invalid_client") || lower.contains("unauthorized_client") {
+    let msg = if lower.contains("client_secret is missing") {
+        "Chave secreta do cliente Google ausente. Confira GOOGLE_DESKTOP_CLIENT_SECRET no arquivo .env.local."
+    } else if lower.contains("invalid_client") || lower.contains("unauthorized_client") {
         "O Google recusou as credenciais configuradas. Confira o Client ID e o Client Secret."
     } else if lower.contains("invalid_grant") {
         "A autorização expirou ou já foi usada. Tente conectar novamente."
     } else if lower.contains("access_denied") {
         "A autorização do Google Drive foi cancelada."
     } else if lower.contains("redirect_uri_mismatch") {
-        "O Client ID não aceita redirecionamento local. Use uma credencial para computador."
+        "O Client ID não aceita o redirecionamento configurado. Verifique as credenciais OAuth do projeto."
     } else if lower.contains("timeout") || lower.contains("expirou") {
         "A autorização expirou. Volte ao aplicativo e tente novamente."
     } else if lower.contains("dns") || lower.contains("connect") || lower.contains("network") {
@@ -213,4 +265,64 @@ fn url_encode(input: &str) -> String {
         }
     }
     out
+}
+
+fn url_decode(input: &str) -> String {
+    let bytes = input.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            if let Ok(hex) = std::str::from_utf8(&bytes[i + 1..i + 3]) {
+                if let Ok(val) = u8::from_str_radix(hex, 16) {
+                    out.push(val);
+                    i += 3;
+                    continue;
+                }
+            }
+        }
+        out.push(if bytes[i] == b'+' { b' ' } else { bytes[i] });
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn builds_android_reverse_client_id_redirect_uri() {
+        let uri = build_android_redirect_uri("1234567890-abc123def.apps.googleusercontent.com");
+        assert_eq!(
+            uri.as_deref(),
+            Some("com.googleusercontent.apps.1234567890-abc123def:/oauth2redirect")
+        );
+        assert_eq!(build_android_redirect_uri("not-a-valid-client-id"), None);
+    }
+
+    #[test]
+    fn parses_android_and_desktop_oauth_callbacks() {
+        let android_cb = "com.googleusercontent.apps.12345-abc:/oauth2redirect?state=st_123&code=4%2F0AfJohX%2Babc";
+        let code = parse_oauth_callback_query(android_cb, "st_123").expect("valid callback");
+        assert_eq!(code, "4/0AfJohX+abc");
+
+        let desktop_cb = "/callback?code=xyz789&state=st_123";
+        let desktop_code =
+            parse_oauth_callback_query(desktop_cb, "st_123").expect("valid desktop callback");
+        assert_eq!(desktop_code, "xyz789");
+    }
+
+    #[test]
+    fn rejects_mismatched_state_and_maps_cancel_error() {
+        let mismatch = parse_oauth_callback_query("/callback?code=abc&state=wrong", "expected");
+        assert!(mismatch.is_err());
+
+        let denied = parse_oauth_callback_query(
+            "saldo://oauth-cancelled?error=access_denied",
+            "expected",
+        );
+        let msg = denied.expect_err("expected error");
+        assert!(msg.contains("cancelada"));
+    }
 }

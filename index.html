@@ -6,10 +6,103 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Saldo</title>
+    <style>
+      html,
+      body,
+      #root {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        height: 100dvh;
+        overflow: hidden;
+        font-family: 'Inter Variable', sans-serif;
+      }
+      .saldo-boot {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: #EAEFF4;
+        color: #111827;
+      }
+      .saldo-boot-sub {
+        color: #4B5563;
+      }
+      .saldo-boot-track {
+        background: #BFC7D2;
+      }
+      .saldo-boot-svg {
+        border-radius: 15px;
+        box-shadow: 0 8px 22px rgba(27, 45, 69, 0.16);
+      }
+      @media (prefers-color-scheme: dark) {
+        .saldo-boot {
+          background: #151920;
+          color: #E2E7EE;
+        }
+        .saldo-boot-sub {
+          color: #8E9BAE;
+        }
+        .saldo-boot-track {
+          background: #2C3442;
+        }
+        .saldo-boot-svg {
+          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+        }
+      }
+      @keyframes sbLeft {
+        0%, 100% { transform: translateY(-2.4px); }
+        50% { transform: translateY(2.4px); }
+      }
+      @keyframes sbRight {
+        0%, 100% { transform: translateY(2.4px); }
+        50% { transform: translateY(-2.4px); }
+      }
+      @keyframes sbBar {
+        0% { transform: translateX(-100%); }
+        50% { transform: translateX(70%); }
+        100% { transform: translateX(220%); }
+      }
+      .sb-left { animation: sbLeft 1.9s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite; }
+      .sb-right { animation: sbRight 1.9s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite; }
+      .sb-bar {
+        width: 48%;
+        height: 100%;
+        border-radius: 2px;
+        background: #C5A059;
+        animation: sbBar 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="saldo-boot" role="status" aria-label="Carregando Saldo">
+        <svg class="saldo-boot-svg" width="68" height="68" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+          <rect x="0" y="0" width="100" height="100" rx="22" fill="#1B2D45" />
+          <g class="sb-left">
+            <path d="M 47.5 18 A 20 20 0 0 0 47.5 58 Z" fill="#F4F1EA" />
+            <path d="M 47.5 82 H 27.5 V 62 A 20 20 0 0 1 47.5 82 Z" fill="#F4F1EA" />
+          </g>
+          <g class="sb-right">
+            <path d="M 52.5 18 H 72.5 V 38 A 20 20 0 0 1 52.5 18 Z" fill="#C5A059" />
+            <path d="M 52.5 42 A 20 20 0 0 1 52.5 82 Z" fill="#F4F1EA" />
+          </g>
+        </svg>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:3px">
+          <span style="font-size:19px;font-weight:700;letter-spacing:-0.02em;line-height:1.1">Saldo</span>
+          <span class="saldo-boot-sub" style="font-size:9.5px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase">GESTÃO FINANCEIRA</span>
+        </div>
+        <div class="saldo-boot-track" style="width:112px;height:2px;border-radius:2px;overflow:hidden;margin-top:2px">
+          <div class="sb-bar"></div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

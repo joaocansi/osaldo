@@ -1,13 +1,19 @@
-import { useEffect, useState } from 'react';
+import { memo, useRef, useState } from 'react';
 import { FINANCE_CATEGORIES, type FinanceBudget } from '../api/types';
-import { DesktopModal } from '../components/desktop/DesktopModal';
-import { DesktopSelectField } from '../components/desktop/DesktopSelectField';
-import { MobileBottomSheet } from '../components/mobile/MobileBottomSheet';
 import { MobileCategorySheet } from '../components/mobile/MobileCategorySheet';
+import { AdaptiveModal } from '../components/shared/AdaptiveModal';
+import { AdaptiveSelect } from '../components/shared/AdaptiveSelect';
 import { LedgerButton } from '../components/shared/LedgerButton';
 import { LedgerCurrencyInput } from '../components/shared/LedgerCurrencyInput';
+import { useModalPresence } from '../hooks/useModalPresence';
 import type { PlatformKind } from '../hooks/usePlatform';
 import type { ClassicPalette } from '../theme/classicTokens';
+
+const BUDGET_CATEGORY_OPTIONS = FINANCE_CATEGORIES.map((c) => ({
+  value: c,
+  label: c,
+  categoryIcon: c,
+}));
 
 interface BudgetModalProps {
   open: boolean;
@@ -19,18 +25,24 @@ interface BudgetModalProps {
 }
 
 /** Monthly category budget creation / editing modal. */
-export function BudgetModal({ open, platform, palette, editing, onClose, onSave }: BudgetModalProps) {
-  const isMobile = platform === 'mobile';
-  const [category, setCategory] = useState<string>('Alimentação');
-  const [limitCents, setLimitCents] = useState(0);
-  const [err, setErr] = useState<string | null>(null);
+export const BudgetModal = memo(function BudgetModal(props: BudgetModalProps) {
+  const present = useModalPresence(props.open);
+  const sessionRef = useRef(0);
+  const prevOpenRef = useRef(false);
+  if (props.open && !prevOpenRef.current) {
+    sessionRef.current += 1;
+  }
+  prevOpenRef.current = props.open;
 
-  useEffect(() => {
-    if (!open) return;
-    setErr(null);
-    setCategory(editing?.category ?? 'Alimentação');
-    setLimitCents(editing?.limitCents ?? 0);
-  }, [open, editing]);
+  if (!present) return null;
+  return <BudgetModalContent key={sessionRef.current} {...props} />;
+});
+
+function BudgetModalContent({ open, platform, palette, editing, onClose, onSave }: BudgetModalProps) {
+  const isMobile = platform === 'mobile';
+  const [category, setCategory] = useState<string>(() => editing?.category ?? 'Alimentação');
+  const [limitCents, setLimitCents] = useState(() => editing?.limitCents ?? 0);
+  const [err, setErr] = useState<string | null>(null);
 
   const handleSave = async () => {
     if (limitCents <= 0) {
@@ -50,10 +62,11 @@ export function BudgetModal({ open, platform, palette, editing, onClose, onSave 
       {isMobile ? (
         <MobileCategorySheet label="Categoria" value={category} onChange={setCategory} palette={palette} />
       ) : (
-        <DesktopSelectField
+        <AdaptiveSelect
+          platform="desktop"
           label="Categoria"
           value={category}
-          options={FINANCE_CATEGORIES.map((c) => ({ value: c, label: c, categoryIcon: c }))}
+          options={BUDGET_CATEGORY_OPTIONS}
           onChange={setCategory}
           palette={palette}
         />
@@ -74,19 +87,24 @@ export function BudgetModal({ open, platform, palette, editing, onClose, onSave 
       <LedgerButton palette={palette} onClick={onClose} fullWidth={isMobile}>
         Cancelar
       </LedgerButton>
-      <LedgerButton palette={palette} variant="primary" onClick={handleSave} fullWidth={isMobile}>
+      <LedgerButton type="submit" palette={palette} variant="primary" fullWidth={isMobile}>
         Salvar meta
       </LedgerButton>
     </>
   );
 
-  return isMobile ? (
-    <MobileBottomSheet open={open} title={editing ? 'Editar meta' : 'Nova meta mensal'} onClose={onClose} palette={palette} footer={footer}>
+  return (
+    <AdaptiveModal
+      platform={platform}
+      open={open}
+      title={editing ? 'Editar meta' : 'Nova meta mensal'}
+      onClose={onClose}
+      onSubmit={() => void handleSave()}
+      palette={palette}
+      width={400}
+      footer={footer}
+    >
       {body}
-    </MobileBottomSheet>
-  ) : (
-    <DesktopModal open={open} title={editing ? 'Editar meta' : 'Nova meta mensal'} onClose={onClose} palette={palette} width={400} footer={footer}>
-      {body}
-    </DesktopModal>
+    </AdaptiveModal>
   );
 }

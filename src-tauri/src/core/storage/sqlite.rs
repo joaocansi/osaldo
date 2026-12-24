@@ -42,11 +42,14 @@ impl SqliteDatabase {
         Ok(db)
     }
 
-    /// Enables Write-Ahead Logging (WAL) and foreign keys for safer concurrent reads.
+    /// Enables Write-Ahead Logging (WAL), bounded auto-checkpointing, and foreign keys.
+    /// Running a passive checkpoint on startup keeps the WAL compact across long-lived sessions.
     fn configure_pragmas(&self) -> CoreResult<()> {
         self.conn.execute_batch(
             "PRAGMA journal_mode = WAL;
              PRAGMA synchronous = NORMAL;
+             PRAGMA wal_autocheckpoint = 100;
+             PRAGMA wal_checkpoint(PASSIVE);
              PRAGMA foreign_keys = ON;",
         )?;
         Ok(())
@@ -681,6 +684,32 @@ impl SqliteDatabase {
              VALUES (?1,?2,?3,?4,?5,?6)",
             params![c.id, c.entity_type, c.entity_id, c.local_json, c.remote_json, c.created_at],
         )?;
+        Ok(())
+    }
+
+    pub fn list_conflicts(&self) -> CoreResult<Vec<ConflictRecord>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, entity_type, entity_id, local_json, remote_json, created_at
+             FROM conflicts ORDER BY created_at DESC",
+        )?;
+        let rows = stmt
+            .query_map([], |row| {
+                Ok(ConflictRecord {
+                    id: row.get(0)?,
+                    entity_type: row.get(1)?,
+                    entity_id: row.get(2)?,
+                    local_json: row.get(3)?,
+                    remote_json: row.get(4)?,
+                    created_at: row.get(5)?,
+                })
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows)
+    }
+
+    pub fn delete_conflict(&self, id: &str) -> CoreResult<()> {
+        self.conn
+            .execute("DELETE FROM conflicts WHERE id = ?1", params![id])?;
         Ok(())
     }
 

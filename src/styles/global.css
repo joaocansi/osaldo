@@ -1,8 +1,59 @@
-/* Global Classic Ledger reset, tabular numbers, and Android/iOS safe-area handling. */
+/* Self-hosted Inter Variable (Latin + Latin-Ext) — bundled locally so WebKitGTK/Linux
+ * resolves every weight & size in memory without synchronous Fontconfig fallback queries. */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+/* Global Classic Ledger reset, unified typography, tactile micro-feedback, and accessibility. */
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+:root {
+  --saldo-canvas: #EAEFF4;
+  --saldo-chrome: #E8EDF3;
+  --saldo-toolbar: #F5F7FA;
+  --saldo-head: #EEF2F6;
+  --saldo-bg: #FFFFFF;
+  --saldo-border: #BFC7D2;
+  --saldo-grid: #E5E7EB;
+  --saldo-ink: #111827;
+  --saldo-muted: #4B5563;
+  --saldo-green: #047857;
+  --saldo-green-bg: #ECFDF5;
+  --saldo-red: #B91C1C;
+  --saldo-red-bg: #FEF2F2;
+  --saldo-blue: #1D4ED8;
+  --saldo-blue-bg: #EFF6FF;
+  --saldo-amber: #B45309;
+  --saldo-amber-bg: #FFFBEB;
+  --saldo-accent-bg: #1E3A5F;
+  --saldo-accent-ink: #FFFFFF;
+  --saldo-accent-fg: #1E3A5F;
+  --saldo-danger-bg: #B91C1C;
+  --saldo-danger-ink: #FFFFFF;
+  --saldo-hover-surface: #E5ECF4;
+  --saldo-hover-row: #EDF3FA;
+  --saldo-hover-accent-bg: #274B7A;
+  --saldo-hover-border: #8D9BB0;
+  --saldo-focus-ring: #2563EB;
+  --saldo-focus-ring-soft: rgba(37, 99, 235, 0.22);
 }
 
 html,
@@ -12,10 +63,15 @@ body,
   padding: 0;
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  font-family: 'Inter Variable', sans-serif;
   -webkit-font-smoothing: antialiased;
   user-select: none;
+  background: var(--saldo-bg);
+  color: var(--saldo-ink);
 }
 
 input,
@@ -25,8 +81,14 @@ button {
   font-family: inherit;
 }
 
-.mono {
-  font-family: 'JetBrains Mono', 'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+input,
+textarea {
+  user-select: text;
+}
+
+/* Uniform sans-serif font with aligned numeric columns for currency amounts and dates. */
+.tabular {
+  font-family: inherit;
   font-variant-numeric: tabular-nums;
 }
 
@@ -36,6 +98,254 @@ button {
 
 .safe-bottom {
   padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* -------------------------------------------------------------------------
+ * Classic Tactile Micro-Interactions & Keyboard Focus Visibility
+ * ------------------------------------------------------------------------- */
+
+button:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--saldo-focus-ring);
+  outline-offset: 1px;
+}
+
+.ledger-btn {
+  transition:
+    background-color 115ms ease,
+    border-color 115ms ease,
+    color 115ms ease,
+    box-shadow 115ms ease,
+    transform 75ms ease;
+}
+
+.ledger-btn:active:not(:disabled) {
+  transform: translateY(0.5px);
+}
+
+.ledger-btn--primary:hover:not(:disabled) {
+  background: var(--saldo-hover-accent-bg) !important;
+  border-color: var(--saldo-hover-accent-bg) !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+}
+
+.ledger-btn--secondary:hover:not(:disabled) {
+  background: var(--saldo-hover-surface) !important;
+  border-color: var(--saldo-hover-border) !important;
+}
+
+.ledger-btn--danger:hover:not(:disabled) {
+  filter: brightness(0.92);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+}
+
+.ledger-btn--ghost:hover:not(:disabled) {
+  background: var(--saldo-hover-surface) !important;
+  color: var(--saldo-ink) !important;
+}
+
+/* Form controls (text inputs, currency wrapper, select & date triggers) */
+.ledger-input {
+  transition: border-color 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+}
+
+.ledger-input:hover:not(:disabled) {
+  border-color: var(--saldo-hover-border) !important;
+}
+
+.ledger-input:focus,
+.ledger-input:focus-within {
+  border-color: var(--saldo-focus-ring) !important;
+  box-shadow: 0 0 0 2px var(--saldo-focus-ring-soft);
+}
+
+/* Dropdown & listbox options (unified hover + keyboard highlight) */
+.ledger-option {
+  transition: background-color 85ms ease, color 85ms ease, box-shadow 85ms ease;
+}
+
+.ledger-option:hover,
+.ledger-option--highlighted {
+  background: var(--saldo-hover-row) !important;
+  box-shadow: inset 3px 0 0 var(--saldo-accent-fg);
+}
+
+/* Top desktop menu tabs */
+.ledger-nav-tab {
+  transition: background-color 110ms ease, color 110ms ease, border-color 110ms ease;
+}
+
+.ledger-nav-tab:hover:not([aria-current='page']) {
+  background: var(--saldo-hover-surface) !important;
+  color: var(--saldo-ink) !important;
+}
+
+/* Segmented tabs / filter pills / subtle chrome buttons */
+.ledger-chip {
+  transition: background-color 110ms ease, border-color 110ms ease, color 110ms ease;
+}
+
+.ledger-chip:hover:not(:disabled) {
+  background: var(--saldo-hover-surface) !important;
+  border-color: var(--saldo-hover-border) !important;
+}
+
+.ledger-chip--active:hover:not(:disabled) {
+  background: var(--saldo-hover-accent-bg) !important;
+  border-color: var(--saldo-hover-accent-bg) !important;
+}
+
+/* Subtle icon action buttons (edit, trash, open detail, close, steppers) */
+.ledger-icon-btn {
+  border-radius: 3px;
+  transition: background-color 110ms ease, color 110ms ease, border-color 110ms ease, transform 75ms ease;
+}
+
+.ledger-icon-btn:hover:not(:disabled) {
+  background: var(--saldo-hover-surface) !important;
+  color: var(--saldo-ink) !important;
+}
+
+.ledger-icon-btn:active:not(:disabled) {
+  transform: translateY(0.5px);
+}
+
+.ledger-icon-btn--danger:hover:not(:disabled) {
+  background: var(--saldo-red-bg) !important;
+  color: var(--saldo-red) !important;
+}
+
+/* Clickable status badges (PAGO / PEND) */
+.ledger-badge-btn {
+  transition: filter 100ms ease, transform 75ms ease, box-shadow 100ms ease;
+}
+
+.ledger-badge-btn:hover {
+  filter: brightness(0.95);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.ledger-badge-btn:active {
+  transform: translateY(0.5px);
+}
+
+/* Interactive table rows, sidebar rows, and cards */
+.ledger-row {
+  transition: background-color 95ms ease;
+}
+
+.ledger-row:hover {
+  background: var(--saldo-hover-row) !important;
+}
+
+/* Calendar day & month cells */
+.ledger-day-cell {
+  transition: background-color 100ms ease, border-color 100ms ease, box-shadow 100ms ease, transform 75ms ease;
+}
+
+.ledger-day-cell:hover {
+  border-color: var(--saldo-accent-fg) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.09);
+}
+
+.ledger-day-cell:active {
+  transform: translateY(0.5px);
+}
+
+/* Progress bars */
+.ledger-progress-fill {
+  transition: width 240ms cubic-bezier(0.2, 0, 0, 1), background-color 180ms ease;
+}
+
+/* -------------------------------------------------------------------------
+ * Restrained Classic Micro-Animations (fast, dignified, zero bounce)
+ * ------------------------------------------------------------------------- */
+
+@keyframes saldoFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes saldoPopoverIn {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes saldoPopoverUpIn {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes saldoModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes saldoSheetIn {
+  from {
+    opacity: 0.85;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.anim-backdrop {
+  animation: saldoFadeIn 150ms ease-out;
+}
+
+.anim-modal {
+  animation: saldoModalIn 145ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.anim-sheet {
+  animation: saldoSheetIn 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.anim-popover-down {
+  animation: saldoPopoverIn 110ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.anim-popover-up {
+  animation: saldoPopoverUpIn 110ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.anim-view {
+  animation: saldoFadeIn 125ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Crisp accounting scrollbars for desktop tables and panels */
@@ -49,6 +359,92 @@ button {
   border-radius: 2px;
 }
 
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.58);
+}
+
 ::-webkit-scrollbar-track {
   background: transparent;
+}
+
+@keyframes saldo-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.anim-spin {
+  animation: saldo-spin 0.9s linear infinite;
+}
+
+/* -------------------------------------------------------------------------
+ * Mid-Century Modern Splash / Boot Loading Animation ("S Modular")
+ * ------------------------------------------------------------------------- */
+
+@keyframes saldoSplashColLeft {
+  0%,
+  100% {
+    transform: translateY(-2.4px);
+  }
+  50% {
+    transform: translateY(2.4px);
+  }
+}
+
+@keyframes saldoSplashColRight {
+  0%,
+  100% {
+    transform: translateY(2.4px);
+  }
+  50% {
+    transform: translateY(-2.4px);
+  }
+}
+
+@keyframes saldoSplashBrass {
+  0%,
+  100% {
+    opacity: 0.78;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes saldoSplashBarSlide {
+  0% {
+    transform: translateX(-100%);
+  }
+  50% {
+    transform: translateX(70%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.saldo-splash-col-left {
+  animation: saldoSplashColLeft 1.9s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  will-change: transform;
+}
+
+.saldo-splash-col-right {
+  animation: saldoSplashColRight 1.9s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  will-change: transform;
+}
+
+.saldo-splash-brass {
+  animation: saldoSplashBrass 1.9s ease-in-out infinite;
+}
+
+.saldo-splash-bar {
+  width: 48%;
+  height: 100%;
+  border-radius: 2px;
+  background: #C5A059;
+  animation: saldoSplashBarSlide 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
 }

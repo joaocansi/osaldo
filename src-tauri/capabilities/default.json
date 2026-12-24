@@ -2,7 +2,7 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Default capabilities for Saldo Desktop and Mobile windows.",
-  "windows": ["main"],
+  "windows": ["main", "desktop", "mobile"],
   "permissions": [
     "core:default",
     "opener:default"

@@ -1,9 +1,12 @@
+import LinearProgress from '@mui/material/LinearProgress';
 import { Plus, Trash2 } from 'lucide-react';
+import { memo } from 'react';
 import { formatBrl, type BudgetStatusItem, type FinanceBudget } from '../../api/types';
 import { CategoryIcon } from '../../components/shared/CategoryIcon';
 import { LedgerButton } from '../../components/shared/LedgerButton';
 import { MonthStepper } from '../../components/shared/MonthStepper';
 import { StatusBadge } from '../../components/shared/StatusBadge';
+import { ToolbarDivider } from '../../components/shared/ToolbarDivider';
 import type { ClassicPalette } from '../../theme/classicTokens';
 
 interface BudgetsTabProps {
@@ -17,7 +20,7 @@ interface BudgetsTabProps {
 }
 
 /** Desktop Classic monthly budgets workbench with OK / ATENÇÃO / ESTOURADO alerts. */
-export function BudgetsTab({
+export const BudgetsTab = memo(function BudgetsTab({
   budgets,
   monthKey,
   palette,
@@ -38,10 +41,11 @@ export function BudgetsTab({
           borderBottom: `1px solid ${palette.border}`,
         }}
       >
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
           <LedgerButton palette={palette} variant="primary" compact onClick={onNewBudget}>
             <Plus size={13} /> Nova meta mensal
           </LedgerButton>
+          <ToolbarDivider palette={palette} />
           <span style={{ fontSize: 12, fontWeight: 700, color: palette.muted }}>
             {budgets.length} metas cadastradas
           </span>
@@ -78,7 +82,7 @@ export function BudgetsTab({
                     <StatusBadge label={badgeLabel} tone={tone} palette={palette} />
                   </span>
                   <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-                    <span className="mono" style={{ fontSize: 12.5, fontWeight: 700, color }}>
+                    <span className="tabular" style={{ fontSize: 12.5, fontWeight: 700, color }}>
                       {formatBrl(item.spentCents)} / {formatBrl(item.budget.limitCents)} ({item.usagePercent}%)
                     </span>
                     <LedgerButton palette={palette} compact onClick={() => onEditBudget(item.budget)}>
@@ -86,23 +90,25 @@ export function BudgetsTab({
                     </LedgerButton>
                     <button
                       type="button"
-                      onClick={() => onDeleteBudget(item.budget.id)}
-                      style={{ border: 'none', background: 'transparent', color: palette.muted, cursor: 'pointer', padding: 3 }}
                       title="Excluir meta"
+                      onClick={() => onDeleteBudget(item.budget.id)}
+                      className="ledger-icon-btn ledger-icon-btn--danger"
+                      style={{ border: 'none', background: 'transparent', color: palette.muted, cursor: 'pointer', padding: 4, display: 'inline-flex' }}
                     >
                       <Trash2 size={14} />
                     </button>
                   </div>
                 </div>
-                <div style={{ height: 8, background: palette.grid, borderRadius: 2, overflow: 'hidden' }}>
-                  <div
-                    style={{
-                      width: `${Math.min(100, Math.max(2, item.usagePercent))}%`,
-                      height: '100%',
-                      background: color,
-                    }}
-                  />
-                </div>
+                <LinearProgress
+                  variant="determinate"
+                  value={Math.min(100, Math.max(2, item.usagePercent))}
+                  sx={{
+                    height: 8,
+                    borderRadius: '2px',
+                    bgcolor: palette.grid,
+                    '& .MuiLinearProgress-bar': { bgcolor: color, borderRadius: '2px' },
+                  }}
+                />
                 <div style={{ fontSize: 11.5, color: palette.muted }}>
                   {item.remainingCents >= 0
                     ? `Restante no mês: ${formatBrl(item.remainingCents)}`
@@ -115,4 +121,4 @@ export function BudgetsTab({
       </div>
     </div>
   );
-}
+});

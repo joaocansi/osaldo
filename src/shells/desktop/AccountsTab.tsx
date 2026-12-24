@@ -1,5 +1,5 @@
-import { ArrowLeftRight, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { Plus } from 'lucide-react';
+import { memo, useState } from 'react';
 import {
   CASH_ACCOUNT_KIND_OPTIONS,
   accountKindLabel,
@@ -11,6 +11,7 @@ import {
 import { LedgerButton } from '../../components/shared/LedgerButton';
 import { MethodIcon } from '../../components/shared/MethodIcon';
 import { MonthStepper } from '../../components/shared/MonthStepper';
+import { ToolbarDivider } from '../../components/shared/ToolbarDivider';
 import type { ClassicPalette } from '../../theme/classicTokens';
 
 interface AccountsTabProps {
@@ -19,19 +20,19 @@ interface AccountsTabProps {
   palette: ClassicPalette;
   onChangeMonth: (mk: string) => void;
   onNewAccount: () => void;
-  onTransfer: () => void;
+  onNewTransaction: () => void;
   onOpenDetail: (overview: CashAccountOverview) => void;
   onEditAccount: (acc: FinanceAccount) => void;
 }
 
-/** Desktop Classic Accounts ledger tab with icon category filter chips. */
-export function AccountsTab({
+/** Desktop Classic Accounts ledger tab with vertical divider separating Actions and Filters. */
+export const AccountsTab = memo(function AccountsTab({
   overviews,
   monthKey,
   palette,
   onChangeMonth,
   onNewAccount,
-  onTransfer,
+  onNewTransaction,
   onOpenDetail,
   onEditAccount,
 }: AccountsTabProps) {
@@ -57,9 +58,12 @@ export function AccountsTab({
           <LedgerButton palette={palette} variant="primary" compact onClick={onNewAccount}>
             <Plus size={13} /> Nova conta
           </LedgerButton>
-          <LedgerButton palette={palette} compact onClick={onTransfer}>
-            <ArrowLeftRight size={13} /> Transferir
+          <LedgerButton palette={palette} compact onClick={onNewTransaction}>
+            <Plus size={13} /> Lançamento
           </LedgerButton>
+
+          <ToolbarDivider palette={palette} />
+
           <LedgerButton
             palette={palette}
             variant={kindFilter === 'all' ? 'primary' : 'secondary'}
@@ -110,30 +114,39 @@ export function AccountsTab({
               </tr>
             ) : (
               filtered.map((ov, i) => (
-                <tr key={ov.account.id} style={{ background: i % 2 === 0 ? palette.rowEven : palette.rowOdd, borderBottom: `1px solid ${palette.grid}` }}>
+                <tr
+                  key={ov.account.id}
+                  onClick={() => onOpenDetail(ov)}
+                  className="ledger-row"
+                  style={{
+                    background: i % 2 === 0 ? palette.rowEven : palette.rowOdd,
+                    borderBottom: `1px solid ${palette.grid}`,
+                    cursor: 'pointer',
+                  }}
+                >
                   <td style={{ padding: '10px 14px', fontWeight: 700, color: palette.ink }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                      <MethodIcon kind={ov.account.kind} size={15} color={palette.accentBg} />
+                      <MethodIcon kind={ov.account.kind} size={15} color={palette.accentFg} />
                       {ov.account.name}
                     </span>
                   </td>
                   <td style={{ padding: '10px 14px', color: palette.muted }}>{accountKindLabel(ov.account.kind)}</td>
-                  <td className="mono" style={{ padding: '10px 14px', textAlign: 'right', fontWeight: 700, color: palette.ink }}>
+                  <td className="tabular" style={{ padding: '10px 14px', textAlign: 'right', fontWeight: 700, color: palette.ink }}>
                     {formatBrl(ov.currentBalanceCents)}
                   </td>
-                  <td className="mono" style={{ padding: '10px 14px', textAlign: 'right', color: palette.green }}>
+                  <td className="tabular" style={{ padding: '10px 14px', textAlign: 'right', color: palette.green }}>
                     {formatBrl(ov.monthIncomeCents, true)}
                   </td>
-                  <td className="mono" style={{ padding: '10px 14px', textAlign: 'right', color: palette.red }}>
+                  <td className="tabular" style={{ padding: '10px 14px', textAlign: 'right', color: palette.red }}>
                     {formatBrl(-ov.monthExpenseCents)}
                   </td>
-                  <td className="mono" style={{ padding: '10px 14px', textAlign: 'right', fontWeight: 700, color: palette.blue }}>
+                  <td className="tabular" style={{ padding: '10px 14px', textAlign: 'right', fontWeight: 700, color: palette.blue }}>
                     {formatBrl(ov.projectedBalanceCents)}
                   </td>
-                  <td style={{ padding: '10px 14px', textAlign: 'right' }}>
+                  <td style={{ padding: '10px 14px', textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
                     <span style={{ display: 'inline-flex', gap: 6 }}>
                       <LedgerButton palette={palette} compact onClick={() => onOpenDetail(ov)}>
-                        Extrato
+                        Ver conta
                       </LedgerButton>
                       <LedgerButton palette={palette} compact onClick={() => onEditAccount(ov.account)}>
                         Editar
@@ -148,4 +161,4 @@ export function AccountsTab({
       </div>
     </div>
   );
-}
+});

@@ -9,7 +9,7 @@ use crate::core::domain::{
 };
 use crate::core::error::{CoreError, CoreResult};
 use crate::core::storage::SqliteDatabase;
-use crate::core::sync::vector_clock::{compare_clocks, ClockRelation};
+use crate::core::sync::vector_clock::{compare_clocks, merge_clocks, tick_clock, ClockRelation};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 
@@ -260,6 +260,49 @@ impl<'a> SyncSnapshotStore<'a> {
         }
 
         Ok(SyncMergeResult { changed, conflicts })
+    }
+
+    /// Resolves a recorded concurrent sync conflict by applying either the local or remote
+    /// version with a merged & ticked vector clock so the choice propagates to all devices.
+    pub fn resolve_conflict(
+        &mut self,
+        conflict_id: &str,
+        use_remote: bool,
+        device_id: &str,
+    ) -> CoreResult<()> {
+        let conflict = self
+            .db
+            .list_conflicts()?
+            .into_iter()
+            .find(|c| c.id == conflict_id)
+            .ok_or_else(|| CoreError::Sync("Conflito não encontrado.".into()))?;
+
+        match conflict.entity_type.as_str() {
+            "account" => {
+                let local: FinanceAccount = serde_json::from_str(&conflict.local_json)?;
+                let remote: FinanceAccount = serde_json::from_str(&conflict.remote_json)?;
+                let mut winner = if use_remote { remote.clone() } else { local.clone() };
+                let merged = merge_clocks(&local.vector_clock, &remote.vector_clock);
+                winner.vector_clock = tick_clock(&merged, device_id);
+                winner.origin_device_id = device_id.to_string();
+                winner.updated_at = now_millis();
+                self.db.upsert_account(&winner)?;
+            }
+            "transaction" => {
+                let local: FinanceTransaction = serde_json::from_str(&conflict.local_json)?;
+                let remote: FinanceTransaction = serde_json::from_str(&conflict.remote_json)?;
+                let mut winner = if use_remote { remote.clone() } else { local.clone() };
+                let merged = merge_clocks(&local.vector_clock, &remote.vector_clock);
+                winner.vector_clock = tick_clock(&merged, device_id);
+                winner.origin_device_id = device_id.to_string();
+                winner.updated_at = now_millis();
+                self.db.upsert_transactions(&[winner])?;
+            }
+            _ => {}
+        }
+
+        self.db.delete_conflict(&conflict.id)?;
+        Ok(())
     }
 }
 

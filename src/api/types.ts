@@ -78,32 +78,50 @@ export interface FinanceBudget {
   limitCents: number;
 }
 
+export type AiProviderKind = 'openai' | 'openrouter' | 'custom';
+
 export interface AiSettings {
-  provider: string;
+  provider: AiProviderKind | string;
   endpoint: string;
   model: string;
   voiceEnabled: boolean;
 }
 
+export type FixedViewMode = 'list' | 'calendar';
+
 export interface AppearanceSettings {
   themeMode: 'light' | 'dark';
 }
 
+export type SyncPhase = 'idle' | 'pending' | 'syncing' | 'error';
+
+export interface SyncConflictRecord {
+  id: string;
+  entityType: string;
+  entityId: string;
+  localJson: string;
+  remoteJson: string;
+  createdAt: number;
+}
+
 export interface SyncStatusDto {
   connected: boolean;
+  autoSync: boolean;
   accountEmail?: string | null;
   lastSyncedAt?: string | null;
   oauthConfigured: boolean;
   statusLabel: string;
+  conflictCount: number;
   error?: string | null;
+  /** True only when a sync pass actually merged remote updates or new conflicts. */
+  dataChanged?: boolean;
 }
 
 export interface AppHydrationDto {
   displayName?: string | null;
   accounts: FinanceAccount[];
-  transactions: FinanceTransaction[];
-  budgets: FinanceBudget[];
   appearance: AppearanceSettings;
+  fixedViewMode: FixedViewMode;
   ai: AiSettings;
   aiHasApiKey: boolean;
   sync: SyncStatusDto;
@@ -191,6 +209,7 @@ export interface DashboardViewDto {
   accountOverviews: CashAccountOverview[];
   cardSummaries: CardInvoiceSummary[];
   ledgerRows: RunningLedgerRow[];
+  monthTransactions: FinanceTransaction[];
   projection4m: CashFlowProjectionRow[];
   concentration: SpendingConcentration;
   budgets: BudgetStatusItem[];
@@ -219,9 +238,16 @@ export interface AnalyticsRangeReport {
   budgets: BudgetStatusItem[];
 }
 
-export interface QueryAnswer {
-  title: string;
-  lines: string[];
+export interface AiChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export interface AiQueryResponse {
+  answer: string;
+  model: string;
+  provider: string;
+  totalTokens?: number | null;
 }
 
 export interface VoiceEntryDraft {
@@ -295,23 +321,21 @@ const MONTH_NAMES_SHORT = [
   'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez',
 ];
 
+const BRL_NUMBER_FORMAT = new Intl.NumberFormat('pt-BR', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
 export function formatBrl(cents: number, signed = false): string {
   const neg = cents < 0;
-  const abs = Math.abs(cents) / 100;
-  const formatted = abs.toLocaleString('pt-BR', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  const formatted = BRL_NUMBER_FORMAT.format(Math.abs(cents) / 100);
   if (neg) return `-R$ ${formatted}`;
   if (signed && cents > 0) return `+R$ ${formatted}`;
   return `R$ ${formatted}`;
 }
 
 export function formatPlainNumber(cents: number): string {
-  return (Math.abs(cents) / 100).toLocaleString('pt-BR', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  return BRL_NUMBER_FORMAT.format(Math.abs(cents) / 100);
 }
 
 export function formatShortDate(iso: string): string {

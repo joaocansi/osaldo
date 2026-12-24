@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { memo, useMemo, useRef, useState } from 'react';
 import {
   formatBrl,
   formatMonthLabel,
@@ -7,14 +7,12 @@ import {
   type CashAccountOverview,
   type PayCardInvoiceInput,
 } from '../api/types';
-import { DesktopDateField } from '../components/desktop/DesktopDateField';
-import { DesktopModal } from '../components/desktop/DesktopModal';
-import { DesktopSelectField } from '../components/desktop/DesktopSelectField';
-import { MobileBottomSheet } from '../components/mobile/MobileBottomSheet';
-import { MobileDateField } from '../components/mobile/MobileDateField';
-import { MobileSelectSheet } from '../components/mobile/MobileSelectSheet';
+import { AdaptiveDateField } from '../components/shared/AdaptiveDateField';
+import { AdaptiveModal } from '../components/shared/AdaptiveModal';
+import { AdaptiveSelect } from '../components/shared/AdaptiveSelect';
 import { LedgerButton } from '../components/shared/LedgerButton';
 import { LedgerCurrencyInput } from '../components/shared/LedgerCurrencyInput';
+import { useModalPresence } from '../hooks/useModalPresence';
 import type { PlatformKind } from '../hooks/usePlatform';
 import type { ClassicPalette } from '../theme/classicTokens';
 
@@ -29,7 +27,22 @@ interface InvoicePaymentModalProps {
 }
 
 /** Credit card invoice payment dialog (partial or full) with negative balance warning. */
-export function InvoicePaymentModal({
+export const InvoicePaymentModal = memo(function InvoicePaymentModal(
+  props: InvoicePaymentModalProps,
+) {
+  const present = useModalPresence(props.open);
+  const sessionRef = useRef(0);
+  const prevOpenRef = useRef(false);
+  if (props.open && !prevOpenRef.current) {
+    sessionRef.current += 1;
+  }
+  prevOpenRef.current = props.open;
+
+  if (!present || !props.summary) return null;
+  return <InvoicePaymentModalContent key={sessionRef.current} {...props} summary={props.summary} />;
+});
+
+function InvoicePaymentModalContent({
   open,
   platform,
   palette,
@@ -37,31 +50,24 @@ export function InvoicePaymentModal({
   cashOverviews,
   onClose,
   onPay,
-}: InvoicePaymentModalProps) {
+}: InvoicePaymentModalProps & { summary: CardInvoiceSummary }) {
   const isMobile = platform === 'mobile';
-  const [sourceAccountId, setSourceAccountId] = useState('');
-  const [amountCents, setAmountCents] = useState(0);
-  const [paymentDate, setPaymentDate] = useState(todayIso());
+  const [sourceAccountId, setSourceAccountId] = useState(() => cashOverviews[0]?.account.id ?? '');
+  const [amountCents, setAmountCents] = useState(() => summary.remainingCents);
+  const [paymentDate, setPaymentDate] = useState(() => todayIso());
   const [needsNegativeConfirm, setNeedsNegativeConfirm] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!open || !summary) return;
-    setErr(null);
-    setNeedsNegativeConfirm(false);
-    setSourceAccountId(cashOverviews[0]?.account.id ?? '');
-    setAmountCents(summary.remainingCents);
-    setPaymentDate(todayIso());
-  }, [open, summary, cashOverviews]);
-
-  if (!summary) return null;
-
-  const options = cashOverviews.map((o) => ({
-    value: o.account.id,
-    label: o.account.name,
-    subtitle: formatBrl(o.currentBalanceCents),
-    accountKind: o.account.kind,
-  }));
+  const options = useMemo(
+    () =>
+      cashOverviews.map((o) => ({
+        value: o.account.id,
+        label: o.account.name,
+        subtitle: formatBrl(o.currentBalanceCents),
+        accountKind: o.account.kind,
+      })),
+    [cashOverviews],
+  );
 
   const submit = async (confirmNeg: boolean) => {
     setErr(null);
@@ -102,30 +108,21 @@ export function InvoicePaymentModal({
         <span style={{ fontSize: 12.5, fontWeight: 700, color: palette.ink }}>
           {summary.card.name} · Fatura {formatMonthLabel(summary.period)}
         </span>
-        <span className="mono" style={{ fontSize: 11.5, color: palette.muted }}>
+        <span className="tabular" style={{ fontSize: 11.5, color: palette.muted }}>
           Total {formatBrl(summary.totalChargesCents)} · Pago {formatBrl(summary.paidCents)} ·{' '}
           <strong style={{ color: palette.red }}>Em aberto {formatBrl(summary.remainingCents)}</strong>
         </span>
       </div>
 
-      {isMobile ? (
-        <MobileSelectSheet
-          label="Conta pagadora *"
-          sheetTitle="Conta pagadora"
-          value={sourceAccountId}
-          options={options}
-          onChange={setSourceAccountId}
-          palette={palette}
-        />
-      ) : (
-        <DesktopSelectField
-          label="Conta pagadora *"
-          value={sourceAccountId}
-          options={options}
-          onChange={setSourceAccountId}
-          palette={palette}
-        />
-      )}
+      <AdaptiveSelect
+        platform={platform}
+        label="Conta pagadora *"
+        sheetTitle="Conta pagadora"
+        value={sourceAccountId}
+        options={options}
+        onChange={setSourceAccountId}
+        palette={palette}
+      />
 
       <LedgerCurrencyInput
         label="Valor do pagamento (parcial ou total) *"
@@ -135,11 +132,13 @@ export function InvoicePaymentModal({
         large={isMobile}
       />
 
-      {isMobile ? (
-        <MobileDateField label="Data do pagamento" value={paymentDate} onChange={setPaymentDate} palette={palette} />
-      ) : (
-        <DesktopDateField label="Data do pagamento" value={paymentDate} onChange={setPaymentDate} palette={palette} />
-      )}
+      <AdaptiveDateField
+        platform={platform}
+        label="Data do pagamento"
+        value={paymentDate}
+        onChange={setPaymentDate}
+        palette={palette}
+      />
 
       {needsNegativeConfirm && (
         <div
@@ -147,7 +146,7 @@ export function InvoicePaymentModal({
             padding: 10,
             borderRadius: 3,
             background: palette.amberBg,
-            border: `1px solid ${palette.amber}`,
+            border: `1px solid ${palette.amberBorder}`,
             fontSize: 12,
             color: palette.ink,
           }}
@@ -166,9 +165,9 @@ export function InvoicePaymentModal({
         Cancelar
       </LedgerButton>
       <LedgerButton
+        type="submit"
         palette={palette}
         variant={needsNegativeConfirm ? 'danger' : 'primary'}
-        onClick={() => submit(needsNegativeConfirm)}
         fullWidth={isMobile}
       >
         {needsNegativeConfirm ? 'Confirmar mesmo negativo' : 'Confirmar pagamento'}
@@ -176,13 +175,18 @@ export function InvoicePaymentModal({
     </>
   );
 
-  return isMobile ? (
-    <MobileBottomSheet open={open} title="Pagar fatura" onClose={onClose} palette={palette} footer={footer}>
+  return (
+    <AdaptiveModal
+      open={open}
+      platform={platform}
+      title="Pagar fatura"
+      onClose={onClose}
+      onSubmit={() => void submit(needsNegativeConfirm)}
+      palette={palette}
+      width={430}
+      footer={footer}
+    >
       {body}
-    </MobileBottomSheet>
-  ) : (
-    <DesktopModal open={open} title="Pagar fatura" onClose={onClose} palette={palette} width={430} footer={footer}>
-      {body}
-    </DesktopModal>
+    </AdaptiveModal>
   );
 }

@@ -1,16 +1,19 @@
+import Collapse from '@mui/material/Collapse';
 import {
   ArrowLeftRight,
+  ChevronDown,
+  ChevronRight,
   Download,
   ExternalLink,
+  MessageSquare,
   Mic,
   PanelLeft,
   Pencil,
   Plus,
   Search,
-  Terminal,
   Trash2,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import {
   formatBrl,
   formatDayMonth,
@@ -26,6 +29,7 @@ import { LedgerButton } from '../../components/shared/LedgerButton';
 import { MethodIcon } from '../../components/shared/MethodIcon';
 import { MonthStepper } from '../../components/shared/MonthStepper';
 import { StatusBadge } from '../../components/shared/StatusBadge';
+import { ToolbarDivider } from '../../components/shared/ToolbarDivider';
 import type { ClassicPalette } from '../../theme/classicTokens';
 
 interface RazaoTabProps {
@@ -55,7 +59,7 @@ interface RazaoTabProps {
  * - Dense Razão table with `MEIO` column + left-side MethodIcon distinguishing Conta vs Cartão
  * - Bottom 4-month Projection + Spending Concentration panels
  */
-export function RazaoTab({
+export const RazaoTab = memo(function RazaoTab({
   dashboard,
   accounts,
   monthKey,
@@ -77,6 +81,26 @@ export function RazaoTab({
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'paid' | 'pending'>('all');
   const [showSidebar, setShowSidebar] = useState(true);
+  const [showProjections, setShowProjections] = useState<boolean>(() => {
+    try {
+      const saved = window.localStorage.getItem('saldo.desktop.showProjection');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
+
+  const toggleProjections = () => {
+    setShowProjections((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('saldo.desktop.showProjection', String(next));
+      } catch {
+        // Ignore storage restrictions
+      }
+      return next;
+    });
+  };
 
   const accountById = useMemo(
     () => new Map(accounts.map((a) => [a.id, a])),
@@ -129,15 +153,18 @@ export function RazaoTab({
           <LedgerButton palette={palette} compact onClick={onVoiceEntry} title="Lançar falando">
             <Mic size={13} /> Voz
           </LedgerButton>
-          <LedgerButton palette={palette} compact onClick={onOpenConsultas}>
-            <Terminal size={13} /> Comando (Ctrl+K)
-          </LedgerButton>
           <LedgerButton palette={palette} compact onClick={onTransfer}>
             <ArrowLeftRight size={13} /> Transferir (F3)
           </LedgerButton>
           <LedgerButton palette={palette} compact onClick={onNewAccount}>
             + Conta
           </LedgerButton>
+          <LedgerButton palette={palette} compact onClick={onOpenConsultas}>
+            <MessageSquare size={13} /> Consultas IA (Ctrl+K)
+          </LedgerButton>
+
+          <ToolbarDivider palette={palette} />
+
           <MonthStepper monthKey={monthKey} onChangeMonth={onChangeMonth} palette={palette} />
           <LedgerButton
             palette={palette}
@@ -152,6 +179,7 @@ export function RazaoTab({
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <div
+            className="ledger-input"
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -179,10 +207,21 @@ export function RazaoTab({
               }}
             />
           </div>
-          <LedgerButton palette={palette} compact onClick={() => setShowSidebar((v) => !v)} title="Alternar Plano de Contas">
+          <ToolbarDivider palette={palette} />
+          <LedgerButton
+            palette={palette}
+            compact
+            title={showSidebar ? 'Ocultar Plano de Contas' : 'Mostrar Plano de Contas'}
+            onClick={() => setShowSidebar((v) => !v)}
+          >
             <PanelLeft size={13} />
           </LedgerButton>
-          <LedgerButton palette={palette} compact onClick={onExportCsv}>
+          <LedgerButton
+            palette={palette}
+            compact
+            title="Exportar lançamentos do mês em CSV"
+            onClick={onExportCsv}
+          >
             <Download size={13} /> CSV
           </LedgerButton>
         </div>
@@ -219,7 +258,7 @@ export function RazaoTab({
             <span style={{ fontSize: 9.5, fontWeight: 700, color: palette.muted, letterSpacing: '0.03em' }}>
               {kpi.label}
             </span>
-            <span className="mono" style={{ fontSize: 15.5, fontWeight: 700, color: kpi.color }}>
+            <span className="tabular" style={{ fontSize: 15.5, fontWeight: 700, color: kpi.color }}>
               {kpi.value}
             </span>
             <span style={{ fontSize: 10.5, color: palette.muted }}>{kpi.sub}</span>
@@ -254,12 +293,13 @@ export function RazaoTab({
               }}
             >
               <span>PLANO DE CONTAS</span>
-              <span className="mono">{formatBrl(dashboard.availableBalanceCents)}</span>
+              <span className="tabular">{formatBrl(dashboard.availableBalanceCents)}</span>
             </div>
 
             <button
               type="button"
               onClick={() => onSelectAccount(null)}
+              className="ledger-row"
               style={{
                 display: 'flex',
                 justifyContent: 'space-between',
@@ -275,7 +315,7 @@ export function RazaoTab({
               }}
             >
               <span>Todos os meios</span>
-              <span className="mono">{formatPlainNumber(dashboard.availableBalanceCents)}</span>
+              <span className="tabular">{formatPlainNumber(dashboard.availableBalanceCents)}</span>
             </button>
 
             <div style={{ padding: '5px 12px', fontSize: 9.5, fontWeight: 700, color: palette.muted, background: palette.subHead }}>
@@ -286,6 +326,7 @@ export function RazaoTab({
               return (
                 <div
                   key={ov.account.id}
+                  className="ledger-row"
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -316,14 +357,15 @@ export function RazaoTab({
                     <span>{ov.account.name}</span>
                   </button>
                   <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                    <span className="mono" style={{ fontSize: 11.5, fontWeight: 700, color: palette.ink }}>
+                    <span className="tabular" style={{ fontSize: 11.5, fontWeight: 700, color: palette.ink }}>
                       {formatPlainNumber(ov.currentBalanceCents)}
                     </span>
                     <button
                       type="button"
-                      title="Abrir extrato individual"
+                      title="Abrir extrato individual desta conta"
                       onClick={() => onOpenAccountDetail(ov.account)}
-                      style={{ border: 'none', background: 'transparent', color: palette.muted, cursor: 'pointer', padding: 2, display: 'inline-flex' }}
+                      className="ledger-icon-btn"
+                      style={{ border: 'none', background: 'transparent', color: palette.muted, cursor: 'pointer', padding: 3, display: 'inline-flex' }}
                     >
                       <ExternalLink size={11} />
                     </button>
@@ -340,6 +382,7 @@ export function RazaoTab({
               return (
                 <div
                   key={cs.card.id}
+                  className="ledger-row"
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -374,7 +417,7 @@ export function RazaoTab({
                   </button>
                   <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                     <span
-                      className="mono"
+                      className="tabular"
                       style={{
                         fontSize: 11.5,
                         fontWeight: 700,
@@ -385,9 +428,10 @@ export function RazaoTab({
                     </span>
                     <button
                       type="button"
-                      title="Ver detalhes do cartão"
+                      title="Abrir fatura individual deste cartão"
                       onClick={() => onOpenAccountDetail(cs.card)}
-                      style={{ border: 'none', background: 'transparent', color: palette.muted, cursor: 'pointer', padding: 2, display: 'inline-flex' }}
+                      className="ledger-icon-btn"
+                      style={{ border: 'none', background: 'transparent', color: palette.muted, cursor: 'pointer', padding: 3, display: 'inline-flex' }}
                     >
                       <ExternalLink size={11} />
                     </button>
@@ -415,7 +459,7 @@ export function RazaoTab({
             <span>
               RAZÃO DE LANÇAMENTOS — {formatMonthLabel(monthKey).toUpperCase()} ({filteredRows.length} REGISTROS)
             </span>
-            <span className="mono">Saldo Base: {formatBrl(dashboard.openingBaseCents)}</span>
+            <span className="tabular">Saldo Base: {formatBrl(dashboard.openingBaseCents)}</span>
           </div>
 
           <div style={{ flex: 1, overflowY: 'auto' }}>
@@ -449,15 +493,16 @@ export function RazaoTab({
                     return (
                       <tr
                         key={tx.id}
+                        className="ledger-row"
                         style={{
                           background: idx % 2 === 0 ? palette.rowEven : palette.rowOdd,
                           borderBottom: `1px solid ${palette.grid}`,
                         }}
                       >
-                        <td className="mono" style={{ padding: '8px 10px', fontSize: 11.5, color: palette.muted }}>
+                        <td className="tabular" style={{ padding: '8px 10px', fontSize: 11.5, color: palette.muted }}>
                           {formatShortDate(tx.date)}
                         </td>
-                        <td className="mono" style={{ padding: '8px 8px', fontSize: 11.5, color: palette.muted }}>
+                        <td className="tabular" style={{ padding: '8px 8px', fontSize: 11.5, color: palette.muted }}>
                           {formatDayMonth(tx.dueDate)}
                         </td>
                         <td style={{ padding: '8px 8px' }}>
@@ -475,7 +520,7 @@ export function RazaoTab({
                             <span style={{ fontWeight: 500, color: palette.muted }}> · Mensal</span>
                           )}
                           {tx.installmentCount > 1 && (
-                            <span className="mono" style={{ fontWeight: 600, color: palette.muted }}>
+                            <span className="tabular" style={{ fontWeight: 600, color: palette.muted }}>
                               {' '}
                               [{tx.installmentNumber}/{tx.installmentCount}]
                             </span>
@@ -494,30 +539,32 @@ export function RazaoTab({
                             <span>{method?.name ?? 'Removido'}</span>
                           </span>
                         </td>
-                        <td className="mono" style={{ padding: '8px 10px', textAlign: 'right', fontWeight: isDebit ? 700 : 400, color: isDebit ? palette.red : palette.muted }}>
+                        <td className="tabular" style={{ padding: '8px 10px', textAlign: 'right', fontWeight: isDebit ? 700 : 400, color: isDebit ? palette.red : palette.muted }}>
                           {isDebit ? formatPlainNumber(tx.amountCents) : '—'}
                         </td>
-                        <td className="mono" style={{ padding: '8px 10px', textAlign: 'right', fontWeight: isCredit ? 700 : 400, color: isCredit ? palette.green : palette.muted }}>
+                        <td className="tabular" style={{ padding: '8px 10px', textAlign: 'right', fontWeight: isCredit ? 700 : 400, color: isCredit ? palette.green : palette.muted }}>
                           {isCredit ? formatPlainNumber(tx.amountCents) : '—'}
                         </td>
-                        <td className="mono" style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 700, color: palette.ink }}>
+                        <td className="tabular" style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 700, color: palette.ink }}>
                           {formatPlainNumber(runningBalanceCents)}
                         </td>
                         <td style={{ padding: '8px 8px', textAlign: 'right' }}>
-                          <span style={{ display: 'inline-flex', gap: 6 }}>
+                          <span style={{ display: 'inline-flex', gap: 4 }}>
                             <button
                               type="button"
-                              title="Editar"
+                              title="Editar lançamento"
                               onClick={() => onEditTx(tx)}
-                              style={{ border: 'none', background: 'transparent', color: palette.muted, cursor: 'pointer', padding: 2 }}
+                              className="ledger-icon-btn"
+                              style={{ border: 'none', background: 'transparent', color: palette.muted, cursor: 'pointer', padding: 4, display: 'inline-flex' }}
                             >
                               <Pencil size={13} />
                             </button>
                             <button
                               type="button"
-                              title="Excluir"
+                              title="Excluir lançamento"
                               onClick={() => onDeleteTx(tx)}
-                              style={{ border: 'none', background: 'transparent', color: palette.muted, cursor: 'pointer', padding: 2 }}
+                              className="ledger-icon-btn ledger-icon-btn--danger"
+                              style={{ border: 'none', background: 'transparent', color: palette.muted, cursor: 'pointer', padding: 4, display: 'inline-flex' }}
                             >
                               <Trash2 size={13} />
                             </button>
@@ -531,75 +578,110 @@ export function RazaoTab({
             </table>
           </div>
 
-          {/* Bottom Split: 4-Month Projection + Concentration */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '1.2fr 1fr',
-              borderTop: `1px solid ${palette.border}`,
-              background: palette.bg,
-              flexShrink: 0,
-            }}
-          >
-            <div style={{ borderRight: `1px solid ${palette.border}` }}>
-              <div style={{ padding: '6px 12px', background: palette.head, borderBottom: `1px solid ${palette.border}`, fontSize: 10, fontWeight: 700, color: palette.ink }}>
-                PROJEÇÃO TRIMESTRAL (4 MESES)
-              </div>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11.5 }}>
-                <thead>
-                  <tr style={{ background: palette.subHead, borderBottom: `1px solid ${palette.grid}`, fontSize: 9.5, color: palette.muted }}>
-                    <th style={{ padding: '5px 10px', textAlign: 'left' }}>MÊS</th>
-                    <th style={{ padding: '5px 10px', textAlign: 'right' }}>ENTRADAS</th>
-                    <th style={{ padding: '5px 10px', textAlign: 'right' }}>SAÍDAS</th>
-                    <th style={{ padding: '5px 10px', textAlign: 'right' }}>LÍQUIDO</th>
-                    <th style={{ padding: '5px 10px', textAlign: 'right' }}>SALDO FINAL</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {dashboard.projection4m.map((p, i) => (
-                    <tr key={p.monthKey} style={{ background: i % 2 === 0 ? palette.rowEven : palette.rowOdd, borderBottom: `1px solid ${palette.grid}` }}>
-                      <td style={{ padding: '6px 10px', fontWeight: 700, color: palette.ink }}>{formatMonthLabel(p.monthKey, true)}</td>
-                      <td className="mono" style={{ padding: '6px 10px', textAlign: 'right', color: palette.green }}>{formatPlainNumber(p.incomeCents)}</td>
-                      <td className="mono" style={{ padding: '6px 10px', textAlign: 'right', color: palette.red }}>{formatPlainNumber(p.expenseCents)}</td>
-                      <td className="mono" style={{ padding: '6px 10px', textAlign: 'right', color: p.netCents >= 0 ? palette.green : palette.red }}>{formatPlainNumber(p.netCents)}</td>
-                      <td className="mono" style={{ padding: '6px 10px', textAlign: 'right', fontWeight: 700, color: palette.blue }}>{formatPlainNumber(p.endBalanceCents)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          {/* Collapsible Bottom Split: 4-Month Projection + Concentration */}
+          <div style={{ borderTop: `1px solid ${palette.border}`, background: palette.bg, flexShrink: 0 }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '6px 12px',
+                background: palette.head,
+                borderBottom: showProjections ? `1px solid ${palette.border}` : 'none',
+              }}
+            >
+              <button
+                type="button"
+                onClick={toggleProjections}
+                aria-expanded={showProjections}
+                className="ledger-icon-btn"
+                style={{
+                  border: 'none',
+                  background: 'transparent',
+                  color: palette.ink,
+                  fontSize: 10,
+                  fontWeight: 700,
+                  letterSpacing: '0.03em',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  padding: '2px 4px',
+                  cursor: 'pointer',
+                }}
+              >
+                {showProjections ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                <span>PROJEÇÃO TRIMESTRAL (4 MESES) & CONCENTRAÇÃO</span>
+                <span style={{ fontWeight: 500, color: palette.muted, marginLeft: 4 }}>
+                  · {showProjections ? 'Ocultar' : 'Mostrar'}
+                </span>
+              </button>
+              <span className="tabular" style={{ fontSize: 10.5, fontWeight: 700, color: palette.muted }}>
+                Total saídas: {formatBrl(dashboard.concentration.totalExpenseCents)}
+              </span>
             </div>
 
-            <div>
-              <div style={{ padding: '6px 12px', background: palette.head, borderBottom: `1px solid ${palette.border}`, display: 'flex', justifyContent: 'space-between', fontSize: 10, fontWeight: 700, color: palette.ink }}>
-                <span>CONCENTRAÇÃO & CATEGORIAS</span>
-                <span className="mono">Total: {formatBrl(dashboard.concentration.totalExpenseCents)}</span>
-              </div>
-              <div style={{ fontSize: 11.5 }}>
-                {dashboard.concentration.buckets.map((b, i) => (
-                  <div key={b.label} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 12px', background: i % 2 === 0 ? palette.rowEven : palette.rowOdd, borderBottom: `1px solid ${palette.grid}` }}>
-                    <span style={{ color: palette.ink }}>{b.label}</span>
-                    <span className="mono" style={{ display: 'inline-flex', gap: 16 }}>
-                      <span style={{ color: palette.muted }}>{b.count}</span>
-                      <span style={{ color: palette.ink }}>{formatPlainNumber(b.totalCents)}</span>
-                      <strong style={{ color: palette.ink, width: 46, textAlign: 'right' }}>{b.percent.toFixed(1)}%</strong>
-                    </span>
+            <Collapse in={showProjections} timeout={200} unmountOnExit>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '1.2fr 1fr',
+                  background: palette.bg,
+                }}
+              >
+                <div style={{ borderRight: `1px solid ${palette.border}` }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11.5 }}>
+                    <thead>
+                      <tr style={{ background: palette.subHead, borderBottom: `1px solid ${palette.grid}`, fontSize: 9.5, color: palette.muted }}>
+                        <th style={{ padding: '5px 10px', textAlign: 'left' }}>MÊS</th>
+                        <th style={{ padding: '5px 10px', textAlign: 'right' }}>ENTRADAS</th>
+                        <th style={{ padding: '5px 10px', textAlign: 'right' }}>SAÍDAS</th>
+                        <th style={{ padding: '5px 10px', textAlign: 'right' }}>LÍQUIDO</th>
+                        <th style={{ padding: '5px 10px', textAlign: 'right' }}>SALDO FINAL</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {dashboard.projection4m.map((p, i) => (
+                        <tr key={p.monthKey} style={{ background: i % 2 === 0 ? palette.rowEven : palette.rowOdd, borderBottom: `1px solid ${palette.grid}` }}>
+                          <td style={{ padding: '6px 10px', fontWeight: 700, color: palette.ink }}>{formatMonthLabel(p.monthKey, true)}</td>
+                          <td className="tabular" style={{ padding: '6px 10px', textAlign: 'right', color: palette.green }}>{formatPlainNumber(p.incomeCents)}</td>
+                          <td className="tabular" style={{ padding: '6px 10px', textAlign: 'right', color: palette.red }}>{formatPlainNumber(p.expenseCents)}</td>
+                          <td className="tabular" style={{ padding: '6px 10px', textAlign: 'right', color: p.netCents >= 0 ? palette.green : palette.red }}>{formatPlainNumber(p.netCents)}</td>
+                          <td className="tabular" style={{ padding: '6px 10px', textAlign: 'right', fontWeight: 700, color: palette.blue }}>{formatPlainNumber(p.endBalanceCents)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div>
+                  <div style={{ fontSize: 11.5 }}>
+                    {dashboard.concentration.buckets.map((b, i) => (
+                      <div key={b.label} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 12px', background: i % 2 === 0 ? palette.rowEven : palette.rowOdd, borderBottom: `1px solid ${palette.grid}` }}>
+                        <span style={{ color: palette.ink }}>{b.label}</span>
+                        <span className="tabular" style={{ display: 'inline-flex', gap: 16 }}>
+                          <span style={{ color: palette.muted }}>{b.count}</span>
+                          <span style={{ color: palette.ink }}>{formatPlainNumber(b.totalCents)}</span>
+                          <strong style={{ color: palette.ink, width: 46, textAlign: 'right' }}>{b.percent.toFixed(1)}%</strong>
+                        </span>
+                      </div>
+                    ))}
+                    {dashboard.concentration.topCategories.slice(0, 2).map((cat, idx) => (
+                      <div key={cat.category} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 12px', background: idx % 2 === 0 ? palette.rowOdd : palette.rowEven, borderBottom: `1px solid ${palette.grid}` }}>
+                        <span style={{ fontWeight: 700, color: palette.ink }}>Top {idx + 1}: {cat.category}</span>
+                        <span className="tabular" style={{ display: 'inline-flex', gap: 16 }}>
+                          <span style={{ color: palette.muted }}>{cat.count}</span>
+                          <span style={{ color: palette.ink }}>{formatPlainNumber(cat.totalCents)}</span>
+                          <strong style={{ color: palette.blue, width: 46, textAlign: 'right' }}>{cat.percent.toFixed(1)}%</strong>
+                        </span>
+                      </div>
+                    ))}
                   </div>
-                ))}
-                {dashboard.concentration.topCategories.slice(0, 2).map((cat, idx) => (
-                  <div key={cat.category} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 12px', background: idx % 2 === 0 ? palette.rowOdd : palette.rowEven, borderBottom: `1px solid ${palette.grid}` }}>
-                    <span style={{ fontWeight: 700, color: palette.ink }}>Top {idx + 1}: {cat.category}</span>
-                    <span className="mono" style={{ display: 'inline-flex', gap: 16 }}>
-                      <span style={{ color: palette.muted }}>{cat.count}</span>
-                      <span style={{ color: palette.ink }}>{formatPlainNumber(cat.totalCents)}</span>
-                      <strong style={{ color: palette.blue, width: 46, textAlign: 'right' }}>{cat.percent.toFixed(1)}%</strong>
-                    </span>
-                  </div>
-                ))}
+                </div>
               </div>
-            </div>
+            </Collapse>
           </div>
         </div>
       </div>
     </div>
   );
-}
+});

@@ -1,5 +1,7 @@
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import { ArrowUpDown } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useMemo, useRef, useState } from 'react';
 import {
   FINANCE_CATEGORIES,
   formatBrl,
@@ -12,18 +14,49 @@ import {
   type TransactionType,
   type VoiceEntryDraft,
 } from '../api/types';
-import { DesktopDateField } from '../components/desktop/DesktopDateField';
-import { DesktopModal } from '../components/desktop/DesktopModal';
-import { DesktopSelectField, type SelectOption } from '../components/desktop/DesktopSelectField';
-import { MobileBottomSheet } from '../components/mobile/MobileBottomSheet';
 import { MobileCategorySheet } from '../components/mobile/MobileCategorySheet';
-import { MobileDateField } from '../components/mobile/MobileDateField';
-import { MobileSelectSheet } from '../components/mobile/MobileSelectSheet';
+import { AdaptiveDateField } from '../components/shared/AdaptiveDateField';
+import { AdaptiveModal } from '../components/shared/AdaptiveModal';
+import { AdaptiveSelect, type SelectOption } from '../components/shared/AdaptiveSelect';
 import { LedgerButton } from '../components/shared/LedgerButton';
 import { LedgerCurrencyInput } from '../components/shared/LedgerCurrencyInput';
 import { LedgerTextField } from '../components/shared/LedgerTextField';
+import { useModalPresence } from '../hooks/useModalPresence';
 import type { PlatformKind } from '../hooks/usePlatform';
 import type { ClassicPalette } from '../theme/classicTokens';
+
+const CATEGORY_OPTIONS: SelectOption[] = FINANCE_CATEGORIES.map((c) => ({
+  value: c,
+  label: c,
+  categoryIcon: c,
+}));
+
+const RECURRENCE_OPTIONS_ALL: SelectOption[] = [
+  { value: 'single', label: 'Única' },
+  { value: 'recurring', label: 'Fixa mensal (contínua)' },
+  { value: 'installment', label: 'Parcelada' },
+];
+
+const RECURRENCE_OPTIONS_RECURRING: SelectOption[] = [
+  { value: 'recurring', label: 'Fixa mensal (contínua)' },
+  { value: 'installment', label: 'Parcelada' },
+];
+
+const STATUS_OPTIONS_EXPENSE: SelectOption[] = [
+  { value: 'paid', label: 'Pago' },
+  { value: 'pending', label: 'Pendente' },
+  { value: 'planned', label: 'Previsto' },
+];
+
+const STATUS_OPTIONS_INCOME: SelectOption[] = [
+  { value: 'paid', label: 'Recebido' },
+  { value: 'pending', label: 'Pendente' },
+  { value: 'planned', label: 'Previsto' },
+];
+
+const TOGGLE_GROUP_SX = { width: '100%' } as const;
+const TOGGLE_BTN_DESKTOP_SX = { py: '5px', px: '10px', fontSize: 12, fontWeight: 600 } as const;
+const TOGGLE_BTN_MOBILE_SX = { py: '5px', px: '6px', fontSize: 11.5, fontWeight: 600 } as const;
 
 interface TransactionModalProps {
   open: boolean;
@@ -31,6 +64,12 @@ interface TransactionModalProps {
   palette: ClassicPalette;
   accounts: FinanceAccount[];
   initialType?: TransactionType;
+  /** Default recurrence mode (`single`, `recurring`, or `installment`). */
+  initialMode?: RecurrenceMode;
+  /** When opened from Fixed & Installments, hides `Única` and `Transferir` so fixed/installment is first. */
+  recurringOnly?: boolean;
+  /** Optional pre-filled ISO date (`YYYY-MM-DD`), e.g. when adding from a specific Agenda day. */
+  initialDate?: string | null;
   editingTx?: FinanceTransaction | null;
   voiceDraft?: VoiceEntryDraft | null;
   defaultAccountId?: string | null;
@@ -51,94 +90,167 @@ interface TransactionModalProps {
   ) => Promise<void>;
 }
 
+function findDifferentCashAccount(
+  cashAccounts: FinanceAccount[],
+  excludeId: string,
+  preferred?: string | null,
+): string {
+  if (preferred && preferred !== excludeId && cashAccounts.some((a) => a.id === preferred)) {
+    return preferred;
+  }
+  return cashAccounts.find((a) => a.id !== excludeId)?.id ?? '';
+}
+
+function computeInitialForm(props: TransactionModalProps, cashAccounts: FinanceAccount[]) {
+  const {
+    accounts,
+    editingTx,
+    voiceDraft,
+    initialType = 'expense',
+    initialMode = 'single',
+    recurringOnly = false,
+    initialDate = null,
+    defaultAccountId,
+  } = props;
+
+  if (editingTx) {
+    return {
+      txType: editingTx.type,
+      name: editingTx.name,
+      amountCents: editingTx.amountCents,
+      accountId: editingTx.accountId,
+      targetAccountId:
+        editingTx.type === 'transfer'
+          ? findDifferentCashAccount(cashAccounts, editingTx.accountId, editingTx.targetAccountId)
+          : (editingTx.targetAccountId ?? ''),
+      category: editingTx.category,
+      date: editingTx.date,
+      status: editingTx.status,
+      mode: 'single' as RecurrenceMode,
+      installmentCount: '2',
+      notes: editingTx.notes,
+    };
+  }
+
+  if (voiceDraft) {
+    const origin =
+      voiceDraft.type === 'transfer'
+        ? (voiceDraft.accountId && cashAccounts.some((a) => a.id === voiceDraft.accountId)
+            ? voiceDraft.accountId
+            : (cashAccounts[0]?.id ?? ''))
+        : (voiceDraft.accountId ?? accounts[0]?.id ?? '');
+    return {
+      txType: voiceDraft.type,
+      name: voiceDraft.name,
+      amountCents: voiceDraft.amountCents,
+      accountId: origin,
+      targetAccountId:
+        voiceDraft.type === 'transfer'
+          ? findDifferentCashAccount(cashAccounts, origin, voiceDraft.targetAccountId)
+          : '',
+      category: voiceDraft.category,
+      date: voiceDraft.date,
+      status: voiceDraft.status,
+      mode: voiceDraft.mode,
+      installmentCount: String(Math.max(2, voiceDraft.installmentCount)),
+      notes: '',
+    };
+  }
+
+  const resolvedType: TransactionType =
+    recurringOnly && initialType === 'transfer' ? 'expense' : initialType;
+  const resolvedMode: RecurrenceMode = recurringOnly
+    ? initialMode === 'installment'
+      ? 'installment'
+      : 'recurring'
+    : initialMode;
+  const firstAcc =
+    resolvedType === 'transfer'
+      ? (defaultAccountId && cashAccounts.some((a) => a.id === defaultAccountId)
+          ? defaultAccountId
+          : (cashAccounts[0]?.id ?? ''))
+      : (defaultAccountId ?? accounts[0]?.id ?? '');
+
+  return {
+    txType: resolvedType,
+    name: '',
+    amountCents: 0,
+    accountId: firstAcc,
+    targetAccountId: findDifferentCashAccount(cashAccounts, firstAcc),
+    category: resolvedType === 'income' ? 'Salário' : 'Alimentação',
+    date: initialDate ?? todayIso(),
+    status: 'paid' as TransactionStatus,
+    mode: resolvedMode,
+    installmentCount: '2',
+    notes: '',
+  };
+}
+
 /**
  * Platform-adaptive transaction & transfer modal.
- * Uses Desktop inline dropdowns/calendar on Desktop, and full 48dp Bottom Sheet
- * pickers + 2-column Category Sheet + Hoje/Ontem chips on Mobile.
+ * Initializes all fields synchronously on mount (zero cascading `useEffect` re-renders on open).
  */
-export function TransactionModal({
-  open,
-  platform,
-  palette,
-  accounts,
-  initialType = 'expense',
-  editingTx,
-  voiceDraft,
-  defaultAccountId,
-  onClose,
-  onSubmitNew,
-  onSubmitEdit,
-}: TransactionModalProps) {
+export const TransactionModal = memo(function TransactionModal(props: TransactionModalProps) {
+  const present = useModalPresence(props.open);
+  const sessionRef = useRef(0);
+  const prevOpenRef = useRef(false);
+  if (props.open && !prevOpenRef.current) {
+    sessionRef.current += 1;
+  }
+  prevOpenRef.current = props.open;
+
+  if (!present) return null;
+  return <TransactionModalContent key={sessionRef.current} {...props} />;
+});
+
+function TransactionModalContent(props: TransactionModalProps) {
+  const {
+    open,
+    platform,
+    palette,
+    accounts,
+    recurringOnly = false,
+    editingTx,
+    onClose,
+    onSubmitNew,
+    onSubmitEdit,
+  } = props;
   const isMobile = platform === 'mobile';
   const cashAccounts = useMemo(() => accounts.filter((a) => a.kind !== 'card'), [accounts]);
   const cards = useMemo(() => accounts.filter((a) => a.kind === 'card'), [accounts]);
 
-  const [txType, setTxType] = useState<TransactionType>(initialType);
-  const [name, setName] = useState('');
-  const [amountCents, setAmountCents] = useState(0);
-  const [accountId, setAccountId] = useState('');
-  const [targetAccountId, setTargetAccountId] = useState('');
-  const [category, setCategory] = useState<string>('Alimentação');
-  const [date, setDate] = useState(todayIso());
-  const [status, setStatus] = useState<TransactionStatus>('paid');
-  const [mode, setMode] = useState<RecurrenceMode>('single');
-  const [installmentCount, setInstallmentCount] = useState('2');
-  const [notes, setNotes] = useState('');
+  const initial = useMemo(() => computeInitialForm(props, cashAccounts), []);
+
+  const [txType, setTxType] = useState<TransactionType>(initial.txType);
+  const [name, setName] = useState(initial.name);
+  const [amountCents, setAmountCents] = useState(initial.amountCents);
+  const [accountId, setAccountId] = useState(initial.accountId);
+  const [targetAccountId, setTargetAccountId] = useState(initial.targetAccountId);
+  const [category, setCategory] = useState<string>(initial.category);
+  const [date, setDate] = useState(initial.date);
+  const [status, setStatus] = useState<TransactionStatus>(initial.status);
+  const [mode, setMode] = useState<RecurrenceMode>(initial.mode);
+  const [installmentCount, setInstallmentCount] = useState(initial.installmentCount);
+  const [notes, setNotes] = useState(initial.notes);
   const [err, setErr] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (!open) return;
-    setErr(null);
-    if (editingTx) {
-      setTxType(editingTx.type);
-      setName(editingTx.name);
-      setAmountCents(editingTx.amountCents);
-      setAccountId(editingTx.accountId);
-      setTargetAccountId(editingTx.targetAccountId ?? '');
-      setCategory(editingTx.category);
-      setDate(editingTx.date);
-      setStatus(editingTx.status);
-      setMode('single');
-      setNotes(editingTx.notes);
-      return;
-    }
-    if (voiceDraft) {
-      setTxType(voiceDraft.type);
-      setName(voiceDraft.name);
-      setAmountCents(voiceDraft.amountCents);
-      setAccountId(voiceDraft.accountId ?? accounts[0]?.id ?? '');
-      setTargetAccountId(voiceDraft.targetAccountId ?? cashAccounts[1]?.id ?? '');
-      setCategory(voiceDraft.category);
-      setDate(voiceDraft.date);
-      setStatus(voiceDraft.status);
-      setMode(voiceDraft.mode);
-      setInstallmentCount(String(Math.max(2, voiceDraft.installmentCount)));
-      setNotes('');
-      return;
-    }
-    setTxType(initialType);
-    setName('');
-    setAmountCents(0);
-    const firstAcc = defaultAccountId ?? (initialType === 'transfer' ? cashAccounts[0]?.id : accounts[0]?.id) ?? '';
-    setAccountId(firstAcc);
-    setTargetAccountId(cashAccounts.find((a) => a.id !== firstAcc)?.id ?? '');
-    setCategory(initialType === 'income' ? 'Salário' : 'Alimentação');
-    setDate(todayIso());
-    setStatus('paid');
-    setMode('single');
-    setInstallmentCount('2');
-    setNotes('');
-  }, [open, editingTx, voiceDraft, initialType, defaultAccountId, accounts, cashAccounts]);
+  const pickDifferentCashAccount = (excludeId: string, preferred?: string | null): string =>
+    findDifferentCashAccount(cashAccounts, excludeId, preferred);
+
+  const cashOptions: SelectOption[] = useMemo(
+    () =>
+      cashAccounts.map((a) => ({
+        value: a.id,
+        label: a.name,
+        group: 'CONTAS',
+        badge: 'CONTA',
+        accountKind: a.kind,
+      })),
+    [cashAccounts],
+  );
 
   const methodOptions: SelectOption[] = useMemo(() => {
-    const cashOpts: SelectOption[] = cashAccounts.map((a) => ({
-      value: a.id,
-      label: a.name,
-      group: 'CONTAS',
-      badge: 'CONTA',
-      accountKind: a.kind,
-    }));
     const cardOpts: SelectOption[] = cards.map((c) => ({
       value: c.id,
       label: c.lastFourDigits ? `${c.name} ••${c.lastFourDigits}` : c.name,
@@ -147,25 +259,57 @@ export function TransactionModal({
       subtitle: `Limite ${formatBrl(c.creditLimitCents)}`,
       accountKind: 'card',
     }));
-    return txType === 'expense' ? [...cashOpts, ...cardOpts] : cashOpts;
-  }, [cashAccounts, cards, txType]);
+    return txType === 'expense' ? [...cashOptions, ...cardOpts] : cashOptions;
+  }, [cashOptions, cards, txType]);
 
-  const categoryOptions: SelectOption[] = useMemo(
-    () => FINANCE_CATEGORIES.map((c) => ({ value: c, label: c, categoryIcon: c })),
-    [],
+  // Destination list strictly excludes the currently selected origin account.
+  const transferDestinationOptions: SelectOption[] = useMemo(
+    () => cashOptions.filter((o) => o.value !== accountId),
+    [cashOptions, accountId],
   );
 
-  const statusOptions: SelectOption[] = [
-    { value: 'paid', label: txType === 'income' ? 'Recebido' : 'Pago' },
-    { value: 'pending', label: 'Pendente' },
-    { value: 'planned', label: 'Previsto' },
-  ];
+  const statusOptions = txType === 'income' ? STATUS_OPTIONS_INCOME : STATUS_OPTIONS_EXPENSE;
+  const recurrenceOptions = recurringOnly ? RECURRENCE_OPTIONS_RECURRING : RECURRENCE_OPTIONS_ALL;
 
-  const recurrenceOptions: SelectOption[] = [
-    { value: 'single', label: 'Única' },
-    { value: 'recurring', label: 'Fixa mensal (contínua)' },
-    { value: 'installment', label: 'Parcelada' },
-  ];
+  const handleSelectTxType = (nextType: TransactionType) => {
+    setErr(null);
+    setTxType(nextType);
+    if (nextType === 'income') setCategory('Salário');
+
+    if (nextType === 'transfer') {
+      const nextOrigin = cashAccounts.some((a) => a.id === accountId)
+        ? accountId
+        : (cashAccounts[0]?.id ?? '');
+      const nextTarget = pickDifferentCashAccount(nextOrigin, targetAccountId);
+      setAccountId(nextOrigin);
+      setTargetAccountId(nextTarget);
+      return;
+    }
+
+    if (nextType !== 'expense' && cards.some((c) => c.id === accountId)) {
+      setAccountId(cashAccounts[0]?.id ?? '');
+    }
+  };
+
+  const handleChangeTransferOrigin = (nextOrigin: string) => {
+    setErr(null);
+    if (nextOrigin === targetAccountId) {
+      // Smoothly swap when user picks the current destination as the new origin.
+      const swapped = pickDifferentCashAccount(nextOrigin, accountId);
+      setTargetAccountId(swapped);
+    } else if (!targetAccountId) {
+      setTargetAccountId(pickDifferentCashAccount(nextOrigin));
+    }
+    setAccountId(nextOrigin);
+  };
+
+  const handleChangeTransferDestination = (nextTarget: string) => {
+    setErr(null);
+    if (nextTarget === accountId) return;
+    setTargetAccountId(nextTarget);
+  };
+
+  const transferNeedsTwoAccounts = txType === 'transfer' && cashAccounts.length < 2;
 
   const handleSave = async () => {
     setErr(null);
@@ -182,9 +326,15 @@ export function TransactionModal({
       setErr('Selecione uma conta ou cartão.');
       return;
     }
-    if (txType === 'transfer' && (!targetAccountId || targetAccountId === accountId)) {
-      setErr('Selecione uma conta de destino diferente da origem.');
-      return;
+    if (txType === 'transfer') {
+      if (cashAccounts.length < 2) {
+        setErr('Cadastre pelo menos duas contas para realizar transferências.');
+        return;
+      }
+      if (!targetAccountId || targetAccountId === accountId) {
+        setErr('A conta de origem e a conta de destino não podem ser iguais.');
+        return;
+      }
     }
     setSaving(true);
     try {
@@ -222,31 +372,43 @@ export function TransactionModal({
     }
   };
 
+  const availableTypes: TransactionType[] = recurringOnly
+    ? ['expense', 'income']
+    : ['expense', 'income', 'transfer'];
+
   const formContent = (
     <>
       {!editingTx && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6 }}>
-          {(['expense', 'income', 'transfer'] as const).map((t) => {
-            const active = txType === t;
-            const label = t === 'expense' ? 'Despesa (-)' : t === 'income' ? 'Receita (+)' : 'Transferir (⇄)';
+        <ToggleButtonGroup
+          exclusive
+          fullWidth
+          size="small"
+          value={txType}
+          onChange={(_e, next: TransactionType | null) => {
+            if (next) handleSelectTxType(next);
+          }}
+          sx={TOGGLE_GROUP_SX}
+        >
+          {availableTypes.map((t) => {
+            const label =
+              t === 'expense'
+                ? 'Despesa (-)'
+                : t === 'income'
+                  ? 'Receita (+)'
+                  : isMobile
+                    ? 'Transferir'
+                    : 'Transferir (⇄)';
             return (
-              <LedgerButton
+              <ToggleButton
                 key={t}
-                palette={palette}
-                variant={active ? 'primary' : 'secondary'}
-                onClick={() => {
-                  setTxType(t);
-                  if (t === 'income') setCategory('Salário');
-                  if (t !== 'expense' && cards.some((c) => c.id === accountId)) {
-                    setAccountId(cashAccounts[0]?.id ?? '');
-                  }
-                }}
+                value={t}
+                sx={isMobile ? TOGGLE_BTN_MOBILE_SX : TOGGLE_BTN_DESKTOP_SX}
               >
                 {label}
-              </LedgerButton>
+              </ToggleButton>
             );
           })}
-        </div>
+        </ToggleButtonGroup>
       )}
 
       <LedgerCurrencyInput
@@ -269,29 +431,39 @@ export function TransactionModal({
 
       {txType === 'transfer' ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {isMobile ? (
-            <MobileSelectSheet
-              label="Conta de origem *"
-              sheetTitle="Conta de origem"
-              value={accountId}
-              options={methodOptions}
-              onChange={setAccountId}
-              palette={palette}
-            />
-          ) : (
-            <DesktopSelectField
-              label="Conta de origem *"
-              value={accountId}
-              options={methodOptions}
-              onChange={setAccountId}
-              palette={palette}
-            />
+          {transferNeedsTwoAccounts && (
+            <div
+              style={{
+                padding: '8px 10px',
+                borderRadius: 3,
+                background: palette.amberBg,
+                border: `1px solid ${palette.amberBorder}`,
+                color: palette.amber,
+                fontSize: 12,
+                fontWeight: 600,
+              }}
+            >
+              Cadastre pelo menos duas contas bancárias para transferir entre contas diferentes.
+            </div>
           )}
+
+          <AdaptiveSelect
+            platform={platform}
+            label="Conta de origem *"
+            sheetTitle="Conta de origem"
+            value={accountId}
+            options={cashOptions}
+            onChange={handleChangeTransferOrigin}
+            palette={palette}
+          />
+
           <div style={{ display: 'flex', justifyContent: 'center' }}>
             <LedgerButton
               palette={palette}
               compact
+              disabled={transferNeedsTwoAccounts || !accountId || !targetAccountId}
               onClick={() => {
+                if (!accountId || !targetAccountId || accountId === targetAccountId) return;
                 const prev = accountId;
                 setAccountId(targetAccountId);
                 setTargetAccountId(prev);
@@ -300,45 +472,32 @@ export function TransactionModal({
               <ArrowUpDown size={13} /> Inverter origem e destino
             </LedgerButton>
           </div>
-          {isMobile ? (
-            <MobileSelectSheet
-              label="Conta de destino *"
-              sheetTitle="Conta de destino"
-              value={targetAccountId}
-              options={methodOptions}
-              onChange={setTargetAccountId}
-              palette={palette}
-            />
-          ) : (
-            <DesktopSelectField
-              label="Conta de destino *"
-              value={targetAccountId}
-              options={methodOptions}
-              onChange={setTargetAccountId}
-              palette={palette}
-            />
-          )}
+
+          <AdaptiveSelect
+            platform={platform}
+            label="Conta de destino *"
+            sheetTitle="Conta de destino"
+            value={targetAccountId}
+            options={transferDestinationOptions}
+            onChange={handleChangeTransferDestination}
+            palette={palette}
+            placeholder={
+              transferNeedsTwoAccounts ? 'Cadastre outra conta primeiro' : 'Selecionar destino...'
+            }
+            disabled={transferNeedsTwoAccounts}
+          />
         </div>
       ) : (
         <>
-          {isMobile ? (
-            <MobileSelectSheet
-              label="Meio de pagamento (Conta ou Cartão) *"
-              sheetTitle="Selecionar conta ou cartão"
-              value={accountId}
-              options={methodOptions}
-              onChange={setAccountId}
-              palette={palette}
-            />
-          ) : (
-            <DesktopSelectField
-              label="Meio de pagamento (Conta ou Cartão) *"
-              value={accountId}
-              options={methodOptions}
-              onChange={setAccountId}
-              palette={palette}
-            />
-          )}
+          <AdaptiveSelect
+            platform={platform}
+            label="Meio de pagamento (Conta ou Cartão) *"
+            sheetTitle="Selecionar conta ou cartão"
+            value={accountId}
+            options={methodOptions}
+            onChange={setAccountId}
+            palette={palette}
+          />
 
           {isMobile ? (
             <MobileCategorySheet
@@ -348,10 +507,11 @@ export function TransactionModal({
               palette={palette}
             />
           ) : (
-            <DesktopSelectField
+            <AdaptiveSelect
+              platform="desktop"
               label="Categoria *"
               value={category}
-              options={categoryOptions}
+              options={CATEGORY_OPTIONS}
               onChange={setCategory}
               palette={palette}
             />
@@ -359,52 +519,31 @@ export function TransactionModal({
         </>
       )}
 
-      {isMobile ? (
-        <MobileDateField label="Data" value={date} onChange={setDate} palette={palette} />
-      ) : (
-        <DesktopDateField label="Data" value={date} onChange={setDate} palette={palette} />
-      )}
+      <AdaptiveDateField platform={platform} label="Data" value={date} onChange={setDate} palette={palette} />
 
       {/* Situação and Repetição cleanly separated side-by-side */}
-      <div style={{ display: 'grid', gridTemplateColumns: editingTx ? '1fr' : '1fr 1fr', gap: 10 }}>
-        {isMobile ? (
-          <MobileSelectSheet
-            label="Situação"
-            sheetTitle="Situação do lançamento"
-            value={status}
-            options={statusOptions}
-            onChange={(v) => setStatus(v as TransactionStatus)}
-            palette={palette}
-          />
-        ) : (
-          <DesktopSelectField
-            label="Situação"
-            value={status}
-            options={statusOptions}
-            onChange={(v) => setStatus(v as TransactionStatus)}
+      <div style={{ display: 'grid', gridTemplateColumns: editingTx ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) minmax(0, 1fr)', gap: 8, width: '100%', minWidth: 0 }}>
+        <AdaptiveSelect
+          platform={platform}
+          label="Situação"
+          sheetTitle="Situação do lançamento"
+          value={status}
+          options={statusOptions}
+          onChange={(v) => setStatus(v as TransactionStatus)}
+          palette={palette}
+        />
+
+        {!editingTx && (
+          <AdaptiveSelect
+            platform={platform}
+            label="Repetição"
+            sheetTitle="Repetição"
+            value={mode}
+            options={recurrenceOptions}
+            onChange={(v) => setMode(v as RecurrenceMode)}
             palette={palette}
           />
         )}
-
-        {!editingTx &&
-          (isMobile ? (
-            <MobileSelectSheet
-              label="Repetição"
-              sheetTitle="Repetição"
-              value={mode}
-              options={recurrenceOptions}
-              onChange={(v) => setMode(v as RecurrenceMode)}
-              palette={palette}
-            />
-          ) : (
-            <DesktopSelectField
-              label="Repetição"
-              value={mode}
-              options={recurrenceOptions}
-              onChange={(v) => setMode(v as RecurrenceMode)}
-              palette={palette}
-            />
-          ))}
       </div>
 
       {!editingTx && mode === 'installment' && (
@@ -416,7 +555,7 @@ export function TransactionModal({
           value={installmentCount}
           onChange={(e) => setInstallmentCount(e.target.value)}
           palette={palette}
-          mono
+          tabular
           tall={isMobile}
         />
       )}
@@ -439,7 +578,13 @@ export function TransactionModal({
       <LedgerButton palette={palette} onClick={onClose} fullWidth={isMobile}>
         Cancelar
       </LedgerButton>
-      <LedgerButton palette={palette} variant="primary" onClick={handleSave} disabled={saving} fullWidth={isMobile}>
+      <LedgerButton
+        type="submit"
+        palette={palette}
+        variant="primary"
+        disabled={saving || transferNeedsTwoAccounts}
+        fullWidth={isMobile}
+      >
         {saving ? 'Salvando...' : editingTx ? 'Salvar alterações' : 'Salvar lançamento'}
       </LedgerButton>
     </>
@@ -449,15 +594,23 @@ export function TransactionModal({
     ? 'Editar lançamento'
     : txType === 'transfer'
       ? 'Transferência entre contas'
-      : 'Novo lançamento';
+      : recurringOnly
+        ? 'Novo fixo / parcelado'
+        : 'Novo lançamento';
 
-  return isMobile ? (
-    <MobileBottomSheet open={open} title={title} onClose={onClose} palette={palette} footer={footer} fullHeight>
+  return (
+    <AdaptiveModal
+      open={open}
+      platform={platform}
+      title={title}
+      onClose={onClose}
+      onSubmit={() => void handleSave()}
+      palette={palette}
+      width={520}
+      fullHeight
+      footer={footer}
+    >
       {formContent}
-    </MobileBottomSheet>
-  ) : (
-    <DesktopModal open={open} title={title} onClose={onClose} palette={palette} width={520} footer={footer}>
-      {formContent}
-    </DesktopModal>
+    </AdaptiveModal>
   );
 }

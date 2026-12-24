@@ -44,5 +44,22 @@ tokio = { version = "1.43", features = ["full"] }
 dirs = "5"
 dotenvy = "0.15"
 
+# OS-backed credential vault for Desktop (macOS Keychain, Windows Credential Manager, Linux Secret Service)
+[target.'cfg(not(target_os = "android"))'.dependencies]
+keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
+
 [dev-dependencies]
 tempfile = "3.15"
+
+# Optimize heavy native crypto and SQLite crates even in `tauri:dev` without slowing down
+# proc-macro or incremental builds.
+[profile.dev.package.libsqlite3-sys]
+opt-level = 2
+[profile.dev.package.rusqlite]
+opt-level = 2
+[profile.dev.package.aes-gcm]
+opt-level = 2
+[profile.dev.package.argon2]
+opt-level = 2
+[profile.dev.package.sha2]
+opt-level = 2

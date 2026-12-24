@@ -365,3 +365,202 @@ fn analytics_range_and_e2ee_sync_merge_across_two_devices() {
     assert_eq!(mobile_db.list_recurrences(false).unwrap().len(), 1);
     assert_eq!(mobile_db.list_budgets(false).unwrap().len(), 1);
 }
+
+#[test]
+fn transfer_cannot_use_same_source_and_destination_on_create_or_edit() {
+    let (mut db, itau_id, _) = create_sample_db();
+    let mut svc = FinanceService::new(&mut db, "desktop-1");
+    let nubank = svc
+        .save_account(CreateAccountInput {
+            id: None,
+            name: "Nubank".into(),
+            kind: "digital".into(),
+            opening_balance_cents: 100_000,
+            credit_limit_cents: 0,
+            closing_day: 1,
+            due_day: 10,
+            card_brand: None,
+            last_four_digits: None,
+            card_style: None,
+        })
+        .unwrap();
+
+    // Creating a transfer from Itaú -> Itaú must fail validation.
+    let err = svc
+        .create_transactions(CreateTransactionInput {
+            name: "Auto-transferência inválida".into(),
+            category: "Outros".into(),
+            amount_cents: 50_000,
+            date: "2026-12-05".into(),
+            due_date: None,
+            tx_type: TransactionType::Transfer,
+            account_id: itau_id.clone(),
+            target_account_id: Some(itau_id.clone()),
+            status: Some(TransactionStatus::Paid),
+            notes: "".into(),
+            mode: RecurrenceMode::Single,
+            installment_count: None,
+        })
+        .unwrap_err();
+    assert!(matches!(err, CoreError::Validation(_)));
+
+    // Valid Itaú -> Nubank transfer succeeds.
+    let created = svc
+        .create_transactions(CreateTransactionInput {
+            name: "Reserva".into(),
+            category: "Outros".into(),
+            amount_cents: 50_000,
+            date: "2026-12-05".into(),
+            due_date: None,
+            tx_type: TransactionType::Transfer,
+            account_id: itau_id.clone(),
+            target_account_id: Some(nubank.id.clone()),
+            status: Some(TransactionStatus::Paid),
+            notes: "".into(),
+            mode: RecurrenceMode::Single,
+            installment_count: None,
+        })
+        .unwrap();
+
+    // Editing that transfer to set target == source must also fail validation.
+    let edit_err = svc
+        .update_transaction(
+            &created[0],
+            saldo_app_lib::core::finance::UpdateTransactionPatch {
+                name: None,
+                category: None,
+                amount_cents: None,
+                date: None,
+                due_date: None,
+                account_id: Some(itau_id.clone()),
+                target_account_id: Some(itau_id),
+                status: None,
+                notes: None,
+            },
+            EditScope::OnlyThis,
+        )
+        .unwrap_err();
+    assert!(matches!(edit_err, CoreError::Validation(_)));
+}
+
+#[test]
+fn editing_transaction_updates_due_date_and_recurrence_schedule() {
+    let (mut db, itau_id, card_id) = create_sample_db();
+
+    // 1. Create a single expense on Itaú on Dec 05 and move it to Dec 18 + switch to Credit Card.
+    let created = {
+        let mut svc = FinanceService::new(&mut db, "desktop-1");
+        svc.create_transactions(CreateTransactionInput {
+            name: "Farmácia".into(),
+            category: "Saúde".into(),
+            amount_cents: 8_500,
+            date: "2026-12-05".into(),
+            due_date: None,
+            tx_type: TransactionType::Expense,
+            account_id: itau_id.clone(),
+            target_account_id: None,
+            status: Some(TransactionStatus::Pending),
+            notes: "".into(),
+            mode: RecurrenceMode::Single,
+            installment_count: None,
+        })
+        .unwrap()
+    };
+
+    {
+        let mut svc = FinanceService::new(&mut db, "desktop-1");
+        svc.update_transaction(
+            &created[0],
+            saldo_app_lib::core::finance::UpdateTransactionPatch {
+                name: Some("Farmácia Atualizada".into()),
+                category: Some("Saúde".into()),
+                amount_cents: Some(12_000),
+                date: Some("2026-12-18".into()),
+                due_date: None,
+                account_id: Some(itau_id.clone()),
+                target_account_id: None,
+                status: Some(TransactionStatus::Paid),
+                notes: Some("Pago no PIX".into()),
+            },
+            EditScope::OnlyThis,
+        )
+        .unwrap();
+    }
+
+    let stored = db.list_transactions(false).unwrap();
+    let tx = stored.iter().find(|t| t.id == created[0].id).unwrap();
+    assert_eq!(tx.name, "Farmácia Atualizada");
+    assert_eq!(tx.amount_cents, 12_000);
+    assert_eq!(tx.date, "2026-12-18");
+    assert_eq!(tx.due_date, "2026-12-18");
+    assert_eq!(tx.status, TransactionStatus::Paid);
+
+    // 2. Switching that expense to the credit card (closes 25, due 5) recomputes card invoice due_date.
+    {
+        let mut svc = FinanceService::new(&mut db, "desktop-1");
+        svc.update_transaction(
+            tx,
+            saldo_app_lib::core::finance::UpdateTransactionPatch {
+                account_id: Some(card_id.clone()),
+                date: Some("2026-12-26".into()),
+                ..Default::default()
+            },
+            EditScope::OnlyThis,
+        )
+        .unwrap();
+    }
+    let after_card = db
+        .list_transactions(false)
+        .unwrap()
+        .into_iter()
+        .find(|t| t.id == created[0].id)
+        .unwrap();
+    assert_eq!(after_card.account_id, card_id);
+    assert_eq!(after_card.date, "2026-12-26");
+    // Purchase on Dec 26 (after closing day 25) belongs to Feb 2027 due day 5 invoice.
+    assert_ne!(after_card.due_date, "2026-12-18");
+
+    // 3. Editing a monthly recurrence date with ThisAndFuture updates future projected days too.
+    let fixed = {
+        let mut svc = FinanceService::new(&mut db, "desktop-1");
+        svc.create_transactions(CreateTransactionInput {
+            name: "Academia".into(),
+            category: "Saúde".into(),
+            amount_cents: 15_000,
+            date: "2026-12-05".into(),
+            due_date: None,
+            tx_type: TransactionType::Expense,
+            account_id: itau_id,
+            target_account_id: None,
+            status: Some(TransactionStatus::Pending),
+            notes: "".into(),
+            mode: RecurrenceMode::Recurring,
+            installment_count: None,
+        })
+        .unwrap()
+    };
+    {
+        let mut svc = FinanceService::new(&mut db, "desktop-1");
+        svc.update_transaction(
+            &fixed[0],
+            saldo_app_lib::core::finance::UpdateTransactionPatch {
+                name: Some("Academia Nova".into()),
+                amount_cents: Some(19_900),
+                date: Some("2026-12-12".into()),
+                ..Default::default()
+            },
+            EditScope::ThisAndFuture,
+        )
+        .unwrap();
+    }
+    let expanded = expand_transactions_through_month(
+        &db.list_transactions(false).unwrap(),
+        &db.list_recurrences(false).unwrap(),
+        "2027-02",
+    );
+    let feb_academia = expanded
+        .iter()
+        .find(|t| t.name == "Academia Nova" && t.due_date == "2027-02-12");
+    assert!(feb_academia.is_some());
+    assert_eq!(feb_academia.unwrap().amount_cents, 19_900);
+}

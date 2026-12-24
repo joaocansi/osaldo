@@ -1,7 +1,8 @@
+import { memo } from 'react';
 import type { EditScope } from '../api/types';
-import { DesktopModal } from '../components/desktop/DesktopModal';
-import { MobileBottomSheet } from '../components/mobile/MobileBottomSheet';
+import { AdaptiveModal } from '../components/shared/AdaptiveModal';
 import { LedgerButton } from '../components/shared/LedgerButton';
+import { useModalPresence } from '../hooks/useModalPresence';
 import type { PlatformKind } from '../hooks/usePlatform';
 import type { ClassicPalette } from '../theme/classicTokens';
 
@@ -16,7 +17,7 @@ interface ScopeConfirmModalProps {
 }
 
 /** Prompts `OnlyThis` vs `ThisAndFuture` when editing or deleting recurring/installment entries. */
-export function ScopeConfirmModal({
+export const ScopeConfirmModal = memo(function ScopeConfirmModal({
   open,
   platform,
   palette,
@@ -25,9 +26,18 @@ export function ScopeConfirmModal({
   onSelect,
   onClose,
 }: ScopeConfirmModalProps) {
-  const isMobile = platform === 'mobile';
-  const body = (
-    <>
+  const present = useModalPresence(open);
+  if (!present) return null;
+
+  return (
+    <AdaptiveModal
+      platform={platform}
+      open={open}
+      title="Aplicar alteração"
+      onClose={onClose}
+      palette={palette}
+      width={400}
+    >
       <p style={{ margin: 0, fontSize: 13, color: palette.ink }}>
         <strong>{itemName}</strong> faz parte de uma série recorrente ou parcelada. Como deseja aplicar esta ação?
       </p>
@@ -39,16 +49,6 @@ export function ScopeConfirmModal({
           {actionLabel} este e todos os próximos
         </LedgerButton>
       </div>
-    </>
+    </AdaptiveModal>
   );
-
-  return isMobile ? (
-    <MobileBottomSheet open={open} title="Aplicar alteração" onClose={onClose} palette={palette}>
-      {body}
-    </MobileBottomSheet>
-  ) : (
-    <DesktopModal open={open} title="Aplicar alteração" onClose={onClose} palette={palette} width={400}>
-      {body}
-    </DesktopModal>
-  );
-}
+});

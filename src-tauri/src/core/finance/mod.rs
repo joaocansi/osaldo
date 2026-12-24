@@ -1,12 +1,17 @@
 //! Core financial logic: calculations, infinite recurrences, write use-cases,
 //! local natural-language queries, and PT-BR voice transcript parsing.
 
+pub mod ai_client;
 pub mod calculations;
 pub mod query;
 pub mod recurrence;
 pub mod service;
 pub mod voice_parser;
 
+pub use ai_client::{
+    build_financial_context_prompt, is_local_endpoint, query_ai_provider,
+    resolve_chat_completions_url, AiChatMessage, AiQueryResponse,
+};
 pub use calculations::*;
 pub use query::{answer_local_query, QueryAnswer};
 pub use recurrence::{

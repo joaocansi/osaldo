@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import { memo } from 'react';
 import {
   formatBrl,
   formatShortDate,
@@ -11,6 +11,7 @@ import { LedgerButton } from '../../components/shared/LedgerButton';
 import { MethodIcon } from '../../components/shared/MethodIcon';
 import { MonthStepper } from '../../components/shared/MonthStepper';
 import { StatusBadge, type BadgeTone } from '../../components/shared/StatusBadge';
+import { ToolbarDivider } from '../../components/shared/ToolbarDivider';
 import type { ClassicPalette } from '../../theme/classicTokens';
 
 interface CardsTabProps {
@@ -20,6 +21,7 @@ interface CardsTabProps {
   palette: ClassicPalette;
   onChangeMonth: (mk: string) => void;
   onNewCard: () => void;
+  onOpenDetail: (summary: CardInvoiceSummary) => void;
   onPayInvoice: (summary: CardInvoiceSummary) => void;
   onEditCard: (card: FinanceAccount) => void;
 }
@@ -38,21 +40,21 @@ function statusMeta(st: CardInvoiceStatus): { label: string; tone: BadgeTone } {
 }
 
 /**
- * Desktop Classic Credit Cards & Invoice Payments tab.
- * Displays `ABERTA` / `PARCIAL` / `PAGA` / `SEM LANÇAMENTOS` statuses, expandable
- * invoice charges, and the visible Payment History table for the period.
+ * Desktop Classic Credit Cards & Invoice Payments overview tab.
+ * Clicking any card row (or `Ver fatura`) opens its dedicated individual `CardDetailPanel`
+ * showing charges, invoice status, and payments isolated to that card.
  */
-export function CardsTab({
+export const CardsTab = memo(function CardsTab({
   summaries,
   accounts,
   monthKey,
   palette,
   onChangeMonth,
   onNewCard,
+  onOpenDetail,
   onPayInvoice,
   onEditCard,
 }: CardsTabProps) {
-  const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const accMap = new Map(accounts.map((a) => [a.id, a.name]));
 
   const totalOpen = summaries.reduce((s, c) => s + c.remainingCents, 0);
@@ -61,9 +63,8 @@ export function CardsTab({
   const globalUsage = totalLimit > 0 ? Math.round(((totalLimit - totalAvail) / totalLimit) * 100) : 0;
 
   const allPayments = summaries.flatMap((s) =>
-    s.payments.map((p) => ({ payment: p, cardName: s.card.name, status: s.invoiceStatus })),
+    s.payments.map((p) => ({ payment: p, summary: s, cardName: s.card.name, status: s.invoiceStatus })),
   );
-  const selectedSummary = summaries.find((s) => s.card.id === selectedCardId) ?? null;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, background: palette.bg }}>
@@ -79,11 +80,12 @@ export function CardsTab({
           borderBottom: `1px solid ${palette.border}`,
         }}
       >
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <LedgerButton palette={palette} variant="primary" compact onClick={onNewCard}>
             <Plus size={13} /> Novo cartão
           </LedgerButton>
-          <span className="mono" style={{ fontSize: 12, fontWeight: 700, color: palette.ink }}>
+          <ToolbarDivider palette={palette} />
+          <span className="tabular" style={{ fontSize: 12, fontWeight: 700, color: palette.ink }}>
             Em aberto: {formatBrl(totalOpen)} · Disponível: {formatBrl(totalAvail)} · Uso: {globalUsage}%
           </span>
         </div>
@@ -117,14 +119,17 @@ export function CardsTab({
                 return (
                   <tr
                     key={s.card.id}
+                    onClick={() => onOpenDetail(s)}
+                    className="ledger-row"
                     style={{
-                      background: selectedCardId === s.card.id ? palette.blueBg : i % 2 === 0 ? palette.rowEven : palette.rowOdd,
+                      background: i % 2 === 0 ? palette.rowEven : palette.rowOdd,
                       borderBottom: `1px solid ${palette.grid}`,
+                      cursor: 'pointer',
                     }}
                   >
                     <td style={{ padding: '10px 14px', fontWeight: 700, color: palette.ink }}>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                        <MethodIcon kind="card" size={15} color={palette.accentBg} />
+                        <MethodIcon kind="card" size={15} color={palette.accentFg} />
                         {s.card.name}
                         {s.card.lastFourDigits ? ` ••${s.card.lastFourDigits}` : ''}
                       </span>
@@ -135,26 +140,22 @@ export function CardsTab({
                     <td style={{ padding: '10px 12px' }}>
                       <StatusBadge label={st.label} tone={st.tone} palette={palette} />
                     </td>
-                    <td className="mono" style={{ padding: '10px 12px', textAlign: 'right', color: palette.ink }}>
+                    <td className="tabular" style={{ padding: '10px 12px', textAlign: 'right', color: palette.ink }}>
                       {formatBrl(s.totalChargesCents)}
                     </td>
-                    <td className="mono" style={{ padding: '10px 12px', textAlign: 'right', color: palette.green }}>
+                    <td className="tabular" style={{ padding: '10px 12px', textAlign: 'right', color: palette.green }}>
                       {formatBrl(s.paidCents)}
                     </td>
-                    <td className="mono" style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 700, color: s.remainingCents > 0 ? palette.red : palette.green }}>
+                    <td className="tabular" style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 700, color: s.remainingCents > 0 ? palette.red : palette.green }}>
                       {formatBrl(s.remainingCents)}
                     </td>
-                    <td className="mono" style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 700, color: palette.blue }}>
+                    <td className="tabular" style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 700, color: palette.blue }}>
                       {formatBrl(s.availableLimitCents)} ({Math.round(s.usageRatio * 100)}%)
                     </td>
-                    <td style={{ padding: '10px 14px', textAlign: 'right' }}>
+                    <td style={{ padding: '10px 14px', textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
                       <span style={{ display: 'inline-flex', gap: 6 }}>
-                        <LedgerButton
-                          palette={palette}
-                          compact
-                          onClick={() => setSelectedCardId((cur) => (cur === s.card.id ? null : s.card.id))}
-                        >
-                          Fatura ({s.charges.length})
+                        <LedgerButton palette={palette} compact onClick={() => onOpenDetail(s)}>
+                          Ver fatura ({s.charges.length})
                         </LedgerButton>
                         {s.remainingCents > 0 && (
                           <LedgerButton palette={palette} variant="primary" compact onClick={() => onPayInvoice(s)}>
@@ -173,42 +174,7 @@ export function CardsTab({
           </tbody>
         </table>
 
-        {selectedSummary && (
-          <div style={{ borderTop: `1px solid ${palette.border}`, background: palette.toolbar, padding: 14 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: palette.ink, marginBottom: 8 }}>
-              ITENS DA FATURA · {selectedSummary.card.name.toUpperCase()} ({selectedSummary.charges.length})
-            </div>
-            {selectedSummary.charges.length === 0 ? (
-              <div style={{ fontSize: 12, color: palette.muted }}>Nenhuma compra nesta fatura.</div>
-            ) : (
-              selectedSummary.charges.map((ch) => (
-                <div
-                  key={ch.id}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    padding: '6px 10px',
-                    background: palette.bg,
-                    borderBottom: `1px solid ${palette.grid}`,
-                    fontSize: 12,
-                  }}
-                >
-                  <span style={{ color: palette.ink }}>
-                    <span className="mono" style={{ color: palette.muted, marginRight: 10 }}>
-                      {formatShortDate(ch.date)}
-                    </span>
-                    <strong>{ch.name}</strong> · {ch.category}
-                  </span>
-                  <span className="mono" style={{ fontWeight: 700, color: palette.red }}>
-                    {formatBrl(ch.amountCents)}
-                  </span>
-                </div>
-              ))
-            )}
-          </div>
-        )}
-
-        {/* Visible Invoice Payment History Section */}
+        {/* Consolidated Period Payment History (clicking opens the card's dedicated invoice view) */}
         <div style={{ borderTop: `1px solid ${palette.border}` }}>
           <div
             style={{
@@ -227,9 +193,11 @@ export function CardsTab({
               Nenhum pagamento de fatura registrado para este mês.
             </div>
           ) : (
-            allPayments.map(({ payment, cardName, status }, idx) => (
+            allPayments.map(({ payment, summary, cardName, status }, idx) => (
               <div
                 key={payment.id}
+                onClick={() => onOpenDetail(summary)}
+                className="ledger-row"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -238,10 +206,11 @@ export function CardsTab({
                   background: idx % 2 === 0 ? palette.rowEven : palette.rowOdd,
                   borderBottom: `1px solid ${palette.grid}`,
                   fontSize: 12.5,
+                  cursor: 'pointer',
                 }}
               >
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
-                  <span className="mono" style={{ fontSize: 11.5, color: palette.muted }}>
+                  <span className="tabular" style={{ fontSize: 11.5, color: palette.muted }}>
                     {formatShortDate(payment.date)}
                   </span>
                   <strong style={{ color: palette.ink }}>{cardName}</strong>
@@ -254,7 +223,7 @@ export function CardsTab({
                     palette={palette}
                   />
                 </div>
-                <span className="mono" style={{ fontWeight: 700, color: palette.green }}>
+                <span className="tabular" style={{ fontWeight: 700, color: palette.green }}>
                   {formatBrl(payment.amountCents)}
                 </span>
               </div>
@@ -264,4 +233,4 @@ export function CardsTab({
       </div>
     </div>
   );
-}
+});
