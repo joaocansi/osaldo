@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guia &amp; Recursos — Saldo</title>
+  <meta
+    name="description"
+    content="Documentação do Saldo 2.0: Razão contábil, contas e cartões, lançamentos fixos e parcelados, orçamentos, sincronização criptografada AES-256 e consultas com IA."
+  />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand" aria-label="Saldo — Página inicial">
+        <img src="assets/favicon.svg" alt="" width="30" height="30" />
+        <span>Saldo</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Navegação principal">
+        <a href="index.html">Início</a>
+        <a href="download.html">Baixar</a>
+        <a href="docs.html" class="active">Guia &amp; Recursos</a>
+        <a href="privacidade.html">Privacidade</a>
+        <a href="https://github.com/joaocansi/osaldo" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="download.html" class="btn btn-primary btn-sm">Baixar Saldo</a>
+        <button
+          type="button"
+          class="menu-toggle"
+          id="mobileMenuBtn"
+          aria-label="Abrir menu"
+          aria-expanded="false"
+          aria-controls="mobileMenu"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="7" x2="20" y2="7" />
+            <line x1="4" y1="12" x2="20" y2="12" />
+            <line x1="4" y1="17" x2="20" y2="17" />
+          </svg>
+        </button>
+      </div>
+    </div>
+    <nav class="mobile-menu" id="mobileMenu" aria-label="Menu mobile">
+      <a href="index.html">Início</a>
+      <a href="download.html">Baixar</a>
+      <a href="docs.html" class="active">Guia &amp; Recursos</a>
+      <a href="privacidade.html">Privacidade</a>
+      <a href="https://github.com/joaocansi/osaldo" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="docs-mobile-bar">
+      <span id="docsMobileCurrent" style="font-size: 13.5px; font-weight: 600; color: var(--navy);">Visão Geral</span>
+      <button type="button" class="docs-mobile-btn" id="docsSidebarBtn" aria-expanded="false" aria-controls="docsSidebar">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="6" x2="21" y2="6" />
+          <line x1="3" y1="12" x2="15" y2="12" />
+          <line x1="3" y1="18" x2="18" y2="18" />
+        </svg>
+        Tópicos do guia
+      </button>
+    </div>
+
+    <div class="docs-shell">
+      <aside class="docs-sidebar" id="docsSidebar" aria-label="Navegação da documentação">
+        <div class="docs-group">
+          <h2 class="docs-group-title">Primeiros Passos</h2>
+          <ul class="docs-nav">
+            <li><a href="#visao-geral" data-doc-link="visao-geral" class="active">Visão Geral</a></li>
+            <li><a href="#instalacao" data-doc-link="instalacao">Instalação &amp; Dados</a></li>
+            <li><a href="#atalhos" data-doc-link="atalhos">Atalhos de Teclado</a></li>
+          </ul>
+        </div>
+
+        <div class="docs-group">
+          <h2 class="docs-group-title">Recursos</h2>
+          <ul class="docs-nav">
+            <li><a href="#razao" data-doc-link="razao">Razão &amp; Lançamentos</a></li>
+            <li><a href="#contas-cartoes" data-doc-link="contas-cartoes">Contas &amp; Cartões</a></li>
+            <li><a href="#fixos-agenda" data-doc-link="fixos-agenda">Fixos &amp; Agenda</a></li>
+            <li><a href="#orcamentos-analises" data-doc-link="orcamentos-analises">Orçamentos &amp; Análises</a></li>
+          </ul>
+        </div>
+
+        <div class="docs-group">
+          <h2 class="docs-group-title">Sync &amp; IA</h2>
+          <ul class="docs-nav">
+            <li><a href="#sync-drive" data-doc-link="sync-drive">Google Drive (AES-256)</a></li>
+            <li><a href="#consultas-ia" data-doc-link="consultas-ia">Consultas com IA</a></li>
+            <li><a href="#privacidade" data-doc-link="privacidade">Privacidade &amp; Reset</a></li>
+          </ul>
+        </div>
+      </aside>
+
+      <div class="docs-main">
+        <!-- 1. Visão Geral -->
+        <article class="doc-section active" id="visao-geral" data-doc-title="Visão Geral">
+          <div class="doc-breadcrumb">Primeiros Passos / Visão Geral</div>
+          <h1>Visão Geral do Saldo 2.0</h1>
+          <p class="doc-lead">
+            O Saldo é um gerenciador financeiro pessoal local-first desenhado para quem busca clareza contábil, velocidade de resposta instantânea e autonomia total sobre os próprios dados.
+          </p>
+
+          <h2>Como o aplicativo é organizado</h2>
+          <p>
+            Toda a lógica financeira — cálculos de saldo acumulado, fechamento de fatura, projeção de recorrências infinitas e criptografia — roda localmente em <strong>Rust</strong> sobre um banco <strong>SQLite</strong> no modo WAL. A interface adapta-se ao dispositivo:
+          </p>
+          <ul>
+            <li><strong>Desktop (Linux):</strong> grade contábil densa com atalhos de teclado, painel de Plano de Contas lateral e exportação CSV com um clique.</li>
+            <li><strong>Mobile (Android):</strong> mesma base de dados e recursos, com navegação inferior, cartões compactos e lançamento rápido por toque ou voz.</li>
+          </ul>
+
+          <div class="callout">
+            <strong>Projeto pessoal &amp; código aberto:</strong> o Saldo é um projeto independente criado para uso próprio — buscando uma interface mais direta, com mais informação visível e sem excesso de enfeites — desenvolvido com apoio de IA. Sugestões, issues e Pull Requests são muito bem-vindos no <a href="https://github.com/joaocansi/osaldo" target="_blank" rel="noopener noreferrer" style="text-decoration: underline; font-weight: 600;">GitHub</a>.
+          </div>
+        </article>
+
+        <!-- 2. Instalação & Dados -->
+        <article class="doc-section" id="instalacao" data-doc-title="Instalação & Dados">
+          <div class="doc-breadcrumb">Primeiros Passos / Instalação &amp; Dados</div>
+          <h1>Instalação &amp; Estrutura de Dados</h1>
+          <p class="doc-lead">
+            Instale o pacote correspondente ao seu sistema operacional na página de <a href="download.html" style="text-decoration: underline;">Downloads</a> e comece imediatamente sem cadastro.
+          </p>
+
+          <h2>Onde seus dados ficam salvos</h2>
+          <p>
+            Ao abrir o Saldo pela primeira vez, o banco SQLite local é inicializado automaticamente no diretório de dados padrão do seu sistema operacional — separado do binário do app para que atualizações nunca apaguem seu histórico.
+          </p>
+          <ul>
+            <li><strong>Banco financeiro:</strong> arquivo SQLite local (contas, cartões, lançamentos, séries fixas e orçamentos).</li>
+            <li><strong>Segredos e tokens:</strong> armazenados exclusivamente no cofre nativo do sistema (Linux Secret Service / Keyring ou Android Keystore), nunca em texto puro no banco.</li>
+          </ul>
+
+          <h2>Temas Claro e Escuro</h2>
+          <p>
+            Você pode alternar a qualquer momento entre o tema <strong>Claro</strong> (clássico de alta legibilidade) e o tema <strong>Escuro</strong> (grafite fosco de baixo estímulo visual, pensado para uso confortável à noite).
+          </p>
+        </article>
+
+        <!-- 3. Atalhos de Teclado -->
+        <article class="doc-section" id="atalhos" data-doc-title="Atalhos de Teclado">
+          <div class="doc-breadcrumb">Primeiros Passos / Atalhos de Teclado</div>
+          <h1>Atalhos de Teclado (Desktop)</h1>
+          <p class="doc-lead">
+            Na versão Desktop, você pode registrar despesas, transferir entre contas e alternar de aba sem tirar as mãos do teclado.
+          </p>
+
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>Atalho</th>
+                <th>Ação</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><kbd>F2</kbd></td>
+                <td>Abrir modal de novo lançamento (despesa ou receita)</td>
+              </tr>
+              <tr>
+                <td><kbd>F3</kbd></td>
+                <td>Abrir transferência entre contas</td>
+              </tr>
+              <tr>
+                <td><kbd>Ctrl</kbd> + <kbd>K</kbd></td>
+                <td>Ir direto para Consultas com IA</td>
+              </tr>
+              <tr>
+                <td><kbd>Alt</kbd> + <kbd>1</kbd> até <kbd>8</kbd></td>
+                <td>Alternar entre as abas (Razão, Contas, Cartões, Fixos, Orçamento, Análises, Consultas, Configurações)</td>
+              </tr>
+              <tr>
+                <td><kbd>Esc</kbd></td>
+                <td>Fechar o modal ou diálogo ativo</td>
+              </tr>
+            </tbody>
+          </table>
+        </article>
+
+        <!-- 4. Razão & Lançamentos -->
+        <article class="doc-section" id="razao" data-doc-title="Razão & Lançamentos">
+          <div class="doc-breadcrumb">Recursos / Razão &amp; Lançamentos</div>
+          <h1>Razão Contábil &amp; Lançamentos</h1>
+          <p class="doc-lead">
+            O <strong>Razão</strong> é a tela central do Saldo: mostra todas as entradas e saídas do mês selecionado em ordem cronológica com saldo acumulado linha a linha.
+          </p>
+
+          <h2>KPIs e Projeção de 4 Meses</h2>
+          <ul>
+            <li><strong>6 indicadores no topo:</strong> Saldo Disponível, Entradas, Saídas, Faturas Abertas, Resultado Líquido e Projetado para o Fim do Mês.</li>
+            <li><strong>Plano de Contas lateral:</strong> filtre o Razão rapidamente por uma conta bancária ou cartão específico.</li>
+            <li><strong>Projeção trimestral (4 meses):</strong> painel expansível que projeta receitas, despesas fixas/parceladas e saldo final dos próximos meses.</li>
+            <li><strong>Exportação CSV:</strong> baixe o extrato do mês em CSV padrão para planilhas ou conferência contábil.</li>
+          </ul>
+
+          <h2>Entrada por Voz</h2>
+          <p>
+            Clique no ícone de microfone para ditar lançamentos naturalmente em português — por exemplo: <em>“Gastei 85 reais no almoço no cartão Itaú Black”</em>. O Saldo interpreta valor, categoria, conta/cartão e abre uma prévia editável antes de salvar.
+          </p>
+        </article>
+
+        <!-- 5. Contas & Cartões -->
+        <article class="doc-section" id="contas-cartoes" data-doc-title="Contas & Cartões">
+          <div class="doc-breadcrumb">Recursos / Contas &amp; Cartões</div>
+          <h1>Contas Bancárias &amp; Cartões de Crédito</h1>
+          <p class="doc-lead">
+            Separe ativos (contas correntes, digitais, carteira, reservas) de passivos (cartões de crédito) sem distorcer seu saldo disponível real.
+          </p>
+
+          <h2>Contas e Extrato Individual</h2>
+          <ul>
+            <li>Classifique contas por tipo (corrente, digital, poupança, investimentos, carteira ou benefícios).</li>
+            <li>Use <strong>Transferências</strong> para movimentar dinheiro entre contas próprias sem contar como receita ou despesa no resultado do mês.</li>
+            <li>Consulte o extrato individual de cada conta com saldo atual e saldo projetado ao fim do mês.</li>
+          </ul>
+
+          <h2>Faturas de Cartão de Crédito</h2>
+          <ul>
+            <li>Configure limite, dia de fechamento e dia de vencimento para cada cartão.</li>
+            <li>Acompanhe o estado real de cada ciclo: <code>ABERTA</code>, <code>PARCIAL</code>, <code>PAGA</code> ou <code>SEM LANÇAMENTOS</code>.</li>
+            <li>Registre pagamentos parciais ou totais debitando direto da conta pagadora, com histórico completo de pagamentos visível na fatura.</li>
+          </ul>
+        </article>
+
+        <!-- 6. Fixos & Agenda -->
+        <article class="doc-section" id="fixos-agenda" data-doc-title="Fixos & Agenda">
+          <div class="doc-breadcrumb">Recursos / Fixos &amp; Agenda</div>
+          <h1>Fixos, Parcelados &amp; Agenda</h1>
+          <p class="doc-lead">
+            Gerencie compromissos recorrentes e compras parceladas sem poluir o banco de dados com registros duplicados.
+          </p>
+
+          <h2>Recorrências Infinitas sob Demanda</h2>
+          <p>
+            Despesas ou receitas fixas mensais (como aluguel, salário ou internet) são projetadas dinamicamente para qualquer mês futuro que você navegar. Ao editar ou excluir uma ocorrência, escolha o escopo:
+          </p>
+          <ul>
+            <li><strong>Apenas este mês:</strong> cria uma exceção pontual sem alterar o restante da série.</li>
+            <li><strong>Este e próximos meses:</strong> atualiza o valor ou encerra a recorrência daquele mês em diante preservando o histórico passado.</li>
+          </ul>
+
+          <h2>Parcelamentos e Visão Calendário</h2>
+          <p>
+            Cadastre compras parceladas de <strong>2 a 60 vezes</strong> com numeração automática (<code>3/10</code>). Na aba <strong>Fixos &amp; Agenda</strong>, alterne entre lista detalhada e visão de calendário mensal para visualizar concentrações de vencimentos.
+          </p>
+        </article>
+
+        <!-- 7. Orçamentos & Análises -->
+        <article class="doc-section" id="orcamentos-analises" data-doc-title="Orçamentos & Análises">
+          <div class="doc-breadcrumb">Recursos / Orçamentos &amp; Análises</div>
+          <h1>Orçamentos &amp; Análises por Período</h1>
+          <p class="doc-lead">
+            Defina tetos mensais por categoria e entenda para onde seu dinheiro está indo em janelas de 1, 3, 6 ou 12 meses.
+          </p>
+
+          <h2>Tetos de Orçamento</h2>
+          <p>
+            Defina um limite mensal para categorias críticas (como Alimentação, Moradia ou Lazer). O Saldo acompanha o consumo em tempo real e sinaliza o status de cada categoria: <code>OK</code>, <code>ATENÇÃO</code> ou <code>ESTOURADO</code>.
+          </p>
+
+          <h2>Raio-X de Gastos em Análises</h2>
+          <ul>
+            <li>Escolha intervalos rápidos (<code>1M</code>, <code>3M</code>, <code>6M</code>, <code>12M</code>) ou período personalizado.</li>
+            <li>Compare a proporção entre <strong>gastos fixos</strong>, <strong>parcelados</strong> e <strong>variáveis</strong>.</li>
+            <li>Veja concentração por faixa do mês (dias 1–10, 11–20 e 21–31) e ranking das maiores categorias.</li>
+          </ul>
+        </article>
+
+        <!-- 8. Google Drive (AES-256) -->
+        <article class="doc-section" id="sync-drive" data-doc-title="Google Drive (AES-256)">
+          <div class="doc-breadcrumb">Sync &amp; IA / Google Drive (AES-256)</div>
+          <h1>Sincronização Criptografada</h1>
+          <p class="doc-lead">
+            O Saldo sincroniza seus dados financeiros de forma descentralizada diretamente com a pasta oculta (<code>appDataFolder</code>) do seu Google Drive pessoal.
+          </p>
+
+          <div class="flow-diagram" aria-label="Fluxo da criptografia ponta a ponta">
+            <div class="flow-node">
+              SQLite Local
+              <small>Dados no dispositivo</small>
+            </div>
+            <div class="flow-arrow" aria-hidden="true">→</div>
+            <div class="flow-node">
+              Argon2id + AES-256-GCM
+              <small>Cifra autenticada + nonce único</small>
+            </div>
+            <div class="flow-arrow" aria-hidden="true">→</div>
+            <div class="flow-node">
+              Seu Google Drive
+              <small>Arquivo opaco em appDataFolder</small>
+            </div>
+          </div>
+
+          <h2>Como funciona na prática</h2>
+          <ul>
+            <li>Autenticação segura via <strong>OAuth 2.0 + PKCE</strong>, com permissão restrita apenas à pasta privada do aplicativo (o Saldo nunca vê seus outros arquivos do Drive).</li>
+            <li>Sincronização automática em segundo plano com verificação leve de versão antes de baixar ou enviar alterações.</li>
+            <li>Se o mesmo registro for alterado offline em dois dispositivos diferentes, o Saldo sinaliza o conflito para você escolher qual versão manter — sem sobrescrever silenciosamente.</li>
+          </ul>
+
+          <div class="callout">
+            <strong>Nota de privacidade:</strong> sua senha de criptografia nunca sai do dispositivo e não pode ser recuperada por ninguém. Use a mesma senha nos aparelhos que deseja manter sincronizados.
+          </div>
+        </article>
+
+        <!-- 9. Consultas com IA -->
+        <article class="doc-section" id="consultas-ia" data-doc-title="Consultas com IA (Em testes)">
+          <div class="doc-breadcrumb">Sync &amp; IA / Consultas com IA</div>
+          <h1>Consultas com IA <span class="beta-tag">Em testes</span></h1>
+          <p class="doc-lead">
+            Converse sobre seus gastos, faturas e metas em linguagem natural conectando diretamente o provedor de IA da sua preferência (modelo BYOK — <em>Bring Your Own Key</em>).
+          </p>
+
+          <div class="callout">
+            <strong>Recurso em fase de testes:</strong> a integração de consultas com IA ainda está em estágio inicial e não foi o foco principal de desenvolvimento até o momento. Ela já funciona para perguntas simples com sua própria chave, mas ainda deve evoluir bastante — Pull Requests e melhorias são bem-vindos no <a href="https://github.com/joaocansi/osaldo" target="_blank" rel="noopener noreferrer" style="text-decoration: underline; font-weight: 600;">GitHub</a>.
+          </div>
+
+          <h2>Provedores suportados</h2>
+          <ul>
+            <li><strong>OpenAI</strong> (ex.: <code>gpt-4.1-mini</code> ou qualquer modelo compatível da sua conta).</li>
+            <li><strong>OpenRouter</strong> (acesso a dezenas de modelos com uma única chave).</li>
+            <li><strong>Endpoint customizado OpenAI-compatible</strong> (incluindo servidores locais como Ollama ou LM Studio para privacidade total).</li>
+          </ul>
+
+          <p>
+            <strong>Controle total:</strong> sua chave de API fica salva somente no cofre seguro do sistema operacional e o Saldo só envia o resumo financeiro da consulta no momento em que você clica em <em>Enviar</em>.
+          </p>
+        </article>
+
+        <!-- 10. Privacidade & Reset -->
+        <article class="doc-section" id="privacidade" data-doc-title="Privacidade & Reset">
+          <div class="doc-breadcrumb">Sync &amp; IA / Privacidade &amp; Reset</div>
+          <h1>Privacidade &amp; Reset Completo</h1>
+          <p class="doc-lead">
+            O Saldo não possui servidores proprietários, analytics embutido, rastreadores ou banco de dados de usuários.
+          </p>
+
+          <h2>Reset de fábrica em um clique</h2>
+          <p>
+            Em <strong>Configurações → Resetar aplicativo</strong>, você pode zerar completamente o app a qualquer momento. Se o Google Drive estiver conectado, o Saldo limpa o arquivo remoto criptografado antes de remover o banco local e desconectar a sessão, mantendo feedback visual durante todo o processo.
+          </p>
+          <p>
+            Para ler os detalhes completos da arquitetura de segurança, acesse a página dedicada de <a href="privacidade.html" style="text-decoration: underline; font-weight: 600;">Política de Privacidade</a>.
+          </p>
+        </article>
+
+        <nav class="doc-pager" aria-label="Navegação entre tópicos">
+          <a href="#" id="docPrevLink" class="hidden">← Anterior</a>
+          <a href="#" id="docNextLink">Próximo →</a>
+        </nav>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="assets/favicon.svg" alt="" width="22" height="22" style="border-radius: 5px;" />
+        <strong>Saldo</strong>
+        <span>— Finanças pessoais local-first</span>
+      </div>
+      <div class="footer-links">
+        <a href="index.html">Início</a>
+        <a href="download.html">Baixar</a>
+        <a href="docs.html">Guia &amp; Recursos</a>
+        <a href="privacidade.html">Privacidade</a>
+        <a href="https://github.com/joaocansi/osaldo" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

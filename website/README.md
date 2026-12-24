@@ -1,15 +1,16 @@
-# Saldo. — Website Oficial
+# Saldo — Website Oficial
 
-Landing page estática, responsiva e sem dependências externas para o **Saldo.** (HTML, CSS e JavaScript puro).
+Site estático em HTML, CSS e JavaScript puro (zero dependências e zero etapa de build) para o **Saldo 2.0**.
 
 ## Estrutura
 
-- `index.html` — Página principal com demonstração interativa do app (6 visões + seletor de mês + tema escuro/claro sincronizado).
-- `privacidade.html` — Página dedicada à arquitetura local-first e criptografia (`Argon2id + AES-256-GCM`).
-- `styles.css` — Tokens oficiais (*Matte Obsidian* & *Architectural Stone*).
-- `app.js` — Interatividade do preview, alternância de tema com persistência em `localStorage` e menu mobile.
-- `assets/favicon.svg` — Emblema vetorial 4A.
-- `assets/og-banner.png` — Banner OpenGraph 16:9 para compartilhamento.
+- `index.html` — Página inicial com visão geral, prévia Desktop/Mobile e os 4 pilares do app.
+- `download.html` — Downloads para Linux (`.deb`, `.AppImage`, `.rpm`, `pacman`) e Android (`APK arm64`) com instruções de instalação e comandos copiáveis.
+- `docs.html` — Guia & Recursos em formato de documentação com sidebar fixa e navegação por hash (`#razao`, `#contas-cartoes`, `#sync-drive`, `#consultas-ia`, etc.).
+- `privacidade.html` — Arquitetura local-first, criptografia (`Argon2id + AES-256-GCM`), cofre nativo e reset completo.
+- `styles.css` — Design editorial claro (papel/marfim `#FAF9F6`, azul-marinho `#1B2D45` e latão suave `#C5A059`).
+- `app.js` — Interatividade enxuta (menu mobile, abas de formato Linux, cópia de comandos, leitura automática da última GitHub Release e navegação da sidebar do guia).
+- `assets/` — Ícones oficiais Mid-Century Modern **S Modular**.
 
 ## Rodar localmente
 
@@ -20,6 +21,6 @@ python3 -m http.server 4173
 
 Acesse `http://localhost:4173`.
 
-## Publicar
+## Publicação
 
-Basta publicar a pasta `website/` diretamente no **GitHub Pages**, **Cloudflare Pages** ou **Vercel** (zero etapa de build necessária).
+Publicado automaticamente no **GitHub Pages** pelo workflow `.github/workflows/pages.yml` a cada push na branch `main` com alterações em `website/`.

@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Baixar &amp; Instalação — Saldo</title>
+  <meta
+    name="description"
+    content="Baixe o Saldo 2.0 para Linux (.deb, .rpm, AppImage, pacman) e Android (APK arm64) com instruções simples de instalação."
+  />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand" aria-label="Saldo — Página inicial">
+        <img src="assets/favicon.svg" alt="" width="30" height="30" />
+        <span>Saldo</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Navegação principal">
+        <a href="index.html">Início</a>
+        <a href="download.html" class="active">Baixar</a>
+        <a href="docs.html">Guia &amp; Recursos</a>
+        <a href="privacidade.html">Privacidade</a>
+        <a href="https://github.com/joaocansi/osaldo" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="download.html" class="btn btn-primary btn-sm">Baixar Saldo</a>
+        <button
+          type="button"
+          class="menu-toggle"
+          id="mobileMenuBtn"
+          aria-label="Abrir menu"
+          aria-expanded="false"
+          aria-controls="mobileMenu"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="7" x2="20" y2="7" />
+            <line x1="4" y1="12" x2="20" y2="12" />
+            <line x1="4" y1="17" x2="20" y2="17" />
+          </svg>
+        </button>
+      </div>
+    </div>
+    <nav class="mobile-menu" id="mobileMenu" aria-label="Menu mobile">
+      <a href="index.html">Início</a>
+      <a href="download.html" class="active">Baixar</a>
+      <a href="docs.html">Guia &amp; Recursos</a>
+      <a href="privacidade.html">Privacidade</a>
+      <a href="https://github.com/joaocansi/osaldo" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="page-header">
+      <div class="container">
+        <div class="section-kicker">Distribuição Direta · Sem Cadastro</div>
+        <h1>Baixar o Saldo <span data-release-version>2.0.0</span></h1>
+        <p>
+          Escolha sua plataforma abaixo. Os binários oficiais são distribuídos pelo GitHub Releases, leves e prontos para rodar offline desde o primeiro segundo.
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="download-grid">
+          <!-- Linux Card -->
+          <article class="platform-card" id="cardLinux">
+            <div class="platform-head">
+              <div class="platform-title">
+                <div class="pillar-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="3" width="20" height="14" rx="2" />
+                    <line x1="8" y1="21" x2="16" y2="21" />
+                    <line x1="12" y1="17" x2="12" y2="21" />
+                  </svg>
+                </div>
+                <div>
+                  <h2>Linux (x86_64)</h2>
+                  <small>Debian, Ubuntu, Pop!_OS, Fedora, Arch e AppImage</small>
+                </div>
+              </div>
+              <span class="version-tag" data-release-tag>v2.0.0</span>
+            </div>
+
+            <a
+              id="linuxDownloadBtn"
+              href="https://github.com/joaocansi/osaldo/releases/latest"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-primary btn-lg btn-block"
+            >
+              Baixar .deb (Ubuntu / Debian · ~8,1 MB)
+            </a>
+
+            <div>
+              <div style="font-size: 12.5px; font-weight: 600; color: var(--subtle); margin-bottom: 8px;">
+                Escolha o formato do pacote:
+              </div>
+              <div class="format-tabs" role="tablist" aria-label="Formatos de pacote Linux">
+                <button type="button" class="format-tab active" data-linux-format="deb" role="tab" aria-selected="true">.deb</button>
+                <button type="button" class="format-tab" data-linux-format="appimage" role="tab" aria-selected="false">.AppImage</button>
+                <button type="button" class="format-tab" data-linux-format="rpm" role="tab" aria-selected="false">.rpm</button>
+                <button type="button" class="format-tab" data-linux-format="pacman" role="tab" aria-selected="false">pacman</button>
+              </div>
+            </div>
+
+            <div>
+              <div style="font-size: 12.5px; font-weight: 600; color: var(--subtle); margin-bottom: 8px;">
+                Comando de instalação:
+              </div>
+              <div class="code-block">
+                <code id="linuxInstallCmd">sudo apt install ./Saldo_2.0.0_amd64.deb</code>
+                <button type="button" class="copy-btn" data-copy-target="linuxInstallCmd">Copiar</button>
+              </div>
+            </div>
+
+            <div class="verify-note">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+              <span>Requer WebKit2GTK 4.1 (já incluído em Ubuntu 22.04+, Pop!_OS, Fedora e Arch).</span>
+            </div>
+          </article>
+
+          <!-- Android Card -->
+          <article class="platform-card" id="cardAndroid">
+            <div class="platform-head">
+              <div class="platform-title">
+                <div class="pillar-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
+                    <line x1="12" y1="18" x2="12.01" y2="18" />
+                  </svg>
+                </div>
+                <div>
+                  <h2>Android (arm64-v8a)</h2>
+                  <small>Celulares Android 8.0+ (64-bit) · APK assinado</small>
+                </div>
+              </div>
+              <span class="version-tag" data-release-tag>v2.0.0</span>
+            </div>
+
+            <a
+              id="androidDownloadBtn"
+              href="https://github.com/joaocansi/osaldo/releases/latest"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-primary btn-lg btn-block"
+            >
+              Baixar APK (arm64 · ~20 MB)
+            </a>
+
+            <div>
+              <div style="font-size: 12.5px; font-weight: 600; color: var(--subtle); margin-bottom: 8px;">
+                Como instalar no celular:
+              </div>
+              <ol class="install-steps">
+                <li><strong>Baixe o arquivo APK</strong> pelo botão acima diretamente no seu celular.</li>
+                <li><strong>Permita a instalação:</strong> ao abrir o arquivo, autorize a opção <em>“Instalar apps desconhecidos”</em> para o navegador ou gerenciador de arquivos.</li>
+                <li><strong>Abra o Saldo e comece offline:</strong> seus dados ficam salvos localmente e você pode ativar o sync com Google Drive quando quiser.</li>
+              </ol>
+            </div>
+
+            <div class="verify-note">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+              <span>
+                APK assinado para atualização segura sobre versões anteriores.
+                <a href="https://github.com/joaocansi/osaldo/releases" target="_blank" rel="noopener noreferrer" style="text-decoration: underline;">Ver todas as releases</a>
+              </span>
+            </div>
+          </article>
+        </div>
+
+        <div class="info-grid">
+          <div class="info-box">
+            <h3>Prefere compilar direto do código-fonte?</h3>
+            <p>O Saldo é construído em Rust + Tauri 2 + React. Você pode clonar o repositório e gerar seu próprio binário local:</p>
+            <div class="code-block">
+              <code id="sourceBuildCmd">git clone https://github.com/joaocansi/osaldo.git &amp;&amp; cd osaldo &amp;&amp; pnpm install &amp;&amp; pnpm tauri:build</code>
+              <button type="button" class="copy-btn" data-copy-target="sourceBuildCmd">Copiar</button>
+            </div>
+          </div>
+
+          <div class="info-box">
+            <h3>Como atualizar sem perder dados?</h3>
+            <p>
+              Seu banco de dados SQLite fica salvo no diretório de dados do sistema operacional, totalmente separado do executável do aplicativo.
+            </p>
+            <p>
+              Basta instalar a nova versão por cima (<code>.deb</code>, <code>.rpm</code>, <code>pacman</code> ou <code>APK</code>). Quer entender o backup criptografado? <a href="docs.html#sync-drive" style="text-decoration: underline; font-weight: 600;">Veja o guia de sincronização</a>.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="assets/favicon.svg" alt="" width="22" height="22" style="border-radius: 5px;" />
+        <strong>Saldo</strong>
+        <span>— Finanças pessoais local-first</span>
+      </div>
+      <div class="footer-links">
+        <a href="index.html">Início</a>
+        <a href="download.html">Baixar</a>
+        <a href="docs.html">Guia &amp; Recursos</a>
+        <a href="privacidade.html">Privacidade</a>
+        <a href="https://github.com/joaocansi/osaldo" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

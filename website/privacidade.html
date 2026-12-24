@@ -1,84 +1,128 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-theme="dark">
+<html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Segurança & Privacidade — Saldo.</title>
-  <meta name="description" content="Entenda a arquitetura local-first e a criptografia ponta a ponta (Argon2id + AES-256-GCM) do Saldo." />
+  <title>Privacidade &amp; Segurança — Saldo</title>
+  <meta
+    name="description"
+    content="Arquitetura local-first, criptografia Argon2id + AES-256-GCM no Google Drive e armazenamento seguro de credenciais no Saldo."
+  />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <header class="nav">
+  <header class="site-header">
     <div class="container nav-inner">
-      <a href="index.html" class="brand" aria-label="Saldo. Início">
-        <img src="assets/favicon.svg" alt="" width="32" height="32" />
-        <span class="brand-wordmark">Saldo<span class="brand-dot">.</span></span>
+      <a href="index.html" class="brand" aria-label="Saldo — Página inicial">
+        <img src="assets/favicon.svg" alt="" width="30" height="30" />
+        <span>Saldo</span>
       </a>
-      <nav class="nav-links">
-        <a href="index.html#recursos">Recursos</a>
-        <a href="index.html#temas">Design</a>
-        <a href="privacidade.html" class="active">Segurança</a>
+
+      <nav class="nav-links" aria-label="Navegação principal">
+        <a href="index.html">Início</a>
+        <a href="download.html">Baixar</a>
+        <a href="docs.html">Guia &amp; Recursos</a>
+        <a href="privacidade.html" class="active">Privacidade</a>
+        <a href="https://github.com/joaocansi/osaldo" target="_blank" rel="noopener noreferrer">GitHub</a>
       </nav>
+
       <div class="nav-actions">
-        <button class="btn theme-btn" id="themeToggle" title="Alternar tema" aria-label="Alternar tema">
-          <svg id="themeIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
+        <a href="download.html" class="btn btn-primary btn-sm">Baixar Saldo</a>
+        <button
+          type="button"
+          class="menu-toggle"
+          id="mobileMenuBtn"
+          aria-label="Abrir menu"
+          aria-expanded="false"
+          aria-controls="mobileMenu"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="7" x2="20" y2="7" />
+            <line x1="4" y1="12" x2="20" y2="12" />
+            <line x1="4" y1="17" x2="20" y2="17" />
+          </svg>
         </button>
-        <a href="index.html#download" class="btn btn-primary">Baixar grátis</a>
       </div>
     </div>
+    <nav class="mobile-menu" id="mobileMenu" aria-label="Menu mobile">
+      <a href="index.html">Início</a>
+      <a href="download.html">Baixar</a>
+      <a href="docs.html">Guia &amp; Recursos</a>
+      <a href="privacidade.html" class="active">Privacidade</a>
+      <a href="https://github.com/joaocansi/osaldo" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </nav>
   </header>
 
   <main>
-    <section class="block">
+    <section class="page-header">
       <div class="container">
-        <div class="prose">
-          <div class="section-kicker">Arquitetura Transparente</div>
-          <h1>Segurança & Privacidade no Saldo<span class="brand-dot">.</span></h1>
-          <p class="prose-lead">Nenhum dado financeiro do usuário passa por servidores proprietários. Tudo é armazenado localmente e cifrado no próprio dispositivo antes de qualquer sincronização.</p>
+        <div class="section-kicker">Privacidade por Arquitetura</div>
+        <h1>Privacidade &amp; Segurança</h1>
+        <p>
+          Nenhum dado financeiro passa por servidores do Saldo. Tudo permanece localmente no seu dispositivo e é cifrado antes de qualquer sincronização opcional.
+        </p>
+      </div>
+    </section>
 
+    <section class="section">
+      <div class="container">
+        <div class="prose-wrap">
           <div class="prose-card">
             <h2>1. Armazenamento 100% Local-First (SQLite)</h2>
-            <p>Suas contas, cartões, categorias, orçamentos e lançamentos vivem em um banco SQLite gerenciado localmente no seu dispositivo. O aplicativo funciona integralmente offline sem exigir conta ou login.</p>
+            <p>
+              Suas contas, cartões, categorias, orçamentos e lançamentos vivem exclusivamente em um banco SQLite local gerenciado pelo motor em Rust no seu aparelho. O aplicativo opera offline sem exigir login, e-mail ou conta em nuvem.
+            </p>
           </div>
 
           <div class="prose-card">
             <h2>2. Sincronização Opcional no Google Drive (E2EE)</h2>
-            <p>Quando você opta por sincronizar celular e computador usando sua própria conta do Google Drive:</p>
+            <p>Quando você opta por sincronizar computador e celular usando sua própria conta do Google:</p>
             <ul>
+              <li>O acesso usa o escopo mínimo <code>drive.appdata</code> (pasta privada do aplicativo), sem leitura ou acesso a outros documentos do seu Google Drive.</li>
               <li>A chave de criptografia é derivada localmente da sua senha usando <code>Argon2id</code>.</li>
-              <li>O payload é cifrado com <code>AES-256-GCM</code> autenticando integridade e confidencialidade.</li>
-              <li>Um <code>nonce</code> aleatório e exclusivo é gerado a cada envio — o arquivo armazenado no Drive é opaco até mesmo para o Google.</li>
+              <li>O conteúdo é cifrado com <code>AES-256-GCM</code> e um <code>nonce</code> aleatório único a cada envio — o arquivo salvo no Drive é opaco até mesmo para o Google.</li>
+              <li>O fluxo de autenticação utiliza <code>OAuth 2.0 + PKCE</code>.</li>
             </ul>
           </div>
 
           <div class="prose-card">
-            <h2>3. Segredos Protegidos pelo Sistema Operacional</h2>
-            <p>Chaves de API do assistente, tokens OAuth do Google Drive e segredo de sincronização são guardados exclusivamente no cofre seguro nativo do sistema (Android Keystore, Linux Secret Service / Keyring, Windows Credential Manager). Eles nunca entram no SQLite, em exportações ou em logs.</p>
+            <h2>3. Segredos no Cofre Nativo do Sistema</h2>
+            <p>
+              Tokens OAuth do Google Drive, senha de sincronização e chave opcional do provedor de IA (OpenAI, OpenRouter ou customizado) são armazenados apenas no cofre seguro nativo do sistema operacional (Linux Secret Service / Keyring ou Android Keystore). Eles nunca são gravados no SQLite nem em exportações CSV.
+            </p>
           </div>
 
           <div class="prose-card">
-            <h2>4. Reset Completo de Fábrica</h2>
-            <p>Você mantém controle absoluto sobre seus registros: a opção <strong>Resetar aplicativo</strong> apaga todos os dados locais, credenciais e — caso o Google Drive esteja ativo — limpa primeiro o arquivo remoto antes de limpar o dispositivo.</p>
+            <h2>4. Zero Telemetria e Reset Completo</h2>
+            <p>
+              O Saldo não inclui SDKs de analytics, rastreadores de eventos ou anúncios. A opção <strong>Resetar aplicativo</strong> apaga todos os dados locais, credenciais e — quando o Google Drive está conectado — remove primeiro o arquivo remoto antes de limpar o dispositivo.
+            </p>
           </div>
 
-          <div style="margin-top: 28px;">
-            <a href="index.html" class="btn btn-secondary">← Voltar para a página inicial</a>
+          <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 12px;">
+            <a href="docs.html#sync-drive" class="btn btn-primary">Ver detalhes no Guia</a>
+            <a href="index.html" class="btn btn-secondary">← Voltar ao Início</a>
           </div>
         </div>
       </div>
     </section>
   </main>
 
-  <footer>
+  <footer class="site-footer">
     <div class="container footer-inner">
-      <div class="brand">
-        <span class="brand-wordmark" style="font-size:17px;">Saldo<span class="brand-dot">.</span></span>
-        <span style="color:var(--text-muted);font-size:13px;">— Privacidade por arquitetura</span>
+      <div class="footer-brand">
+        <img src="assets/favicon.svg" alt="" width="22" height="22" style="border-radius: 5px;" />
+        <strong>Saldo</strong>
+        <span>— Finanças pessoais local-first</span>
       </div>
       <div class="footer-links">
         <a href="index.html">Início</a>
-        <a href="index.html#download">Download</a>
+        <a href="download.html">Baixar</a>
+        <a href="docs.html">Guia &amp; Recursos</a>
+        <a href="privacidade.html">Privacidade</a>
         <a href="https://github.com/joaocansi/osaldo" target="_blank" rel="noopener noreferrer">GitHub</a>
       </div>
     </div>
