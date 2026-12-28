@@ -346,7 +346,7 @@ export const SettingsView = memo(function SettingsView({
                 Permitir lançar com áudio
               </div>
               <div className="text-[11px] text-saldo-muted">
-                Exibe um botão de microfone flutuante no celular: segure para falar lançamentos, contas, cartões ou metas e solte para a IA processar.
+                Segure o botão + central para falar lançamentos, contas, cartões ou metas e solte para a IA processar.
               </div>
             </div>
             <Switch

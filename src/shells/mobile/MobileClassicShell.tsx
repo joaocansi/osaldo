@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FinanceTransaction } from '../../api/types';
 import { MobileBottomNav, type MobileMainTab } from '../../components/mobile/MobileBottomNav';
 import { MobileHeader } from '../../components/mobile/MobileHeader';
-import { MobileVoiceFab } from '../../components/mobile/MobileVoiceFab';
+import { MobileVoiceStatusPill } from '../../components/mobile/MobileVoiceStatusPill';
 import { prefetchDefaultAnalytics } from '../../hooks/useAnalyticsRange';
 import { useMobileBackHandler } from '../../hooks/useMobileBackHandler';
 import { blurActiveElement, useMobileViewport } from '../../hooks/useMobileViewport';
@@ -150,9 +150,6 @@ export function MobileClassicShell({ app, palette }: MobileClassicShellProps) {
     blurActiveElement();
     actions.handleNewExpense();
   }, [actions.handleNewExpense]);
-  const handleVoiceShortTapHint = useCallback(() => {
-    showToast('Segure o botão de microfone para falar e solte para enviar.', 'success');
-  }, [showToast]);
 
   const handleTogglePaidWithFeedback = useCallback(
     (tx: FinanceTransaction) => {
@@ -328,30 +325,26 @@ export function MobileClassicShell({ app, palette }: MobileClassicShellProps) {
         />
       )}
 
-      {app.hydration.ai.voiceEnabled &&
-        !keyboardOpen &&
-        activeTab !== 'settings' &&
-        activeTab !== 'consultas' && (
-          <MobileVoiceFab
-            elevated={activeTab === 'razao'}
-            hasNativeOrWebSpeech={ptt.hasNativeOrWebSpeech}
-            recording={ptt.recording}
-            processing={ptt.processing}
-            cancelledBySlide={ptt.cancelledBySlide}
-            elapsedSec={ptt.elapsedSec}
-            liveTranscript={ptt.liveTranscript}
-            onStartVoiceHold={ptt.startRecording}
-            onUpdateVoiceDrag={ptt.setCancelledBySlide}
-            onReleaseVoiceHold={(cancelled) => void ptt.releaseAndProcess(cancelled)}
-            onShortTapHint={handleVoiceShortTapHint}
-          />
-        )}
+      <MobileVoiceStatusPill
+        recording={ptt.recording}
+        processing={ptt.processing}
+        cancelledBySlide={ptt.cancelledBySlide}
+        elapsedSec={ptt.elapsedSec}
+        liveTranscript={ptt.liveTranscript}
+      />
 
       {!keyboardOpen && (
         <MobileBottomNav
           activeTab={activeTab}
           onSelectTab={handleSelectTab}
           onPressCenterAction={handlePressCenterNew}
+          voiceEnabled={app.hydration.ai.voiceEnabled}
+          recording={ptt.recording}
+          processing={ptt.processing}
+          recordingCancelled={ptt.cancelledBySlide}
+          onStartVoiceHold={ptt.startRecording}
+          onUpdateVoiceDrag={ptt.setCancelledBySlide}
+          onReleaseVoiceHold={(cancelled) => void ptt.releaseAndProcess(cancelled)}
           palette={palette}
         />
       )}
