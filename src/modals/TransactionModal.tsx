@@ -18,7 +18,6 @@ import { MobileCategorySheet } from '../components/mobile/MobileCategorySheet';
 import { AdaptiveDateField } from '../components/shared/AdaptiveDateField';
 import { AdaptiveModal } from '../components/shared/AdaptiveModal';
 import { AdaptiveSelect, type SelectOption } from '../components/shared/AdaptiveSelect';
-import { CategoryIcon } from '../components/shared/CategoryIcon';
 import { LedgerButton } from '../components/shared/LedgerButton';
 import { LedgerCurrencyInput } from '../components/shared/LedgerCurrencyInput';
 import { LedgerTextField } from '../components/shared/LedgerTextField';
@@ -60,9 +59,6 @@ const STATUS_OPTIONS_INCOME: SelectOption[] = [
 const TOGGLE_GROUP_SX = { width: '100%' } as const;
 const TOGGLE_BTN_DESKTOP_SX = { py: '5px', px: '10px', fontSize: 12, fontWeight: 600 } as const;
 const TOGGLE_BTN_MOBILE_SX = { py: '8px', px: '6px', minHeight: 40, fontSize: 12.5, fontWeight: 600 } as const;
-
-const QUICK_EXPENSE_CATEGORIES = ['Alimentação', 'Transporte', 'Moradia', 'Saúde', 'Lazer', 'Compras'] as const;
-const QUICK_INCOME_CATEGORIES = ['Salário', 'Freelance', 'Investimentos', 'Outros'] as const;
 
 interface TransactionModalProps {
   open: boolean;
@@ -397,8 +393,6 @@ function TransactionModalContent(props: TransactionModalProps) {
     ? ['expense', 'income']
     : ['expense', 'income', 'transfer'];
 
-  const quickCategories =
-    txType === 'income' ? QUICK_INCOME_CATEGORIES : QUICK_EXPENSE_CATEGORIES;
   const statusLabel = statusOptions.find((o) => o.value === status)?.label ?? 'Pago';
   const recurrenceLabel =
     mode === 'recurring' ? 'Fixa mensal' : mode === 'installment' ? `${installmentCount}x` : 'Única';
@@ -533,42 +527,12 @@ function TransactionModalContent(props: TransactionModalProps) {
           />
 
           {isMobile ? (
-            <div className="flex flex-col gap-1.5">
-              <MobileCategorySheet
-                label="Categoria *"
-                value={category}
-                onChange={setCategory}
-                palette={palette}
-              />
-              <div className="flex gap-1.5 overflow-x-auto pb-0.5">
-                {quickCategories.map((cat) => {
-                  const active = cat === category;
-                  return (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => {
-                        blurActiveElement();
-                        triggerHaptic('selection');
-                        setCategory(cat);
-                      }}
-                      className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[3px] border px-2.5 text-[11.5px] font-semibold ${
-                        active
-                          ? 'border-saldo-accent-bg bg-saldo-accent-bg text-saldo-accent-ink'
-                          : 'border-saldo-border bg-saldo-toolbar text-saldo-ink'
-                      }`}
-                    >
-                      <CategoryIcon
-                        category={cat}
-                        size={12}
-                        color={active ? palette.accentInk : palette.muted}
-                      />
-                      {cat}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            <MobileCategorySheet
+              label="Categoria *"
+              value={category}
+              onChange={setCategory}
+              palette={palette}
+            />
           ) : (
             <AdaptiveSelect
               platform="desktop"
