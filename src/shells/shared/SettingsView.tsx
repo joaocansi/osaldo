@@ -1,11 +1,9 @@
-import Alert from '@mui/material/Alert';
 import LinearProgress from '@mui/material/LinearProgress';
-import Snackbar from '@mui/material/Snackbar';
 import Switch from '@mui/material/Switch';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import { Cloud, RefreshCw } from 'lucide-react';
-import { memo, useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useState } from 'react';
 import type { AiProviderKind, AppHydrationDto, SyncPhase } from '../../api/types';
 import {
   AI_PROVIDER_PRESETS,
@@ -13,6 +11,7 @@ import {
 } from '../../components/shared/AiProviderPresets';
 import { LedgerButton } from '../../components/shared/LedgerButton';
 import { LedgerTextField } from '../../components/shared/LedgerTextField';
+import { LedgerToast, type ToastMessage } from '../../components/shared/LedgerToast';
 import { StatusBadge } from '../../components/shared/StatusBadge';
 import { SyncConflictsPanel } from '../../components/shared/SyncConflictsPanel';
 import type { ClassicPalette } from '../../theme/classicTokens';
@@ -74,7 +73,8 @@ export const SettingsView = memo(function SettingsView({
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
-  const [feedback, setFeedback] = useState<{ message: string; severity: 'success' | 'error' } | null>(null);
+  const [feedback, setFeedback] = useState<ToastMessage | null>(null);
+  const clearFeedback = useCallback(() => setFeedback(null), []);
 
   const showFeedback = (message: string, severity: 'success' | 'error' = 'success') => {
     setFeedback({ message, severity });
@@ -596,32 +596,7 @@ export const SettingsView = memo(function SettingsView({
         </div>
       )}
 
-      <Snackbar
-        open={Boolean(feedback)}
-        autoHideDuration={feedback?.severity === 'error' ? 5000 : 3200}
-        onClose={() => setFeedback(null)}
-        anchorOrigin={
-          isMobile
-            ? { vertical: 'bottom', horizontal: 'center' }
-            : { vertical: 'bottom', horizontal: 'left' }
-        }
-        sx={isMobile ? { bottom: { xs: 68 } } : undefined}
-      >
-        <Alert
-          severity={feedback?.severity ?? 'success'}
-          variant="outlined"
-          onClose={() => setFeedback(null)}
-          sx={{
-            bgcolor: feedback?.severity === 'error' ? palette.redBg : palette.greenBg,
-            color: feedback?.severity === 'error' ? palette.red : palette.green,
-            borderColor: feedback?.severity === 'error' ? palette.redBorder : palette.greenBorder,
-            fontSize: 12,
-            fontWeight: 600,
-          }}
-        >
-          {feedback?.message}
-        </Alert>
-      </Snackbar>
+      <LedgerToast toast={feedback} platform={platform} onClose={clearFeedback} />
     </div>
   );
 });

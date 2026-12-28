@@ -1,10 +1,9 @@
-import Alert from '@mui/material/Alert';
-import Snackbar from '@mui/material/Snackbar';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FinanceTransaction } from '../../api/types';
 import { MobileBottomNav, type MobileMainTab } from '../../components/mobile/MobileBottomNav';
 import { MobileHeader } from '../../components/mobile/MobileHeader';
 import { MobileVoiceStatusPill } from '../../components/mobile/MobileVoiceStatusPill';
+import { LedgerToast, type ToastMessage } from '../../components/shared/LedgerToast';
 import { prefetchDefaultAnalytics } from '../../hooks/useAnalyticsRange';
 import { useMobileBackHandler } from '../../hooks/useMobileBackHandler';
 import { blurActiveElement, useMobileViewport } from '../../hooks/useMobileViewport';
@@ -40,7 +39,8 @@ interface MobileClassicShellProps {
  */
 export function MobileClassicShell({ app, palette }: MobileClassicShellProps) {
   const [activeTab, setActiveTab] = useState<MobileMainTab>('razao');
-  const [toast, setToast] = useState<{ message: string; severity: 'success' | 'error' } | null>(null);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const clearToast = useCallback(() => setToast(null), []);
 
   const showToast = useCallback((message: string, severity: 'success' | 'error' = 'success') => {
     setToast({ message, severity });
@@ -357,28 +357,7 @@ export function MobileClassicShell({ app, palette }: MobileClassicShellProps) {
         onAiReviewFinished={handleAiReviewFinished}
       />
 
-      <Snackbar
-        open={Boolean(toast)}
-        autoHideDuration={toast?.severity === 'error' ? 4200 : 2400}
-        onClose={() => setToast(null)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-        sx={{ bottom: { xs: keyboardOpen ? 12 : 68 } }}
-      >
-        <Alert
-          severity={toast?.severity ?? 'success'}
-          variant="outlined"
-          onClose={() => setToast(null)}
-          sx={{
-            bgcolor: toast?.severity === 'error' ? palette.redBg : palette.greenBg,
-            color: toast?.severity === 'error' ? palette.red : palette.green,
-            borderColor: toast?.severity === 'error' ? palette.redBorder : palette.greenBorder,
-            fontSize: 12,
-            fontWeight: 600,
-          }}
-        >
-          {toast?.message}
-        </Alert>
-      </Snackbar>
+      <LedgerToast toast={toast} platform="mobile" onClose={clearToast} />
     </div>
   );
 }
