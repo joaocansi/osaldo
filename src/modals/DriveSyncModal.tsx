@@ -130,6 +130,8 @@ function DriveSyncModalContent({ open, platform, palette, onClose, onConnect }: 
       <LedgerTextField
         label="Frase-secreta de criptografia (mínimo 12 caracteres)"
         type="password"
+        autoComplete="new-password"
+        enterKeyHint="next"
         value={pass}
         onChange={(e) => setPass(e.target.value)}
         palette={palette}
@@ -139,6 +141,8 @@ function DriveSyncModalContent({ open, platform, palette, onClose, onConnect }: 
       <LedgerTextField
         label="Confirmar frase-secreta"
         type="password"
+        autoComplete="new-password"
+        enterKeyHint="done"
         value={confirm}
         onChange={(e) => setConfirm(e.target.value)}
         palette={palette}
@@ -191,7 +195,12 @@ function DriveSyncModalContent({ open, platform, palette, onClose, onConnect }: 
 
   const footer = (
     <>
-      <LedgerButton palette={palette} onClick={handleClose} fullWidth={isMobile}>
+      <LedgerButton
+        palette={palette}
+        onClick={handleClose}
+        fullWidth={isMobile}
+        style={isMobile ? { minHeight: 42 } : undefined}
+      >
         {busy ? 'Cancelar conexão' : 'Cancelar'}
       </LedgerButton>
       <LedgerButton
@@ -200,6 +209,7 @@ function DriveSyncModalContent({ open, platform, palette, onClose, onConnect }: 
         variant="primary"
         disabled={busy}
         fullWidth={isMobile}
+        style={isMobile ? { minHeight: 42 } : undefined}
       >
         {busy
           ? 'Conectando...'

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { memo, useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import type { ClassicPalette } from '../../theme/classicTokens';
+import { triggerHaptic } from '../../utils/haptics';
 
 export type MobileMainTab =
   | 'razao'
@@ -85,6 +86,7 @@ export const MobileBottomNav = memo(function MobileBottomNav({
     holdTimer.current = window.setTimeout(() => {
       holdTimer.current = null;
       longPressed.current = true;
+      triggerHaptic('medium');
       onLongPressVoice();
     }, 450);
   };
@@ -104,6 +106,7 @@ export const MobileBottomNav = memo(function MobileBottomNav({
       longPressed.current = false;
       return;
     }
+    triggerHaptic('light');
     onPressCenterAction();
   };
 
@@ -154,7 +157,10 @@ export const MobileBottomNav = memo(function MobileBottomNav({
       <BottomNavigation
         showLabels
         value={navValue}
-        onChange={(_e, next: 'razao' | 'accounts' | 'cards' | 'more') => onSelectTab(next)}
+        onChange={(_e, next: 'razao' | 'accounts' | 'cards' | 'more') => {
+          triggerHaptic('selection');
+          onSelectTab(next);
+        }}
         sx={{
           height: 56,
           bgcolor: 'transparent',

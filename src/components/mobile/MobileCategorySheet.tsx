@@ -3,7 +3,9 @@ import ButtonBase from '@mui/material/ButtonBase';
 import { Check, ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import { FINANCE_CATEGORIES } from '../../api/types';
+import { blurActiveElement } from '../../hooks/useMobileViewport';
 import type { ClassicPalette } from '../../theme/classicTokens';
+import { triggerHaptic } from '../../utils/haptics';
 import { CategoryIcon } from '../shared/CategoryIcon';
 import { AdaptiveModal } from '../shared/AdaptiveModal';
 
@@ -34,12 +36,15 @@ export function MobileCategorySheet({ label, value, onChange, palette }: MobileC
       </Box>
 
       <ButtonBase
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          blurActiveElement();
+          setOpen(true);
+        }}
         sx={{
-          minHeight: 38,
+          minHeight: 44,
           width: '100%',
           minWidth: 0,
-          px: '10px',
+          px: '11px',
           borderRadius: '3px',
           border: `1px solid ${palette.border}`,
           bgcolor: palette.bg,
@@ -47,8 +52,9 @@ export function MobileCategorySheet({ label, value, onChange, palette }: MobileC
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          fontSize: 13,
+          fontSize: 14,
           fontWeight: 600,
+          touchAction: 'manipulation',
           '&:hover': { borderColor: palette.hoverBorder, bgcolor: palette.hoverSurface },
         }}
       >
@@ -69,11 +75,12 @@ export function MobileCategorySheet({ label, value, onChange, palette }: MobileC
               <ButtonBase
                 key={cat}
                 onClick={() => {
+                  triggerHaptic('selection');
                   onChange(cat);
                   setOpen(false);
                 }}
                 sx={{
-                  minHeight: 42,
+                  minHeight: 46,
                   px: '10px',
                   borderRadius: '4px',
                   border: `1px solid ${active ? palette.accentBg : palette.border}`,
@@ -83,9 +90,10 @@ export function MobileCategorySheet({ label, value, onChange, palette }: MobileC
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   gap: '6px',
-                  fontSize: 12.5,
+                  fontSize: 13,
                   fontWeight: 600,
                   minWidth: 0,
+                  touchAction: 'manipulation',
                   '&:hover': {
                     bgcolor: active ? palette.hoverAccentBg : palette.hoverSurface,
                   },

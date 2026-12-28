@@ -17,6 +17,7 @@ import { MobileTransactionSheet } from '../../components/mobile/MobileTransactio
 import { LedgerButton } from '../../components/shared/LedgerButton';
 import { MethodIcon } from '../../components/shared/MethodIcon';
 import { StatusBadge } from '../../components/shared/StatusBadge';
+import { useMobileBackHandler } from '../../hooks/useMobileBackHandler';
 import type { ClassicPalette } from '../../theme/classicTokens';
 
 interface MobileAccountsViewProps {
@@ -60,12 +61,17 @@ export const MobileAccountsView = memo(function MobileAccountsView({
   const accMap = new Map(accounts.map((a) => [a.id, a]));
   const detailOverview = detailId ? overviews.find((o) => o.account.id === detailId) ?? null : null;
 
+  useMobileBackHandler(Boolean(detailOverview), () => {
+    setDetailId(null);
+    return true;
+  });
+
   if (detailOverview) {
     const txs = monthTransactions.filter(
       (t) => t.accountId === detailOverview.account.id || t.targetAccountId === detailOverview.account.id,
     );
     return (
-      <div className="anim-view" style={{ flex: 1, overflowY: 'auto', background: palette.bg }}>
+      <div className="anim-view" style={{ flex: 1, overflowY: 'auto', overscrollBehaviorY: 'contain', background: palette.bg }}>
         <div
           style={{
             padding: '8px 12px',
@@ -194,7 +200,7 @@ export const MobileAccountsView = memo(function MobileAccountsView({
   const filtered = kindFilter === 'all' ? overviews : overviews.filter((o) => o.account.kind === kindFilter);
 
   return (
-    <div style={{ flex: 1, overflowY: 'auto', background: palette.bg }}>
+    <div style={{ flex: 1, overflowY: 'auto', overscrollBehaviorY: 'contain', background: palette.bg }}>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', borderBottom: `1px solid ${palette.border}` }}>
         <div style={{ padding: '9px 12px', background: palette.toolbar, borderRight: `1px solid ${palette.grid}` }}>
           <div style={{ fontSize: 8.5, fontWeight: 700, color: palette.muted }}>SALDO ATUAL TOTAL</div>

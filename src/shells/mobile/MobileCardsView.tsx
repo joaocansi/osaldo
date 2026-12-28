@@ -14,6 +14,7 @@ import { MobileTransactionSheet } from '../../components/mobile/MobileTransactio
 import { LedgerButton } from '../../components/shared/LedgerButton';
 import { MethodIcon } from '../../components/shared/MethodIcon';
 import { StatusBadge, type BadgeTone } from '../../components/shared/StatusBadge';
+import { useMobileBackHandler } from '../../hooks/useMobileBackHandler';
 import type { ClassicPalette } from '../../theme/classicTokens';
 
 interface MobileCardsViewProps {
@@ -67,12 +68,17 @@ export const MobileCardsView = memo(function MobileCardsView({
     ? summaries.find((s) => s.card.id === detailCardId) ?? null
     : null;
 
+  useMobileBackHandler(Boolean(detailSummary), () => {
+    setDetailCardId(null);
+    return true;
+  });
+
   if (detailSummary) {
     const st = badgeFor(detailSummary.invoiceStatus);
     const usagePct = Math.min(100, Math.round(detailSummary.usageRatio * 100));
 
     return (
-      <div className="anim-view" style={{ flex: 1, overflowY: 'auto', background: palette.bg }}>
+      <div className="anim-view" style={{ flex: 1, overflowY: 'auto', overscrollBehaviorY: 'contain', background: palette.bg }}>
         <div
           style={{
             padding: '8px 12px',
@@ -256,7 +262,7 @@ export const MobileCardsView = memo(function MobileCardsView({
   );
 
   return (
-    <div style={{ flex: 1, overflowY: 'auto', background: palette.bg }}>
+    <div style={{ flex: 1, overflowY: 'auto', overscrollBehaviorY: 'contain', background: palette.bg }}>
       {/* Breathable 2-Column Summary Header */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', borderBottom: `1px solid ${palette.border}` }}>
         <div style={{ padding: '9px 12px', background: palette.toolbar, borderRight: `1px solid ${palette.grid}` }}>

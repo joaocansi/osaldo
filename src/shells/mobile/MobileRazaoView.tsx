@@ -1,9 +1,12 @@
 import Box from '@mui/material/Box';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import {
   ArrowLeftRight,
   ListTree,
   MessageSquare,
   Search,
+  X,
 } from 'lucide-react';
 import { memo, useMemo, useRef, useState } from 'react';
 import {
@@ -22,7 +25,9 @@ import { LedgerButton } from '../../components/shared/LedgerButton';
 import { MethodIcon } from '../../components/shared/MethodIcon';
 import { StatusBadge } from '../../components/shared/StatusBadge';
 import { ToolbarDivider } from '../../components/shared/ToolbarDivider';
+import { blurActiveElement } from '../../hooks/useMobileViewport';
 import type { ClassicPalette } from '../../theme/classicTokens';
+import { triggerHaptic } from '../../utils/haptics';
 
 const SWIPE_OPEN_DELTA_PX = 24;
 
@@ -125,7 +130,7 @@ export const MobileRazaoView = memo(function MobileRazaoView({
 
   return (
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', background: palette.bg, overflow: 'hidden' }}>
-      <div style={{ flex: 1, overflowY: 'auto', WebkitOverflowScrolling: 'touch' }}>
+      <div style={{ flex: 1, overflowY: 'auto', overscrollBehaviorY: 'contain', WebkitOverflowScrolling: 'touch' }}>
         {/* Breathable 2-Column KPI Ledger Grid */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', borderBottom: `1px solid ${palette.border}` }}>
         {kpis.map((k, idx) => (
@@ -170,51 +175,141 @@ export const MobileRazaoView = memo(function MobileRazaoView({
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <LedgerButton palette={palette} compact onClick={() => setPlanoOpen(true)} style={{ flex: 1 }}>
+          <LedgerButton
+            palette={palette}
+            variant={selectedAcc ? 'primary' : 'secondary'}
+            compact
+            onClick={() => {
+              blurActiveElement();
+              setPlanoOpen(true);
+            }}
+            style={{ flex: 1, minHeight: 36 }}
+          >
             <ListTree size={13} /> {selectedAcc ? selectedAcc.name : 'Plano de Contas'}
           </LedgerButton>
+          {selectedAcc && (
+            <button
+              type="button"
+              aria-label="Limpar filtro de conta"
+              onClick={() => {
+                triggerHaptic('selection');
+                onSelectAccount(null);
+              }}
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: 3,
+                border: `1px solid ${palette.border}`,
+                background: palette.bg,
+                color: palette.muted,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                flexShrink: 0,
+              }}
+            >
+              <X size={14} />
+            </button>
+          )}
           <ToolbarDivider palette={palette} height={18} />
-          <LedgerButton palette={palette} compact onClick={onTransfer}>
+          <LedgerButton palette={palette} compact onClick={onTransfer} style={{ minHeight: 36 }}>
             <ArrowLeftRight size={13} /> Transf.
           </LedgerButton>
-          <LedgerButton palette={palette} compact onClick={onOpenConsultas}>
+          <LedgerButton palette={palette} compact onClick={onOpenConsultas} style={{ minHeight: 36 }}>
             <MessageSquare size={13} /> IA
           </LedgerButton>
         </div>
 
-        <div style={{ display: 'flex', gap: 6 }}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            blurActiveElement();
+          }}
+          style={{ display: 'flex', flexDirection: 'column', gap: 6 }}
+        >
           <div
             className="ledger-input"
             style={{
-              flex: 1,
-              height: 32,
-              padding: '0 9px',
+              height: 40,
+              padding: '0 8px 0 10px',
               borderRadius: 3,
               border: `1px solid ${palette.border}`,
               background: palette.bg,
               display: 'flex',
               alignItems: 'center',
-              gap: 6,
+              gap: 7,
             }}
           >
-            <Search size={13} color={palette.muted} />
+            <Search size={15} color={palette.muted} style={{ flexShrink: 0 }} />
             <input
+              type="search"
+              enterKeyHint="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Filtrar descrição, categoria, meio..."
-              style={{ flex: 1, minWidth: 0, width: '100%', border: 'none', outline: 'none', background: 'transparent', color: palette.ink, fontSize: 12 }}
+              style={{
+                flex: 1,
+                minWidth: 0,
+                width: '100%',
+                border: 'none',
+                outline: 'none',
+                background: 'transparent',
+                color: palette.ink,
+                fontSize: 14,
+              }}
             />
+            {search.length > 0 && (
+              <button
+                type="button"
+                aria-label="Limpar busca"
+                onClick={() => {
+                  triggerHaptic('selection');
+                  setSearch('');
+                }}
+                style={{
+                  width: 30,
+                  height: 30,
+                  borderRadius: 3,
+                  border: 'none',
+                  background: 'transparent',
+                  color: palette.muted,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                }}
+              >
+                <X size={15} />
+              </button>
+            )}
           </div>
-          <LedgerButton
-            palette={palette}
-            compact
-            onClick={() =>
-              setStatusFilter((s) => (s === 'all' ? 'pending' : s === 'pending' ? 'paid' : 'all'))
-            }
+
+          <ToggleButtonGroup
+            exclusive
+            fullWidth
+            size="small"
+            value={statusFilter}
+            onChange={(_e, next: 'all' | 'paid' | 'pending' | null) => {
+              if (next) {
+                triggerHaptic('selection');
+                setStatusFilter(next);
+              }
+            }}
+            aria-label="Filtrar situação dos lançamentos"
           >
-            {statusFilter === 'all' ? 'Todos ▾' : statusFilter === 'paid' ? 'Pagos ▾' : 'Pend. ▾'}
-          </LedgerButton>
-        </div>
+            <ToggleButton value="all" sx={{ height: 32, py: 0, fontSize: 11.5 }}>
+              Todos
+            </ToggleButton>
+            <ToggleButton value="pending" sx={{ height: 32, py: 0, fontSize: 11.5 }}>
+              Pendentes
+            </ToggleButton>
+            <ToggleButton value="paid" sx={{ height: 32, py: 0, fontSize: 11.5 }}>
+              Pagos
+            </ToggleButton>
+          </ToggleButtonGroup>
+        </form>
       </div>
 
       {/* Ledger Header */}

@@ -1,5 +1,5 @@
 import TextField from '@mui/material/TextField';
-import type { InputHTMLAttributes } from 'react';
+import type { InputHTMLAttributes, Ref } from 'react';
 import type { ClassicPalette } from '../../theme/classicTokens';
 
 interface LedgerTextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -7,6 +7,7 @@ interface LedgerTextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   palette: ClassicPalette;
   tabular?: boolean;
   tall?: boolean;
+  inputRef?: Ref<HTMLInputElement>;
 }
 
 // Static module-level sx objects avoid per-render Emotion serialization; borders & colors
@@ -17,8 +18,8 @@ const REGULAR_FIELD_SX = {
 } as const;
 
 const TALL_FIELD_SX = {
-  '& .MuiOutlinedInput-root': { height: 38 },
-  '& .MuiOutlinedInput-input': { py: '6px', px: '10px', minWidth: 0 },
+  '& .MuiOutlinedInput-root': { height: 44, fontSize: 15 },
+  '& .MuiOutlinedInput-input': { py: '10px', px: '11px', minWidth: 0 },
 } as const;
 
 /** Clean Classic bordered text input backed by Material UI `TextField`. */
@@ -27,6 +28,7 @@ export function LedgerTextField({
   palette,
   tabular = false,
   tall = false,
+  inputRef,
   style,
   className,
   value,
@@ -43,7 +45,12 @@ export function LedgerTextField({
   required,
   readOnly,
   autoComplete,
+  autoCapitalize,
+  autoCorrect,
+  spellCheck,
+  pattern,
   inputMode,
+  enterKeyHint,
   onKeyDown,
   onFocus,
   onBlur,
@@ -75,6 +82,7 @@ export function LedgerTextField({
         autoFocus={autoFocus}
         required={required}
         autoComplete={autoComplete}
+        inputRef={inputRef}
         size="small"
         fullWidth
         variant="outlined"
@@ -86,6 +94,11 @@ export function LedgerTextField({
             maxLength,
             readOnly,
             inputMode,
+            enterKeyHint,
+            autoCapitalize,
+            autoCorrect,
+            spellCheck,
+            pattern,
             className: tabular ? 'tabular' : undefined,
             onKeyDown,
             onFocus,

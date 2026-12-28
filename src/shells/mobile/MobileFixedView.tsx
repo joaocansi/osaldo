@@ -15,6 +15,7 @@ import { LedgerButton } from '../../components/shared/LedgerButton';
 import { MethodIcon } from '../../components/shared/MethodIcon';
 import { StatusBadge } from '../../components/shared/StatusBadge';
 import type { ClassicPalette } from '../../theme/classicTokens';
+import { triggerHaptic } from '../../utils/haptics';
 
 interface MobileFixedViewProps {
   rows: FinanceTransaction[];
@@ -103,7 +104,7 @@ export const MobileFixedView = memo(function MobileFixedView({
     filter === 'installment' ? 'installment' : 'recurring';
 
   return (
-    <div style={{ flex: 1, overflowY: 'auto', background: palette.canvas }}>
+    <div style={{ flex: 1, overflowY: 'auto', overscrollBehaviorY: 'contain', background: palette.canvas }}>
       {/* Top Action & View Mode Bar */}
       <div
         style={{
@@ -285,7 +286,10 @@ export const MobileFixedView = memo(function MobileFixedView({
                   <button
                     key={day}
                     type="button"
-                    onClick={() => setSelectedDay(day)}
+                    onClick={() => {
+                      triggerHaptic('selection');
+                      setSelectedDay(day);
+                    }}
                     className="tabular"
                     style={{
                       height: 44,

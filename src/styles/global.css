@@ -100,6 +100,15 @@ textarea {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+button,
+a,
+[role='button'],
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
 /* -------------------------------------------------------------------------
  * Classic Tactile Micro-Interactions & Keyboard Focus Visibility
  * ------------------------------------------------------------------------- */
@@ -124,34 +133,9 @@ a:focus-visible,
   transform: translateY(0.5px);
 }
 
-.ledger-btn--primary:hover:not(:disabled) {
-  background: var(--saldo-hover-accent-bg) !important;
-  border-color: var(--saldo-hover-accent-bg) !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
-}
-
-.ledger-btn--secondary:hover:not(:disabled) {
-  background: var(--saldo-hover-surface) !important;
-  border-color: var(--saldo-hover-border) !important;
-}
-
-.ledger-btn--danger:hover:not(:disabled) {
-  filter: brightness(0.92);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
-}
-
-.ledger-btn--ghost:hover:not(:disabled) {
-  background: var(--saldo-hover-surface) !important;
-  color: var(--saldo-ink) !important;
-}
-
 /* Form controls (text inputs, currency wrapper, select & date triggers) */
 .ledger-input {
   transition: border-color 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
-}
-
-.ledger-input:hover:not(:disabled) {
-  border-color: var(--saldo-hover-border) !important;
 }
 
 .ledger-input:focus,
@@ -160,12 +144,11 @@ a:focus-visible,
   box-shadow: 0 0 0 2px var(--saldo-focus-ring-soft);
 }
 
-/* Dropdown & listbox options (unified hover + keyboard highlight) */
+/* Dropdown & listbox options */
 .ledger-option {
   transition: background-color 85ms ease, color 85ms ease, box-shadow 85ms ease;
 }
 
-.ledger-option:hover,
 .ledger-option--highlighted {
   background: var(--saldo-hover-row) !important;
   box-shadow: inset 3px 0 0 var(--saldo-accent-fg);
@@ -176,24 +159,9 @@ a:focus-visible,
   transition: background-color 110ms ease, color 110ms ease, border-color 110ms ease;
 }
 
-.ledger-nav-tab:hover:not([aria-current='page']) {
-  background: var(--saldo-hover-surface) !important;
-  color: var(--saldo-ink) !important;
-}
-
 /* Segmented tabs / filter pills / subtle chrome buttons */
 .ledger-chip {
   transition: background-color 110ms ease, border-color 110ms ease, color 110ms ease;
-}
-
-.ledger-chip:hover:not(:disabled) {
-  background: var(--saldo-hover-surface) !important;
-  border-color: var(--saldo-hover-border) !important;
-}
-
-.ledger-chip--active:hover:not(:disabled) {
-  background: var(--saldo-hover-accent-bg) !important;
-  border-color: var(--saldo-hover-accent-bg) !important;
 }
 
 /* Subtle icon action buttons (edit, trash, open detail, close, steppers) */
@@ -202,28 +170,14 @@ a:focus-visible,
   transition: background-color 110ms ease, color 110ms ease, border-color 110ms ease, transform 75ms ease;
 }
 
-.ledger-icon-btn:hover:not(:disabled) {
-  background: var(--saldo-hover-surface) !important;
-  color: var(--saldo-ink) !important;
-}
-
 .ledger-icon-btn:active:not(:disabled) {
   transform: translateY(0.5px);
 }
 
-.ledger-icon-btn--danger:hover:not(:disabled) {
-  background: var(--saldo-red-bg) !important;
-  color: var(--saldo-red) !important;
-}
-
 /* Clickable status badges (PAGO / PEND) */
 .ledger-badge-btn {
+  position: relative;
   transition: filter 100ms ease, transform 75ms ease, box-shadow 100ms ease;
-}
-
-.ledger-badge-btn:hover {
-  filter: brightness(0.95);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 }
 
 .ledger-badge-btn:active {
@@ -235,22 +189,98 @@ a:focus-visible,
   transition: background-color 95ms ease;
 }
 
-.ledger-row:hover {
-  background: var(--saldo-hover-row) !important;
-}
-
 /* Calendar day & month cells */
 .ledger-day-cell {
   transition: background-color 100ms ease, border-color 100ms ease, box-shadow 100ms ease, transform 75ms ease;
 }
 
-.ledger-day-cell:hover {
-  border-color: var(--saldo-accent-fg) !important;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.09);
-}
-
 .ledger-day-cell:active {
   transform: translateY(0.5px);
+}
+
+/* Restrict hover highlights to fine-pointer devices to prevent sticky hover on touch WebViews. */
+@media (hover: hover) and (pointer: fine) {
+  .ledger-btn--primary:hover:not(:disabled) {
+    background: var(--saldo-hover-accent-bg) !important;
+    border-color: var(--saldo-hover-accent-bg) !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+  }
+
+  .ledger-btn--secondary:hover:not(:disabled) {
+    background: var(--saldo-hover-surface) !important;
+    border-color: var(--saldo-hover-border) !important;
+  }
+
+  .ledger-btn--danger:hover:not(:disabled) {
+    filter: brightness(0.92);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+  }
+
+  .ledger-btn--ghost:hover:not(:disabled) {
+    background: var(--saldo-hover-surface) !important;
+    color: var(--saldo-ink) !important;
+  }
+
+  .ledger-input:hover:not(:disabled) {
+    border-color: var(--saldo-hover-border) !important;
+  }
+
+  .ledger-option:hover {
+    background: var(--saldo-hover-row) !important;
+    box-shadow: inset 3px 0 0 var(--saldo-accent-fg);
+  }
+
+  .ledger-nav-tab:hover:not([aria-current='page']) {
+    background: var(--saldo-hover-surface) !important;
+    color: var(--saldo-ink) !important;
+  }
+
+  .ledger-chip:hover:not(:disabled) {
+    background: var(--saldo-hover-surface) !important;
+    border-color: var(--saldo-hover-border) !important;
+  }
+
+  .ledger-chip--active:hover:not(:disabled) {
+    background: var(--saldo-hover-accent-bg) !important;
+    border-color: var(--saldo-hover-accent-bg) !important;
+  }
+
+  .ledger-icon-btn:hover:not(:disabled) {
+    background: var(--saldo-hover-surface) !important;
+    color: var(--saldo-ink) !important;
+  }
+
+  .ledger-icon-btn--danger:hover:not(:disabled) {
+    background: var(--saldo-red-bg) !important;
+    color: var(--saldo-red) !important;
+  }
+
+  .ledger-badge-btn:hover {
+    filter: brightness(0.95);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  }
+
+  .ledger-row:hover {
+    background: var(--saldo-hover-row) !important;
+  }
+
+  .ledger-day-cell:hover {
+    border-color: var(--saldo-accent-fg) !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.09);
+  }
+}
+
+/* Crisp touch press feedback + generous invisible hit-area for clickable status badges on mobile. */
+@media (pointer: coarse) {
+  .ledger-row:active {
+    background: var(--saldo-hover-row) !important;
+  }
+
+  .ledger-badge-btn::after {
+    content: '';
+    position: absolute;
+    inset: -8px -6px;
+  }
 }
 
 /* Progress bars */

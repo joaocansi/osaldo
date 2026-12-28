@@ -7,8 +7,10 @@ import Select from '@mui/material/Select';
 import { Check, ChevronDown } from 'lucide-react';
 import { memo, useMemo, useState, type ReactNode } from 'react';
 import type { AccountKind } from '../../api/types';
+import { blurActiveElement } from '../../hooks/useMobileViewport';
 import type { PlatformKind } from '../../hooks/usePlatform';
 import type { ClassicPalette } from '../../theme/classicTokens';
+import { triggerHaptic } from '../../utils/haptics';
 import { AdaptiveModal } from './AdaptiveModal';
 import { CategoryIcon } from './CategoryIcon';
 import { MethodIcon } from './MethodIcon';
@@ -91,9 +93,9 @@ const SUBHEADER_DESKTOP_SX = { px: '10px' } as const;
 const SUBHEADER_MOBILE_SX = { px: '14px', py: 0 } as const;
 const MOBILE_LIST_SX = { mx: '-12px', my: '-12px' } as const;
 const MOBILE_ROW_SX = {
-  minHeight: 46,
+  minHeight: 50,
   px: '14px',
-  py: '8px',
+  py: '10px',
   borderBottom: '1px solid var(--saldo-grid)',
   display: 'flex',
   alignItems: 'center',
@@ -106,10 +108,10 @@ const MOBILE_ROW_SX = {
 } as const;
 
 const MOBILE_TRIGGER_SX = {
-  minHeight: 38,
+  minHeight: 44,
   width: '100%',
   minWidth: 0,
-  px: '10px',
+  px: '11px',
   borderRadius: '3px',
   border: '1px solid var(--saldo-border)',
   bgcolor: 'var(--saldo-bg)',
@@ -117,9 +119,10 @@ const MOBILE_TRIGGER_SX = {
   alignItems: 'center',
   justifyContent: 'space-between',
   gap: '6px',
-  fontSize: 13,
+  fontSize: 14,
   fontWeight: 600,
   textAlign: 'left',
+  touchAction: 'manipulation',
   '&:hover:not(:disabled)': {
     borderColor: 'var(--saldo-hover-border)',
     bgcolor: 'var(--saldo-hover-surface)',
@@ -206,7 +209,11 @@ export const AdaptiveSelect = memo(function AdaptiveSelect({
 
         <ButtonBase
           disabled={disabled}
-          onClick={() => !disabled && setOpen(true)}
+          onClick={() => {
+            if (disabled) return;
+            blurActiveElement();
+            setOpen(true);
+          }}
           sx={MOBILE_TRIGGER_SX}
           style={{
             color: selected ? palette.ink : palette.muted,
@@ -276,6 +283,7 @@ export const AdaptiveSelect = memo(function AdaptiveSelect({
                         key={opt.value}
                         selected={active}
                         onClick={() => {
+                          triggerHaptic('selection');
                           onChange(opt.value);
                           setOpen(false);
                         }}

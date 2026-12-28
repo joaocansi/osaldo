@@ -1,7 +1,7 @@
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
-import { ArrowUpDown } from 'lucide-react';
-import { memo, useMemo, useRef, useState } from 'react';
+import { ArrowUpDown, ChevronDown, ChevronUp } from 'lucide-react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import {
   FINANCE_CATEGORIES,
   formatBrl,
@@ -18,12 +18,15 @@ import { MobileCategorySheet } from '../components/mobile/MobileCategorySheet';
 import { AdaptiveDateField } from '../components/shared/AdaptiveDateField';
 import { AdaptiveModal } from '../components/shared/AdaptiveModal';
 import { AdaptiveSelect, type SelectOption } from '../components/shared/AdaptiveSelect';
+import { CategoryIcon } from '../components/shared/CategoryIcon';
 import { LedgerButton } from '../components/shared/LedgerButton';
 import { LedgerCurrencyInput } from '../components/shared/LedgerCurrencyInput';
 import { LedgerTextField } from '../components/shared/LedgerTextField';
+import { blurActiveElement } from '../hooks/useMobileViewport';
 import { useModalPresence } from '../hooks/useModalPresence';
 import type { PlatformKind } from '../hooks/usePlatform';
 import type { ClassicPalette } from '../theme/classicTokens';
+import { triggerHaptic } from '../utils/haptics';
 
 const CATEGORY_OPTIONS: SelectOption[] = FINANCE_CATEGORIES.map((c) => ({
   value: c,
@@ -56,7 +59,10 @@ const STATUS_OPTIONS_INCOME: SelectOption[] = [
 
 const TOGGLE_GROUP_SX = { width: '100%' } as const;
 const TOGGLE_BTN_DESKTOP_SX = { py: '5px', px: '10px', fontSize: 12, fontWeight: 600 } as const;
-const TOGGLE_BTN_MOBILE_SX = { py: '5px', px: '6px', fontSize: 11.5, fontWeight: 600 } as const;
+const TOGGLE_BTN_MOBILE_SX = { py: '8px', px: '6px', minHeight: 40, fontSize: 12.5, fontWeight: 600 } as const;
+
+const QUICK_EXPENSE_CATEGORIES = ['Alimentação', 'Transporte', 'Moradia', 'Saúde', 'Lazer', 'Compras'] as const;
+const QUICK_INCOME_CATEGORIES = ['Salário', 'Freelance', 'Investimentos', 'Outros'] as const;
 
 interface TransactionModalProps {
   open: boolean;
@@ -234,6 +240,21 @@ function TransactionModalContent(props: TransactionModalProps) {
   const [notes, setNotes] = useState(initial.notes);
   const [err, setErr] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(
+    () =>
+      !isMobile ||
+      recurringOnly ||
+      initial.mode !== 'single' ||
+      initial.status !== 'paid' ||
+      Boolean(initial.notes.trim()),
+  );
+  const errRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (err && isMobile) {
+      errRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [err, isMobile]);
 
   const pickDifferentCashAccount = (excludeId: string, preferred?: string | null): string =>
     findDifferentCashAccount(cashAccounts, excludeId, preferred);
@@ -376,6 +397,13 @@ function TransactionModalContent(props: TransactionModalProps) {
     ? ['expense', 'income']
     : ['expense', 'income', 'transfer'];
 
+  const quickCategories =
+    txType === 'income' ? QUICK_INCOME_CATEGORIES : QUICK_EXPENSE_CATEGORIES;
+  const statusLabel = statusOptions.find((o) => o.value === status)?.label ?? 'Pago';
+  const recurrenceLabel =
+    mode === 'recurring' ? 'Fixa mensal' : mode === 'installment' ? `${installmentCount}x` : 'Única';
+  const showAdvancedBlock = !isMobile || moreOpen;
+
   const formContent = (
     <>
       {!editingTx && (
@@ -385,7 +413,10 @@ function TransactionModalContent(props: TransactionModalProps) {
           size="small"
           value={txType}
           onChange={(_e, next: TransactionType | null) => {
-            if (next) handleSelectTxType(next);
+            if (next) {
+              triggerHaptic('selection');
+              handleSelectTxType(next);
+            }
           }}
           sx={TOGGLE_GROUP_SX}
         >
@@ -418,6 +449,7 @@ function TransactionModalContent(props: TransactionModalProps) {
         palette={palette}
         large={isMobile}
         autoFocus={!isMobile}
+        enterKeyHint="next"
       />
 
       <LedgerTextField
@@ -427,6 +459,8 @@ function TransactionModalContent(props: TransactionModalProps) {
         onChange={(e) => setName(e.target.value)}
         palette={palette}
         tall={isMobile}
+        autoCapitalize="sentences"
+        enterKeyHint={showAdvancedBlock ? 'next' : 'done'}
       />
 
       {txType === 'transfer' ? (
@@ -460,10 +494,11 @@ function TransactionModalContent(props: TransactionModalProps) {
           <div style={{ display: 'flex', justifyContent: 'center' }}>
             <LedgerButton
               palette={palette}
-              compact
+              compact={!isMobile}
               disabled={transferNeedsTwoAccounts || !accountId || !targetAccountId}
               onClick={() => {
                 if (!accountId || !targetAccountId || accountId === targetAccountId) return;
+                triggerHaptic('selection');
                 const prev = accountId;
                 setAccountId(targetAccountId);
                 setTargetAccountId(prev);
@@ -500,12 +535,61 @@ function TransactionModalContent(props: TransactionModalProps) {
           />
 
           {isMobile ? (
-            <MobileCategorySheet
-              label="Categoria *"
-              value={category}
-              onChange={setCategory}
-              palette={palette}
-            />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <MobileCategorySheet
+                label="Categoria *"
+                value={category}
+                onChange={setCategory}
+                palette={palette}
+              />
+              <div
+                style={{
+                  display: 'flex',
+                  gap: 6,
+                  overflowX: 'auto',
+                  paddingBottom: 2,
+                  WebkitOverflowScrolling: 'touch',
+                }}
+              >
+                {quickCategories.map((cat) => {
+                  const active = cat === category;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => {
+                        blurActiveElement();
+                        triggerHaptic('selection');
+                        setCategory(cat);
+                      }}
+                      style={{
+                        height: 32,
+                        padding: '0 9px',
+                        borderRadius: 3,
+                        border: `1px solid ${active ? palette.accentBg : palette.border}`,
+                        background: active ? palette.accentBg : palette.toolbar,
+                        color: active ? palette.accentInk : palette.ink,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 5,
+                        fontSize: 11.5,
+                        fontWeight: 600,
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <CategoryIcon
+                        category={cat}
+                        size={12}
+                        color={active ? palette.accentInk : palette.muted}
+                      />
+                      {cat}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           ) : (
             <AdaptiveSelect
               platform="desktop"
@@ -521,61 +605,115 @@ function TransactionModalContent(props: TransactionModalProps) {
 
       <AdaptiveDateField platform={platform} label="Data" value={date} onChange={setDate} palette={palette} />
 
-      {/* Situação and Repetição cleanly separated side-by-side */}
-      <div style={{ display: 'grid', gridTemplateColumns: editingTx ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) minmax(0, 1fr)', gap: 8, width: '100%', minWidth: 0 }}>
-        <AdaptiveSelect
-          platform={platform}
-          label="Situação"
-          sheetTitle="Situação do lançamento"
-          value={status}
-          options={statusOptions}
-          onChange={(v) => setStatus(v as TransactionStatus)}
-          palette={palette}
-        />
-
-        {!editingTx && (
-          <AdaptiveSelect
-            platform={platform}
-            label="Repetição"
-            sheetTitle="Repetição"
-            value={mode}
-            options={recurrenceOptions}
-            onChange={(v) => setMode(v as RecurrenceMode)}
-            palette={palette}
-          />
-        )}
-      </div>
-
-      {!editingTx && mode === 'installment' && (
-        <LedgerTextField
-          label="Número de parcelas (2 a 60)"
-          type="number"
-          min={2}
-          max={60}
-          value={installmentCount}
-          onChange={(e) => setInstallmentCount(e.target.value)}
-          palette={palette}
-          tabular
-          tall={isMobile}
-        />
+      {isMobile && (
+        <button
+          type="button"
+          onClick={() => {
+            blurActiveElement();
+            triggerHaptic('selection');
+            setMoreOpen((v) => !v);
+          }}
+          style={{
+            width: '100%',
+            minHeight: 40,
+            padding: '0 10px',
+            borderRadius: 3,
+            border: `1px solid ${palette.border}`,
+            background: palette.toolbar,
+            color: palette.ink,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8,
+            fontSize: 12,
+            fontWeight: 600,
+            cursor: 'pointer',
+          }}
+        >
+          <span>
+            Mais opções{' '}
+            <span style={{ color: palette.muted, fontWeight: 500 }}>
+              · {statusLabel}
+              {!editingTx ? ` · ${recurrenceLabel}` : ''}
+              {notes.trim() ? ' · Com obs.' : ''}
+            </span>
+          </span>
+          {moreOpen ? <ChevronUp size={15} color={palette.muted} /> : <ChevronDown size={15} color={palette.muted} />}
+        </button>
       )}
 
-      <LedgerTextField
-        label="Observações (opcional)"
-        placeholder="Detalhes adicionais"
-        value={notes}
-        onChange={(e) => setNotes(e.target.value)}
-        palette={palette}
-        tall={isMobile}
-      />
+      {showAdvancedBlock && (
+        <>
+          {/* Situação and Repetição cleanly separated side-by-side */}
+          <div style={{ display: 'grid', gridTemplateColumns: editingTx ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) minmax(0, 1fr)', gap: 8, width: '100%', minWidth: 0 }}>
+            <AdaptiveSelect
+              platform={platform}
+              label="Situação"
+              sheetTitle="Situação do lançamento"
+              value={status}
+              options={statusOptions}
+              onChange={(v) => setStatus(v as TransactionStatus)}
+              palette={palette}
+            />
 
-      {err && <div style={{ fontSize: 12, fontWeight: 600, color: palette.red }}>{err}</div>}
+            {!editingTx && (
+              <AdaptiveSelect
+                platform={platform}
+                label="Repetição"
+                sheetTitle="Repetição"
+                value={mode}
+                options={recurrenceOptions}
+                onChange={(v) => setMode(v as RecurrenceMode)}
+                palette={palette}
+              />
+            )}
+          </div>
+
+          {!editingTx && mode === 'installment' && (
+            <LedgerTextField
+              label="Número de parcelas (2 a 60)"
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={2}
+              value={installmentCount}
+              onChange={(e) => setInstallmentCount(e.target.value.replace(/\D/g, '').slice(0, 2))}
+              palette={palette}
+              tabular
+              tall={isMobile}
+              enterKeyHint="next"
+            />
+          )}
+
+          <LedgerTextField
+            label="Observações (opcional)"
+            placeholder="Detalhes adicionais"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            palette={palette}
+            tall={isMobile}
+            autoCapitalize="sentences"
+            enterKeyHint="done"
+          />
+        </>
+      )}
+
+      {err && (
+        <div ref={errRef} style={{ fontSize: 12, fontWeight: 600, color: palette.red }}>
+          {err}
+        </div>
+      )}
     </>
   );
 
   const footer = (
     <>
-      <LedgerButton palette={palette} onClick={onClose} fullWidth={isMobile}>
+      <LedgerButton
+        palette={palette}
+        onClick={onClose}
+        fullWidth={isMobile}
+        style={isMobile ? { minHeight: 42 } : undefined}
+      >
         Cancelar
       </LedgerButton>
       <LedgerButton
@@ -584,6 +722,7 @@ function TransactionModalContent(props: TransactionModalProps) {
         variant="primary"
         disabled={saving || transferNeedsTwoAccounts}
         fullWidth={isMobile}
+        style={isMobile ? { minHeight: 42 } : undefined}
       >
         {saving ? 'Salvando...' : editingTx ? 'Salvar alterações' : 'Salvar lançamento'}
       </LedgerButton>

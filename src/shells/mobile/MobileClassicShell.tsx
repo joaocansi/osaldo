@@ -1,10 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
+import Alert from '@mui/material/Alert';
+import Snackbar from '@mui/material/Snackbar';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { FinanceTransaction } from '../../api/types';
 import { MobileBottomNav, type MobileMainTab } from '../../components/mobile/MobileBottomNav';
 import { MobileHeader } from '../../components/mobile/MobileHeader';
 import { MobileQuickActionSheet } from '../../components/mobile/MobileQuickActionSheet';
 import { prefetchDefaultAnalytics } from '../../hooks/useAnalyticsRange';
+import { useMobileBackHandler } from '../../hooks/useMobileBackHandler';
+import { blurActiveElement, useMobileViewport } from '../../hooks/useMobileViewport';
 import type { useSaldoApp } from '../../hooks/useSaldoApp';
 import type { ClassicPalette } from '../../theme/classicTokens';
+import { syncAndroidSystemBars, triggerHaptic } from '../../utils/haptics';
 import { AnalyticsView } from '../shared/AnalyticsView';
 import { ConsultasView } from '../shared/ConsultasView';
 import { SettingsView } from '../shared/SettingsView';
@@ -16,6 +22,8 @@ import { MobileFixedView } from './MobileFixedView';
 import { MobileMoreView } from './MobileMoreView';
 import { MobileRazaoView } from './MobileRazaoView';
 
+const MORE_SUBSCREENS = new Set<MobileMainTab>(['analytics', 'fixed', 'consultas', 'settings']);
+
 interface MobileClassicShellProps {
   app: ReturnType<typeof useSaldoApp>;
   palette: ClassicPalette;
@@ -23,16 +31,60 @@ interface MobileClassicShellProps {
 
 /**
  * Thin Mobile Classic Shell aggregator:
- * - Hides the month selector on non-temporal views (`Mais` and `Configurações`)
- * - Keeps `Análises & Metas` integrated inside the main shell (Header + Bottom Bar)
- * - Delegates all 7 modals to the shared `useShellModals` + `ShellModalsHost`
+ * - Drives mobile WebView keyboard viewport handling (`useMobileViewport`) and hides
+ *   the bottom navigation bar while the virtual keyboard is open
+ * - Syncs Android system status/navigation bar contrast with Saldo Light/Dark themes
+ * - Integrates Android native Back gesture navigation across sub-screens and tabs
+ * - Provides lightweight confirmation toasts + native haptic feedback for ledger actions
  */
 export function MobileClassicShell({ app, palette }: MobileClassicShellProps) {
   const [activeTab, setActiveTab] = useState<MobileMainTab>('razao');
   const [quickOpen, setQuickOpen] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
 
-  const modals = useShellModals(app);
+  const { keyboardOpen } = useMobileViewport(true);
+  const mobileApp = useMemo(
+    () => ({
+      ...app,
+      createTransaction: async (...args: Parameters<typeof app.createTransaction>) => {
+        await app.createTransaction(...args);
+        triggerHaptic('confirm');
+        setToast('Lançamento salvo.');
+      },
+      updateTransaction: async (...args: Parameters<typeof app.updateTransaction>) => {
+        await app.updateTransaction(...args);
+        triggerHaptic('confirm');
+        setToast('Lançamento atualizado.');
+      },
+      deleteTransaction: async (...args: Parameters<typeof app.deleteTransaction>) => {
+        await app.deleteTransaction(...args);
+        triggerHaptic('medium');
+        setToast('Lançamento excluído.');
+      },
+      saveAccount: async (...args: Parameters<typeof app.saveAccount>) => {
+        await app.saveAccount(...args);
+        triggerHaptic('confirm');
+        setToast('Conta salva.');
+      },
+      saveBudget: async (...args: Parameters<typeof app.saveBudget>) => {
+        await app.saveBudget(...args);
+        triggerHaptic('confirm');
+        setToast('Meta salva.');
+      },
+      payCardInvoice: async (...args: Parameters<typeof app.payCardInvoice>) => {
+        await app.payCardInvoice(...args);
+        triggerHaptic('confirm');
+        setToast('Pagamento registrado.');
+      },
+    }),
+    [app],
+  );
+  const modals = useShellModals(mobileApp);
   const { actions } = modals;
+
+  useEffect(() => {
+    syncAndroidSystemBars(palette.dark, palette.chrome);
+  }, [palette.dark, palette.chrome]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -41,14 +93,65 @@ export function MobileClassicShell({ app, palette }: MobileClassicShellProps) {
     return () => clearTimeout(timer);
   }, [app.monthKey, app.revision]);
 
+  // Base shell back-button handler (lowest priority in the LIFO stack):
+  // sub-screens inside `Mais` -> return to `Mais`; other main tabs -> return to `Razão`.
+  useMobileBackHandler(activeTab !== 'razao', () => {
+    blurActiveElement();
+    if (MORE_SUBSCREENS.has(activeTab)) {
+      setActiveTab('more');
+      return true;
+    }
+    if (activeTab !== 'razao') {
+      setActiveTab('razao');
+      return true;
+    }
+    return false;
+  });
+
   const handleSelectTab = useCallback((t: MobileMainTab) => {
+    blurActiveElement();
     setActiveTab(t);
   }, []);
-  const handleOpenConsultas = useCallback(() => setActiveTab('consultas'), []);
-  const handleOpenAnalytics = useCallback(() => setActiveTab('analytics'), []);
-  const handleOpenSettings = useCallback(() => setActiveTab('settings'), []);
-  const handleOpenQuick = useCallback(() => setQuickOpen(true), []);
+  const handleOpenConsultas = useCallback(() => {
+    blurActiveElement();
+    setActiveTab('consultas');
+  }, []);
+  const handleOpenAnalytics = useCallback(() => {
+    blurActiveElement();
+    setActiveTab('analytics');
+  }, []);
+  const handleOpenSettings = useCallback(() => {
+    blurActiveElement();
+    setActiveTab('settings');
+  }, []);
+  const handleOpenQuick = useCallback(() => {
+    blurActiveElement();
+    setQuickOpen(true);
+  }, []);
   const handleCloseQuick = useCallback(() => setQuickOpen(false), []);
+
+  const handleTogglePaidWithFeedback = useCallback(
+    (tx: FinanceTransaction) => {
+      triggerHaptic('confirm');
+      actions.handleTogglePaid(tx);
+      const nextPaid = tx.status !== 'paid';
+      setToast(
+        nextPaid
+          ? tx.type === 'income'
+            ? 'Marcado como recebido.'
+            : 'Marcado como pago.'
+          : 'Marcado como pendente.',
+      );
+    },
+    [actions.handleTogglePaid],
+  );
+
+  const handleDeleteTxWithFeedback = useCallback(
+    (tx: FinanceTransaction) => {
+      actions.handleDeleteTx(tx);
+    },
+    [actions.handleDeleteTx],
+  );
 
   if (!app.hydration || !app.dashboard) return null;
 
@@ -92,9 +195,9 @@ export function MobileClassicShell({ app, palette }: MobileClassicShellProps) {
           onTransfer={actions.handleNewTransferBlank}
           onOpenConsultas={handleOpenConsultas}
           onOpenAnalytics={handleOpenAnalytics}
-          onTogglePaid={actions.handleTogglePaid}
+          onTogglePaid={handleTogglePaidWithFeedback}
           onEditTx={actions.handleEditTx}
-          onDeleteTx={actions.handleDeleteTx}
+          onDeleteTx={handleDeleteTxWithFeedback}
         />
       )}
 
@@ -109,9 +212,9 @@ export function MobileClassicShell({ app, palette }: MobileClassicShellProps) {
           onTransfer={actions.handleNewTransfer}
           onEditAccount={actions.handleEditAccount}
           onNewInAccount={actions.handleNewInAccount}
-          onTogglePaid={actions.handleTogglePaid}
+          onTogglePaid={handleTogglePaidWithFeedback}
           onEditTx={actions.handleEditTx}
-          onDeleteTx={actions.handleDeleteTx}
+          onDeleteTx={handleDeleteTxWithFeedback}
         />
       )}
 
@@ -126,7 +229,7 @@ export function MobileClassicShell({ app, palette }: MobileClassicShellProps) {
           onPayInvoice={actions.handlePayInvoice}
           onEditCard={actions.handleEditCard}
           onEditTx={actions.handleEditTx}
-          onDeleteTx={actions.handleDeleteTx}
+          onDeleteTx={handleDeleteTxWithFeedback}
         />
       )}
 
@@ -151,9 +254,9 @@ export function MobileClassicShell({ app, palette }: MobileClassicShellProps) {
           palette={palette}
           onChangeViewMode={actions.handleChangeFixedViewMode}
           onNewFixed={actions.handleNewFixed}
-          onTogglePaid={actions.handleTogglePaid}
+          onTogglePaid={handleTogglePaidWithFeedback}
           onEditTx={actions.handleEditTx}
-          onDeleteTx={actions.handleDeleteTx}
+          onDeleteTx={handleDeleteTxWithFeedback}
         />
       )}
 
@@ -196,13 +299,15 @@ export function MobileClassicShell({ app, palette }: MobileClassicShellProps) {
         />
       )}
 
-      <MobileBottomNav
-        activeTab={activeTab}
-        onSelectTab={handleSelectTab}
-        onPressCenterAction={handleOpenQuick}
-        onLongPressVoice={actions.handleVoiceEntry}
-        palette={palette}
-      />
+      {!keyboardOpen && (
+        <MobileBottomNav
+          activeTab={activeTab}
+          onSelectTab={handleSelectTab}
+          onPressCenterAction={handleOpenQuick}
+          onLongPressVoice={actions.handleVoiceEntry}
+          palette={palette}
+        />
+      )}
 
       <MobileQuickActionSheet
         open={quickOpen}
@@ -213,7 +318,30 @@ export function MobileClassicShell({ app, palette }: MobileClassicShellProps) {
         palette={palette}
       />
 
-      <ShellModalsHost platform="mobile" app={app} modals={modals} palette={palette} />
+      <ShellModalsHost platform="mobile" app={mobileApp} modals={modals} palette={palette} />
+
+      <Snackbar
+        open={Boolean(toast)}
+        autoHideDuration={2400}
+        onClose={() => setToast(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        sx={{ bottom: { xs: keyboardOpen ? 12 : 68 } }}
+      >
+        <Alert
+          severity="success"
+          variant="outlined"
+          onClose={() => setToast(null)}
+          sx={{
+            bgcolor: palette.greenBg,
+            color: palette.green,
+            borderColor: palette.greenBorder,
+            fontSize: 12,
+            fontWeight: 600,
+          }}
+        >
+          {toast}
+        </Alert>
+      </Snackbar>
     </div>
   );
 }

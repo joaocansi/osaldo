@@ -2,16 +2,20 @@ import Dialog from '@mui/material/Dialog';
 import IconButton from '@mui/material/IconButton';
 import SwipeableDrawer from '@mui/material/SwipeableDrawer';
 import { X } from 'lucide-react';
-import { useMemo, type FormEvent, type ReactNode } from 'react';
+import { useMemo, useRef, type FormEvent, type ReactNode } from 'react';
+import { handleAdaptiveFormKeyDown } from '../../hooks/useFormNavigation';
+import { useMobileBackHandler } from '../../hooks/useMobileBackHandler';
+import { blurActiveElement, useKeyboardOpen } from '../../hooks/useMobileViewport';
 import type { PlatformKind } from '../../hooks/usePlatform';
 import type { ClassicPalette } from '../../theme/classicTokens';
+import { MobileKeyboardAccessory } from '../mobile/MobileKeyboardAccessory';
 
 export interface AdaptiveModalProps {
   open: boolean;
   platform: PlatformKind;
   title: string;
   onClose: () => void;
-  /** Optional form submit handler; enables native Enter-to-submit and `type="submit"` CTA. */
+  /** Optional form submit handler; enables native Enter-to-submit (Desktop) and smart Next/Done (Mobile). */
   onSubmit?: () => void;
   palette: ClassicPalette;
   /** Desktop Dialog max width in pixels (default 500). */
@@ -30,43 +34,59 @@ const MOBILE_TRANSITION_DURATION = { enter: 210, exit: 170 } as const;
 const DESKTOP_TRANSITION_DURATION = { enter: 140, exit: 110 } as const;
 const MOBILE_MODAL_PROPS = { keepMounted: false } as const;
 
-const MOBILE_CLOSE_BTN_SX = { width: 32, height: 32 } as const;
+const MOBILE_CLOSE_BTN_SX = { width: 38, height: 38 } as const;
 const DESKTOP_CLOSE_BTN_SX = { width: 28, height: 28 } as const;
 
-const MOBILE_SLOT_PROPS_COMPACT = {
-  backdrop: {
-    sx: {
-      backgroundColor: 'rgba(8, 11, 16, 0.62)',
-      willChange: 'opacity',
-    },
+const MOBILE_PAPER_BASE = {
+  width: '100%',
+  maxWidth: 480,
+  mx: 'auto',
+  borderTopLeftRadius: '14px',
+  borderTopRightRadius: '14px',
+  borderTop: '1px solid var(--saldo-border)',
+  bgcolor: 'var(--saldo-bg)',
+  backgroundImage: 'none',
+  display: 'flex',
+  flexDirection: 'column',
+  overflow: 'hidden',
+  boxShadow: '0 -4px 12px rgba(0, 0, 0, 0.22)',
+  willChange: 'transform',
+  contain: 'layout style',
+} as const;
+
+const MOBILE_BACKDROP = {
+  sx: {
+    backgroundColor: 'rgba(8, 11, 16, 0.62)',
+    willChange: 'opacity',
   },
+} as const;
+
+const MOBILE_SLOT_PROPS_COMPACT = {
+  backdrop: MOBILE_BACKDROP,
   paper: {
     sx: {
-      width: '100%',
-      maxWidth: 480,
-      mx: 'auto',
-      maxHeight: '84dvh',
-      borderTopLeftRadius: '14px',
-      borderTopRightRadius: '14px',
-      borderTop: '1px solid var(--saldo-border)',
-      bgcolor: 'var(--saldo-bg)',
-      backgroundImage: 'none',
-      display: 'flex',
-      flexDirection: 'column',
-      overflow: 'hidden',
-      boxShadow: '0 -4px 12px rgba(0, 0, 0, 0.22)',
-      willChange: 'transform',
-      contain: 'layout style',
+      ...MOBILE_PAPER_BASE,
+      maxHeight: '86dvh',
     },
   },
 } as const;
 
 const MOBILE_SLOT_PROPS_FULL = {
-  backdrop: MOBILE_SLOT_PROPS_COMPACT.backdrop,
+  backdrop: MOBILE_BACKDROP,
   paper: {
     sx: {
-      ...MOBILE_SLOT_PROPS_COMPACT.paper.sx,
-      maxHeight: '92dvh',
+      ...MOBILE_PAPER_BASE,
+      maxHeight: '94dvh',
+    },
+  },
+} as const;
+
+const MOBILE_SLOT_PROPS_KEYBOARD = {
+  backdrop: MOBILE_BACKDROP,
+  paper: {
+    sx: {
+      ...MOBILE_PAPER_BASE,
+      maxHeight: '98dvh',
     },
   },
 } as const;
@@ -74,11 +94,9 @@ const MOBILE_SLOT_PROPS_FULL = {
 /**
  * Unified Classic Ledger modal container powered by Material UI:
  * - Desktop: MUI `Dialog` (focus trap, Esc, Portal, fast transition, crisp 4px radius).
- * - Mobile: MUI `SwipeableDrawer` (`anchor="bottom"`, native swipe-down dismiss, solid bottom
- *   anchoring, native Modal stacking so nested Select/Category drawers never clip).
- *
- * Uses static slotProps and semantic HTML wrappers instead of dynamic `<Box sx={...}>`
- * to minimize Emotion rule computation on first modal mount.
+ * - Mobile: MUI `SwipeableDrawer` (`anchor="bottom"`, native swipe-down dismiss, Android
+ *   back-button stacking, automatic keyboard-aware resizing, smart `Enter` -> Next field
+ *   traversal, and compact keyboard accessory toolbar).
  */
 export function AdaptiveModal({
   open,
@@ -93,6 +111,18 @@ export function AdaptiveModal({
   footer,
 }: AdaptiveModalProps) {
   const isMobile = platform === 'mobile';
+  const keyboardOpen = useKeyboardOpen();
+  const contentContainerRef = useRef<HTMLDivElement | null>(null);
+
+  const handleCloseClean = () => {
+    if (isMobile) blurActiveElement();
+    onClose();
+  };
+
+  useMobileBackHandler(isMobile && open, () => {
+    handleCloseClean();
+    return true;
+  });
 
   const desktopSlotProps = useMemo(
     () => ({
@@ -121,7 +151,16 @@ export function AdaptiveModal({
   );
 
   const bodyAndFooter = (
-    <>
+    <div
+      ref={contentContainerRef}
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        flex: 1,
+        minHeight: 0,
+        overflow: 'hidden',
+      }}
+    >
       <div
         style={{
           flex: 1,
@@ -132,24 +171,31 @@ export function AdaptiveModal({
           WebkitOverflowScrolling: 'touch',
           touchAction: 'pan-y',
           padding: isMobile ? 12 : 16,
+          paddingBottom: isMobile && keyboardOpen ? 20 : isMobile ? 12 : 16,
           display: 'flex',
           flexDirection: 'column',
-          gap: isMobile ? 9 : 12,
+          gap: isMobile ? 10 : 12,
           background: palette.bg,
         }}
       >
         {children}
       </div>
 
+      {isMobile && <MobileKeyboardAccessory containerRef={contentContainerRef} palette={palette} />}
+
       {footer && (
         <div
-          className={isMobile ? 'safe-bottom' : undefined}
+          className={isMobile && !keyboardOpen ? 'safe-bottom' : undefined}
           style={{
             display: 'flex',
             alignItems: 'center',
             justifyContent: isMobile ? 'stretch' : 'flex-end',
             gap: 8,
-            padding: isMobile ? '9px 12px' : '10px 14px',
+            padding: isMobile
+              ? keyboardOpen
+                ? '7px 12px'
+                : '10px 12px'
+              : '10px 14px',
             background: isMobile ? palette.chrome : palette.toolbar,
             borderTop: `1px solid ${palette.border}`,
             flexShrink: 0,
@@ -158,14 +204,16 @@ export function AdaptiveModal({
           {footer}
         </div>
       )}
-    </>
+    </div>
   );
 
   const wrappedBody = onSubmit ? (
     <form
       noValidate
+      onKeyDown={(e) => handleAdaptiveFormKeyDown(e, { isMobile, onSubmit })}
       onSubmit={(e: FormEvent) => {
         e.preventDefault();
+        if (isMobile) blurActiveElement();
         onSubmit();
       }}
       style={{
@@ -183,11 +231,17 @@ export function AdaptiveModal({
   );
 
   if (isMobile) {
+    const mobileSlots = keyboardOpen
+      ? MOBILE_SLOT_PROPS_KEYBOARD
+      : fullHeight
+        ? MOBILE_SLOT_PROPS_FULL
+        : MOBILE_SLOT_PROPS_COMPACT;
+
     return (
       <SwipeableDrawer
         anchor="bottom"
         open={open}
-        onClose={onClose}
+        onClose={handleCloseClean}
         onOpen={NOOP}
         disableSwipeToOpen
         disableDiscovery
@@ -195,7 +249,7 @@ export function AdaptiveModal({
         minFlingVelocity={250}
         transitionDuration={MOBILE_TRANSITION_DURATION}
         ModalProps={MOBILE_MODAL_PROPS}
-        slotProps={fullHeight ? MOBILE_SLOT_PROPS_FULL : MOBILE_SLOT_PROPS_COMPACT}
+        slotProps={mobileSlots}
       >
         <div
           style={{
@@ -206,7 +260,7 @@ export function AdaptiveModal({
             touchAction: 'none',
           }}
         >
-          <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 9, paddingBottom: 5 }}>
+          <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 9, paddingBottom: 4 }}>
             <div style={{ width: 40, height: 4, borderRadius: 2, background: palette.border }} />
           </div>
           <div
@@ -214,7 +268,7 @@ export function AdaptiveModal({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              padding: '2px 12px 9px',
+              padding: '2px 10px 8px 12px',
               borderBottom: `1px solid ${palette.border}`,
             }}
           >
@@ -230,7 +284,7 @@ export function AdaptiveModal({
             </span>
             <IconButton
               aria-label="Fechar"
-              onClick={onClose}
+              onClick={handleCloseClean}
               size="small"
               sx={MOBILE_CLOSE_BTN_SX}
             >

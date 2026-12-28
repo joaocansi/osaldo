@@ -5,8 +5,10 @@ import dayjs, { type Dayjs } from 'dayjs';
 import { Calendar } from 'lucide-react';
 import { memo, useCallback, useMemo } from 'react';
 import { todayIso } from '../../api/types';
+import { blurActiveElement } from '../../hooks/useMobileViewport';
 import type { PlatformKind } from '../../hooks/usePlatform';
 import type { ClassicPalette } from '../../theme/classicTokens';
+import { triggerHaptic } from '../../utils/haptics';
 
 export interface AdaptiveDateFieldProps {
   platform: PlatformKind;
@@ -36,10 +38,10 @@ function CalendarGlyph() {
 const PICKER_SLOTS = { openPickerIcon: CalendarGlyph } as const;
 
 const QUICK_CHIP_SX = {
-  height: 38,
-  px: '10px',
+  height: 44,
+  px: '11px',
   minWidth: 0,
-  fontSize: 12,
+  fontSize: 12.5,
   fontWeight: 700,
   flexShrink: 0,
 } as const;
@@ -65,8 +67,8 @@ const MOBILE_SLOT_PROPS = {
     className: 'tabular',
     sx: {
       '& .MuiPickersOutlinedInput-root, & .MuiOutlinedInput-root': {
-        height: 38,
-        fontSize: 12.5,
+        height: 44,
+        fontSize: 13.5,
         fontWeight: 600,
         borderRadius: '3px',
       },
@@ -144,7 +146,11 @@ export const AdaptiveDateField = memo(function AdaptiveDateField({
           disableElevation
           variant={active ? 'contained' : 'outlined'}
           color={active ? 'primary' : 'inherit'}
-          onClick={() => onChange(targetIso)}
+          onClick={() => {
+            blurActiveElement();
+            triggerHaptic('selection');
+            onChange(targetIso);
+          }}
           sx={QUICK_CHIP_SX}
         >
           {text}
@@ -173,6 +179,7 @@ export const AdaptiveDateField = memo(function AdaptiveDateField({
             <MobileDatePicker
               value={dayjsValue}
               onChange={handlePickerChange}
+              onOpen={blurActiveElement}
               format="DD/MM/YY"
               closeOnSelect
               slots={PICKER_SLOTS}
