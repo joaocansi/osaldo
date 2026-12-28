@@ -77,7 +77,6 @@ function BudgetModalContent({ open, platform, palette, editing, onClose, onSave 
         onChangeCents={setLimitCents}
         palette={palette}
         large={isMobile}
-        enterKeyHint="done"
       />
       {err && <div style={{ fontSize: 12, fontWeight: 600, color: palette.red }}>{err}</div>}
     </>
@@ -85,21 +84,10 @@ function BudgetModalContent({ open, platform, palette, editing, onClose, onSave 
 
   const footer = (
     <>
-      <LedgerButton
-        palette={palette}
-        onClick={onClose}
-        fullWidth={isMobile}
-        style={isMobile ? { minHeight: 42 } : undefined}
-      >
+      <LedgerButton palette={palette} onClick={onClose} fullWidth={isMobile}>
         Cancelar
       </LedgerButton>
-      <LedgerButton
-        type="submit"
-        palette={palette}
-        variant="primary"
-        fullWidth={isMobile}
-        style={isMobile ? { minHeight: 42 } : undefined}
-      >
+      <LedgerButton type="submit" palette={palette} variant="primary" fullWidth={isMobile}>
         Salvar meta
       </LedgerButton>
     </>

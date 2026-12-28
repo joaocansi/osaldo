@@ -19,30 +19,24 @@ interface MonthStepperProps {
 export function MonthStepper({
   monthKey,
   onChangeMonth,
-  palette,
+  palette: _palette,
   compact = false,
   onPressLabel,
 }: MonthStepperProps) {
-  const controlHeight = compact ? 34 : 30;
-  const btnStyle = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: compact ? 32 : 28,
-    height: controlHeight,
-    padding: 0,
-    borderRadius: 3,
-    border: `1px solid ${palette.border}`,
-    background: palette.bg,
-    color: palette.ink,
-    cursor: 'pointer',
-    flexShrink: 0,
-  } as const;
+  const btnClasses = `ledger-btn ledger-btn--secondary inline-flex shrink-0 cursor-pointer items-center justify-center rounded-[3px] border border-saldo-border bg-saldo-bg p-0 text-saldo-ink ${
+    compact ? 'h-[34px] w-8' : 'h-[30px] w-7'
+  }`;
+
+  const labelBaseClasses = `inline-flex items-center justify-center whitespace-nowrap rounded-[3px] text-[12.5px] font-bold leading-none text-saldo-ink ${
+    compact
+      ? 'h-[34px] min-w-[82px] bg-transparent'
+      : 'h-[30px] min-w-[134px] border border-saldo-border bg-saldo-bg px-2.5'
+  }`;
 
   const labelContent = formatMonthLabel(monthKey, compact);
 
   return (
-    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+    <div className="inline-flex items-center gap-1">
       <button
         type="button"
         aria-label="Mês anterior"
@@ -50,8 +44,7 @@ export function MonthStepper({
           if (compact) triggerHaptic('selection');
           onChangeMonth(shiftMonthKey(monthKey, -1));
         }}
-        className="ledger-btn ledger-btn--secondary"
-        style={btnStyle}
+        className={btnClasses}
       >
         <ChevronLeft size={compact ? 16 : 14} />
       </button>
@@ -63,48 +56,14 @@ export function MonthStepper({
             if (compact) triggerHaptic('light');
             onPressLabel();
           }}
-          className="ledger-btn ledger-btn--ghost"
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            height: controlHeight,
-            minWidth: compact ? 82 : 134,
-            padding: compact ? '0 6px' : '0 10px',
-            fontSize: 12.5,
-            fontWeight: 700,
-            lineHeight: 1,
-            color: palette.ink,
-            background: compact ? 'transparent' : palette.bg,
-            border: compact ? `1px solid transparent` : `1px solid ${palette.border}`,
-            borderRadius: 3,
-            whiteSpace: 'nowrap',
-            cursor: 'pointer',
-          }}
+          className={`ledger-btn ledger-btn--ghost cursor-pointer ${labelBaseClasses} ${
+            compact ? 'border border-transparent px-1.5' : ''
+          }`}
         >
           {labelContent}
         </button>
       ) : (
-        <span
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            height: controlHeight,
-            minWidth: compact ? 82 : 134,
-            padding: compact ? '0 4px' : '0 10px',
-            fontSize: 12.5,
-            fontWeight: 700,
-            lineHeight: 1,
-            color: palette.ink,
-            background: compact ? 'transparent' : palette.bg,
-            border: compact ? 'none' : `1px solid ${palette.border}`,
-            borderRadius: 3,
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {labelContent}
-        </span>
+        <span className={`${labelBaseClasses} ${compact ? 'px-1' : ''}`}>{labelContent}</span>
       )}
       <button
         type="button"
@@ -113,8 +72,7 @@ export function MonthStepper({
           if (compact) triggerHaptic('selection');
           onChangeMonth(shiftMonthKey(monthKey, 1));
         }}
-        className="ledger-btn ledger-btn--secondary"
-        style={btnStyle}
+        className={btnClasses}
       >
         <ChevronRight size={compact ? 16 : 14} />
       </button>

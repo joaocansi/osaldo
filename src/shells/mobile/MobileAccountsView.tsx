@@ -71,7 +71,7 @@ export const MobileAccountsView = memo(function MobileAccountsView({
       (t) => t.accountId === detailOverview.account.id || t.targetAccountId === detailOverview.account.id,
     );
     return (
-      <div className="anim-view" style={{ flex: 1, overflowY: 'auto', overscrollBehaviorY: 'contain', background: palette.bg }}>
+      <div className="anim-view flex-1 overflow-y-auto overscroll-y-contain bg-saldo-bg">
         <div
           style={{
             padding: '8px 12px',
@@ -200,7 +200,7 @@ export const MobileAccountsView = memo(function MobileAccountsView({
   const filtered = kindFilter === 'all' ? overviews : overviews.filter((o) => o.account.kind === kindFilter);
 
   return (
-    <div style={{ flex: 1, overflowY: 'auto', overscrollBehaviorY: 'contain', background: palette.bg }}>
+    <div className="flex-1 overflow-y-auto overscroll-y-contain bg-saldo-bg">
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', borderBottom: `1px solid ${palette.border}` }}>
         <div style={{ padding: '9px 12px', background: palette.toolbar, borderRight: `1px solid ${palette.grid}` }}>
           <div style={{ fontSize: 8.5, fontWeight: 700, color: palette.muted }}>SALDO ATUAL TOTAL</div>

@@ -51,35 +51,11 @@ export const MobileHeader = memo(function MobileHeader({
 
   return (
     <>
-      <header
-        className="safe-top"
-        style={{
-          background: palette.chrome,
-          borderBottom: `1px solid ${palette.border}`,
-          flexShrink: 0,
-        }}
-      >
-        <div
-          style={{
-            height: 52,
-            padding: '0 10px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 6,
-          }}
-        >
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
+      <header className="safe-top shrink-0 border-b border-saldo-border bg-saldo-chrome">
+        <div className="flex h-[52px] items-center justify-between gap-1.5 px-2.5">
+          <div className="inline-flex min-w-0 items-center gap-[7px]">
             <SaldoMark size={22} />
-            <span
-              style={{
-                fontSize: 13.5,
-                fontWeight: 800,
-                letterSpacing: '0.03em',
-                color: palette.ink,
-                whiteSpace: 'nowrap',
-              }}
-            >
+            <span className="whitespace-nowrap text-[13.5px] font-extrabold tracking-[0.03em] text-saldo-ink">
               {title ?? 'SALDO'}
             </span>
           </div>
@@ -94,7 +70,7 @@ export const MobileHeader = memo(function MobileHeader({
             />
           )}
 
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <div className="inline-flex items-center gap-1.5">
             <button
               type="button"
               aria-label="Alternar tema"
@@ -102,18 +78,7 @@ export const MobileHeader = memo(function MobileHeader({
                 triggerHaptic('selection');
                 onToggleTheme();
               }}
-              style={{
-                width: 36,
-                height: 36,
-                borderRadius: 3,
-                border: `1px solid ${palette.border}`,
-                background: palette.bg,
-                color: palette.ink,
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-              }}
+              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[3px] border border-saldo-border bg-saldo-bg text-saldo-ink"
             >
               {palette.dark ? <Sun size={16} /> : <Moon size={16} />}
             </button>
@@ -124,18 +89,11 @@ export const MobileHeader = memo(function MobileHeader({
                 triggerHaptic('selection');
                 onOpenSettings();
               }}
-              style={{
-                width: 36,
-                height: 36,
-                borderRadius: 3,
-                border: `1px solid ${settingsActive ? palette.accentBg : palette.border}`,
-                background: settingsActive ? palette.accentBg : palette.bg,
-                color: settingsActive ? palette.accentInk : palette.ink,
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-              }}
+              className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[3px] border ${
+                settingsActive
+                  ? 'border-saldo-accent-bg bg-saldo-accent-bg text-saldo-accent-ink'
+                  : 'border-saldo-border bg-saldo-bg text-saldo-ink'
+              }`}
             >
               <Settings size={16} />
             </button>
@@ -154,7 +112,7 @@ export const MobileHeader = memo(function MobileHeader({
             palette={palette}
             variant="primary"
             fullWidth
-            style={{ minHeight: 42 }}
+            className="min-h-[42px]"
             onClick={() => {
               triggerHaptic('selection');
               onChangeMonth(currentMonthKey);
@@ -165,14 +123,7 @@ export const MobileHeader = memo(function MobileHeader({
           </LedgerButton>
         }
       >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '4px 0 6px',
-          }}
-        >
+        <div className="flex items-center justify-between pt-1 pb-1.5">
           <button
             type="button"
             aria-label="Ano anterior"
@@ -180,24 +131,11 @@ export const MobileHeader = memo(function MobileHeader({
               triggerHaptic('selection');
               setPickerYear((y) => y - 1);
             }}
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 3,
-              border: `1px solid ${palette.border}`,
-              background: palette.bg,
-              color: palette.ink,
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-            }}
+            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[3px] border border-saldo-border bg-saldo-bg text-saldo-ink"
           >
             <ChevronLeft size={18} />
           </button>
-          <span className="tabular" style={{ fontSize: 16, fontWeight: 800, color: palette.ink }}>
-            {pickerYear}
-          </span>
+          <span className="tabular text-base font-extrabold text-saldo-ink">{pickerYear}</span>
           <button
             type="button"
             aria-label="Próximo ano"
@@ -205,24 +143,13 @@ export const MobileHeader = memo(function MobileHeader({
               triggerHaptic('selection');
               setPickerYear((y) => y + 1);
             }}
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 3,
-              border: `1px solid ${palette.border}`,
-              background: palette.bg,
-              color: palette.ink,
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-            }}
+            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[3px] border border-saldo-border bg-saldo-bg text-saldo-ink"
           >
             <ChevronRight size={18} />
           </button>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
+        <div className="grid grid-cols-3 gap-2">
           {SHORT_MONTHS.map((label, idx) => {
             const monthNum = idx + 1;
             const mk = `${pickerYear}-${String(monthNum).padStart(2, '0')}`;
@@ -237,20 +164,13 @@ export const MobileHeader = memo(function MobileHeader({
                   onChangeMonth(mk);
                   setMonthPickerOpen(false);
                 }}
-                style={{
-                  height: 44,
-                  borderRadius: 4,
-                  border: isSelected
-                    ? `1.5px solid ${palette.accentBg}`
+                className={`h-11 cursor-pointer rounded border text-[13px] ${
+                  isSelected
+                    ? 'border-[1.5px] border-saldo-accent-bg bg-saldo-accent-bg font-bold text-saldo-accent-ink'
                     : isTodayMonth
-                      ? `1.5px solid ${palette.accentFg}`
-                      : `1px solid ${palette.border}`,
-                  background: isSelected ? palette.accentBg : palette.toolbar,
-                  color: isSelected ? palette.accentInk : palette.ink,
-                  fontSize: 13,
-                  fontWeight: isSelected || isTodayMonth ? 700 : 600,
-                  cursor: 'pointer',
-                }}
+                      ? 'border-[1.5px] border-saldo-accent-fg bg-saldo-toolbar font-bold text-saldo-ink'
+                      : 'border-saldo-border bg-saldo-toolbar font-semibold text-saldo-ink'
+                }`}
               >
                 {label}
               </button>

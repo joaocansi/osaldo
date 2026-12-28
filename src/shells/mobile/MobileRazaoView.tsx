@@ -129,8 +129,8 @@ export const MobileRazaoView = memo(function MobileRazaoView({
   ];
 
   return (
-    <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', background: palette.bg, overflow: 'hidden' }}>
-      <div style={{ flex: 1, overflowY: 'auto', overscrollBehaviorY: 'contain', WebkitOverflowScrolling: 'touch' }}>
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-saldo-bg">
+      <div className="flex-1 overflow-y-auto overscroll-y-contain">
         {/* Breathable 2-Column KPI Ledger Grid */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', borderBottom: `1px solid ${palette.border}` }}>
         {kpis.map((k, idx) => (
@@ -174,7 +174,7 @@ export const MobileRazaoView = memo(function MobileRazaoView({
           gap: 7,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div className="flex items-center gap-1.5">
           <LedgerButton
             palette={palette}
             variant={selectedAcc ? 'primary' : 'secondary'}
@@ -183,7 +183,7 @@ export const MobileRazaoView = memo(function MobileRazaoView({
               blurActiveElement();
               setPlanoOpen(true);
             }}
-            style={{ flex: 1, minHeight: 36 }}
+            className="min-h-9 flex-1"
           >
             <ListTree size={13} /> {selectedAcc ? selectedAcc.name : 'Plano de Contas'}
           </LedgerButton>
@@ -195,28 +195,16 @@ export const MobileRazaoView = memo(function MobileRazaoView({
                 triggerHaptic('selection');
                 onSelectAccount(null);
               }}
-              style={{
-                width: 36,
-                height: 36,
-                borderRadius: 3,
-                border: `1px solid ${palette.border}`,
-                background: palette.bg,
-                color: palette.muted,
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                flexShrink: 0,
-              }}
+              className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[3px] border border-saldo-border bg-saldo-bg text-saldo-muted"
             >
               <X size={14} />
             </button>
           )}
           <ToolbarDivider palette={palette} height={18} />
-          <LedgerButton palette={palette} compact onClick={onTransfer} style={{ minHeight: 36 }}>
+          <LedgerButton palette={palette} compact onClick={onTransfer} className="min-h-9">
             <ArrowLeftRight size={13} /> Transf.
           </LedgerButton>
-          <LedgerButton palette={palette} compact onClick={onOpenConsultas} style={{ minHeight: 36 }}>
+          <LedgerButton palette={palette} compact onClick={onOpenConsultas} className="min-h-9">
             <MessageSquare size={13} /> IA
           </LedgerButton>
         </div>
@@ -226,38 +214,16 @@ export const MobileRazaoView = memo(function MobileRazaoView({
             e.preventDefault();
             blurActiveElement();
           }}
-          style={{ display: 'flex', flexDirection: 'column', gap: 6 }}
+          className="flex flex-col gap-1.5"
         >
-          <div
-            className="ledger-input"
-            style={{
-              height: 40,
-              padding: '0 8px 0 10px',
-              borderRadius: 3,
-              border: `1px solid ${palette.border}`,
-              background: palette.bg,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 7,
-            }}
-          >
-            <Search size={15} color={palette.muted} style={{ flexShrink: 0 }} />
+          <div className="ledger-input flex h-10 items-center gap-[7px] rounded-[3px] border border-saldo-border bg-saldo-bg pr-2 pl-2.5">
+            <Search size={15} color={palette.muted} className="shrink-0" />
             <input
               type="search"
-              enterKeyHint="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Filtrar descrição, categoria, meio..."
-              style={{
-                flex: 1,
-                minWidth: 0,
-                width: '100%',
-                border: 'none',
-                outline: 'none',
-                background: 'transparent',
-                color: palette.ink,
-                fontSize: 14,
-              }}
+              className="w-full min-w-0 flex-1 border-0 bg-transparent text-sm text-saldo-ink outline-none"
             />
             {search.length > 0 && (
               <button
@@ -267,19 +233,7 @@ export const MobileRazaoView = memo(function MobileRazaoView({
                   triggerHaptic('selection');
                   setSearch('');
                 }}
-                style={{
-                  width: 30,
-                  height: 30,
-                  borderRadius: 3,
-                  border: 'none',
-                  background: 'transparent',
-                  color: palette.muted,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  flexShrink: 0,
-                }}
+                className="inline-flex h-[30px] w-[30px] shrink-0 cursor-pointer items-center justify-center rounded-[3px] border-0 bg-transparent text-saldo-muted"
               >
                 <X size={15} />
               </button>

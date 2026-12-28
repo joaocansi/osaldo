@@ -143,8 +143,6 @@ function VoiceEntryModalContent({
         </span>
         <textarea
           rows={2}
-          enterKeyHint="done"
-          autoCapitalize="sentences"
           value={voice.transcript}
           onChange={(e) => voice.setTranscript(e.target.value)}
           placeholder="Ex.: Gastei 85,50 no almoço no Itaú Black"
@@ -154,7 +152,7 @@ function VoiceEntryModalContent({
             border: `1px solid ${palette.border}`,
             background: palette.bg,
             color: palette.ink,
-            fontSize: isMobile ? 15 : 13,
+            fontSize: 13,
             resize: 'none',
             outline: 'none',
           }}

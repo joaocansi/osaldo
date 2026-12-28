@@ -164,7 +164,7 @@ export function MobileClassicShell({ app, palette }: MobileClassicShellProps) {
         : 'SALDO';
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%', background: palette.bg, color: palette.ink }}>
+    <div className="flex h-full w-full flex-col bg-saldo-bg text-saldo-ink">
       <MobileHeader
         monthKey={app.monthKey}
         onChangeMonth={app.setMonthKey}
@@ -177,9 +177,13 @@ export function MobileClassicShell({ app, palette }: MobileClassicShellProps) {
       />
 
       {app.error && (
-        <div style={{ padding: '7px 12px', background: palette.redBg, borderBottom: `1px solid ${palette.redBorder}`, color: palette.red, fontSize: 12, display: 'flex', justifyContent: 'space-between' }}>
+        <div className="flex justify-between border-b border-saldo-border bg-saldo-red-bg px-3 py-[7px] text-xs text-saldo-red">
           <span>{app.error}</span>
-          <button type="button" onClick={app.clearError} style={{ border: 'none', background: 'transparent', color: palette.red, fontWeight: 700, cursor: 'pointer' }}>
+          <button
+            type="button"
+            onClick={app.clearError}
+            className="cursor-pointer border-0 bg-transparent font-bold text-saldo-red"
+          >
             OK
           </button>
         </div>

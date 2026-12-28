@@ -101,8 +101,6 @@ function AccountModalContent({
         onChange={(e) => setName(e.target.value)}
         palette={palette}
         tall={isMobile}
-        autoCapitalize="words"
-        enterKeyHint="next"
       />
 
       {!isCard && (
@@ -125,48 +123,36 @@ function AccountModalContent({
             onChangeCents={setCreditLimitCents}
             palette={palette}
             large={isMobile}
-            enterKeyHint="next"
           />
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, width: '100%', minWidth: 0 }}>
             <LedgerTextField
               label="Dia fecha"
-              type="text"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              maxLength={2}
+              type="number"
+              min={1}
+              max={28}
               value={closingDay}
-              onChange={(e) => setClosingDay(e.target.value.replace(/\D/g, '').slice(0, 2))}
+              onChange={(e) => setClosingDay(e.target.value)}
               palette={palette}
               tabular
-              tall={isMobile}
-              enterKeyHint="next"
             />
             <LedgerTextField
               label="Dia vence"
-              type="text"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              maxLength={2}
+              type="number"
+              min={1}
+              max={28}
               value={dueDay}
-              onChange={(e) => setDueDay(e.target.value.replace(/\D/g, '').slice(0, 2))}
+              onChange={(e) => setDueDay(e.target.value)}
               palette={palette}
               tabular
-              tall={isMobile}
-              enterKeyHint="next"
             />
             <LedgerTextField
               label="Final (4 díg.)"
-              type="text"
-              inputMode="numeric"
-              pattern="[0-9]*"
               maxLength={4}
               placeholder="4821"
               value={lastFour}
               onChange={(e) => setLastFour(e.target.value.replace(/\D/g, '').slice(0, 4))}
               palette={palette}
               tabular
-              tall={isMobile}
-              enterKeyHint="done"
             />
           </div>
         </>
@@ -177,7 +163,6 @@ function AccountModalContent({
           onChangeCents={setOpeningBalanceCents}
           palette={palette}
           large={isMobile}
-          enterKeyHint="done"
         />
       )}
 
@@ -228,21 +213,10 @@ function AccountModalContent({
 
   const footer = (
     <>
-      <LedgerButton
-        palette={palette}
-        onClick={onClose}
-        fullWidth={isMobile}
-        style={isMobile ? { minHeight: 42 } : undefined}
-      >
+      <LedgerButton palette={palette} onClick={onClose} fullWidth={isMobile}>
         Cancelar
       </LedgerButton>
-      <LedgerButton
-        type="submit"
-        palette={palette}
-        variant="primary"
-        fullWidth={isMobile}
-        style={isMobile ? { minHeight: 42 } : undefined}
-      >
+      <LedgerButton type="submit" palette={palette} variant="primary" fullWidth={isMobile}>
         Salvar
       </LedgerButton>
     </>

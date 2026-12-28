@@ -130,7 +130,6 @@ function InvoicePaymentModalContent({
         onChangeCents={setAmountCents}
         palette={palette}
         large={isMobile}
-        enterKeyHint="done"
       />
 
       <AdaptiveDateField
@@ -162,12 +161,7 @@ function InvoicePaymentModalContent({
 
   const footer = (
     <>
-      <LedgerButton
-        palette={palette}
-        onClick={onClose}
-        fullWidth={isMobile}
-        style={isMobile ? { minHeight: 42 } : undefined}
-      >
+      <LedgerButton palette={palette} onClick={onClose} fullWidth={isMobile}>
         Cancelar
       </LedgerButton>
       <LedgerButton
@@ -175,7 +169,6 @@ function InvoicePaymentModalContent({
         palette={palette}
         variant={needsNegativeConfirm ? 'danger' : 'primary'}
         fullWidth={isMobile}
-        style={isMobile ? { minHeight: 42 } : undefined}
       >
         {needsNegativeConfirm ? 'Confirmar mesmo negativo' : 'Confirmar pagamento'}
       </LedgerButton>

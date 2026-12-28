@@ -449,7 +449,6 @@ function TransactionModalContent(props: TransactionModalProps) {
         palette={palette}
         large={isMobile}
         autoFocus={!isMobile}
-        enterKeyHint="next"
       />
 
       <LedgerTextField
@@ -460,7 +459,6 @@ function TransactionModalContent(props: TransactionModalProps) {
         palette={palette}
         tall={isMobile}
         autoCapitalize="sentences"
-        enterKeyHint={showAdvancedBlock ? 'next' : 'done'}
       />
 
       {txType === 'transfer' ? (
@@ -535,22 +533,14 @@ function TransactionModalContent(props: TransactionModalProps) {
           />
 
           {isMobile ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div className="flex flex-col gap-1.5">
               <MobileCategorySheet
                 label="Categoria *"
                 value={category}
                 onChange={setCategory}
                 palette={palette}
               />
-              <div
-                style={{
-                  display: 'flex',
-                  gap: 6,
-                  overflowX: 'auto',
-                  paddingBottom: 2,
-                  WebkitOverflowScrolling: 'touch',
-                }}
-              >
+              <div className="flex gap-1.5 overflow-x-auto pb-0.5">
                 {quickCategories.map((cat) => {
                   const active = cat === category;
                   return (
@@ -562,22 +552,11 @@ function TransactionModalContent(props: TransactionModalProps) {
                         triggerHaptic('selection');
                         setCategory(cat);
                       }}
-                      style={{
-                        height: 32,
-                        padding: '0 9px',
-                        borderRadius: 3,
-                        border: `1px solid ${active ? palette.accentBg : palette.border}`,
-                        background: active ? palette.accentBg : palette.toolbar,
-                        color: active ? palette.accentInk : palette.ink,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 5,
-                        fontSize: 11.5,
-                        fontWeight: 600,
-                        whiteSpace: 'nowrap',
-                        flexShrink: 0,
-                        cursor: 'pointer',
-                      }}
+                      className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[3px] border px-2.5 text-[11.5px] font-semibold ${
+                        active
+                          ? 'border-saldo-accent-bg bg-saldo-accent-bg text-saldo-accent-ink'
+                          : 'border-saldo-border bg-saldo-toolbar text-saldo-ink'
+                      }`}
                     >
                       <CategoryIcon
                         category={cat}
@@ -613,26 +592,11 @@ function TransactionModalContent(props: TransactionModalProps) {
             triggerHaptic('selection');
             setMoreOpen((v) => !v);
           }}
-          style={{
-            width: '100%',
-            minHeight: 40,
-            padding: '0 10px',
-            borderRadius: 3,
-            border: `1px solid ${palette.border}`,
-            background: palette.toolbar,
-            color: palette.ink,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 8,
-            fontSize: 12,
-            fontWeight: 600,
-            cursor: 'pointer',
-          }}
+          className="flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-[3px] border border-saldo-border bg-saldo-toolbar px-2.5 text-xs font-semibold text-saldo-ink"
         >
           <span>
             Mais opções{' '}
-            <span style={{ color: palette.muted, fontWeight: 500 }}>
+            <span className="font-medium text-saldo-muted">
               · {statusLabel}
               {!editingTx ? ` · ${recurrenceLabel}` : ''}
               {notes.trim() ? ' · Com obs.' : ''}
@@ -645,7 +609,7 @@ function TransactionModalContent(props: TransactionModalProps) {
       {showAdvancedBlock && (
         <>
           {/* Situação and Repetição cleanly separated side-by-side */}
-          <div style={{ display: 'grid', gridTemplateColumns: editingTx ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) minmax(0, 1fr)', gap: 8, width: '100%', minWidth: 0 }}>
+          <div className={`grid w-full min-w-0 gap-2 ${editingTx ? 'grid-cols-1' : 'grid-cols-2'}`}>
             <AdaptiveSelect
               platform={platform}
               label="Situação"
@@ -681,7 +645,6 @@ function TransactionModalContent(props: TransactionModalProps) {
               palette={palette}
               tabular
               tall={isMobile}
-              enterKeyHint="next"
             />
           )}
 
@@ -692,14 +655,16 @@ function TransactionModalContent(props: TransactionModalProps) {
             onChange={(e) => setNotes(e.target.value)}
             palette={palette}
             tall={isMobile}
+            multiline
+            minRows={1}
+            maxRows={4}
             autoCapitalize="sentences"
-            enterKeyHint="done"
           />
         </>
       )}
 
       {err && (
-        <div ref={errRef} style={{ fontSize: 12, fontWeight: 600, color: palette.red }}>
+        <div ref={errRef} className="text-xs font-semibold text-saldo-red">
           {err}
         </div>
       )}
@@ -712,7 +677,7 @@ function TransactionModalContent(props: TransactionModalProps) {
         palette={palette}
         onClick={onClose}
         fullWidth={isMobile}
-        style={isMobile ? { minHeight: 42 } : undefined}
+        className={isMobile ? 'min-h-[42px]' : undefined}
       >
         Cancelar
       </LedgerButton>
@@ -722,7 +687,7 @@ function TransactionModalContent(props: TransactionModalProps) {
         variant="primary"
         disabled={saving || transferNeedsTwoAccounts}
         fullWidth={isMobile}
-        style={isMobile ? { minHeight: 42 } : undefined}
+        className={isMobile ? 'min-h-[42px]' : undefined}
       >
         {saving ? 'Salvando...' : editingTx ? 'Salvar alterações' : 'Salvar lançamento'}
       </LedgerButton>

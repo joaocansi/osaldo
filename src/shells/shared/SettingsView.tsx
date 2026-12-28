@@ -15,8 +15,6 @@ import { LedgerButton } from '../../components/shared/LedgerButton';
 import { LedgerTextField } from '../../components/shared/LedgerTextField';
 import { StatusBadge } from '../../components/shared/StatusBadge';
 import { SyncConflictsPanel } from '../../components/shared/SyncConflictsPanel';
-import { handleAdaptiveFormKeyDown } from '../../hooks/useFormNavigation';
-import { blurActiveElement } from '../../hooks/useMobileViewport';
 import type { ClassicPalette } from '../../theme/classicTokens';
 
 interface SettingsViewProps {
@@ -174,17 +172,8 @@ export const SettingsView = memo(function SettingsView({
         </div>
 
         <form
-          onKeyDown={(e) =>
-            handleAdaptiveFormKeyDown(e, {
-              isMobile,
-              onSubmit: () => {
-                void onSaveDisplayName(name).then(() => showFeedback('Perfil salvo.'));
-              },
-            })
-          }
           onSubmit={async (e) => {
             e.preventDefault();
-            if (isMobile) blurActiveElement();
             await onSaveDisplayName(name);
             showFeedback('Perfil salvo.');
           }}
@@ -195,16 +184,8 @@ export const SettingsView = memo(function SettingsView({
             value={name}
             onChange={(e) => setName(e.target.value)}
             palette={palette}
-            tall={isMobile}
-            autoCapitalize="words"
-            enterKeyHint="done"
           />
-          <LedgerButton
-            type="submit"
-            palette={palette}
-            variant="primary"
-            style={isMobile ? { minHeight: 44 } : undefined}
-          >
+          <LedgerButton type="submit" palette={palette} variant="primary">
             Salvar
           </LedgerButton>
         </form>
@@ -348,20 +329,8 @@ export const SettingsView = memo(function SettingsView({
         />
       </div>
       <form
-        onKeyDown={(e) =>
-          handleAdaptiveFormKeyDown(e, {
-            isMobile,
-            onSubmit: () => {
-              void onUpdateAiSettings(provider, endpoint, model, apiKey || undefined, false).then(() => {
-                setApiKey('');
-                showFeedback(`Provedor de IA (${activePreset.label}) salvo.`);
-              });
-            },
-          })
-        }
         onSubmit={async (e) => {
           e.preventDefault();
-          if (isMobile) blurActiveElement();
           await onUpdateAiSettings(provider, endpoint, model, apiKey || undefined, false);
           setApiKey('');
           showFeedback(`Provedor de IA (${activePreset.label}) salvo.`);
@@ -410,12 +379,6 @@ export const SettingsView = memo(function SettingsView({
           value={endpoint}
           onChange={(e) => setEndpoint(e.target.value)}
           palette={palette}
-          tall={isMobile}
-          inputMode="url"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          enterKeyHint="next"
         />
         <LedgerTextField
           label="Modelo"
@@ -423,11 +386,6 @@ export const SettingsView = memo(function SettingsView({
           value={model}
           onChange={(e) => setModel(e.target.value)}
           palette={palette}
-          tall={isMobile}
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          enterKeyHint="next"
         />
         <LedgerTextField
           label="API Key"
@@ -440,9 +398,6 @@ export const SettingsView = memo(function SettingsView({
           value={apiKey}
           onChange={(e) => setApiKey(e.target.value)}
           palette={palette}
-          tall={isMobile}
-          autoComplete="off"
-          enterKeyHint="done"
         />
 
         {isMobile ? (

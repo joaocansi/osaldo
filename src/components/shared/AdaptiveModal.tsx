@@ -2,25 +2,23 @@ import Dialog from '@mui/material/Dialog';
 import IconButton from '@mui/material/IconButton';
 import SwipeableDrawer from '@mui/material/SwipeableDrawer';
 import { X } from 'lucide-react';
-import { useMemo, useRef, type FormEvent, type ReactNode } from 'react';
-import { handleAdaptiveFormKeyDown } from '../../hooks/useFormNavigation';
+import { useMemo, type FormEvent, type ReactNode } from 'react';
 import { useMobileBackHandler } from '../../hooks/useMobileBackHandler';
 import { blurActiveElement, useKeyboardOpen } from '../../hooks/useMobileViewport';
 import type { PlatformKind } from '../../hooks/usePlatform';
 import type { ClassicPalette } from '../../theme/classicTokens';
-import { MobileKeyboardAccessory } from '../mobile/MobileKeyboardAccessory';
 
 export interface AdaptiveModalProps {
   open: boolean;
   platform: PlatformKind;
   title: string;
   onClose: () => void;
-  /** Optional form submit handler; enables native Enter-to-submit (Desktop) and smart Next/Done (Mobile). */
+  /** Optional form submit handler; enables native Enter-to-submit and `type="submit"` CTA. */
   onSubmit?: () => void;
   palette: ClassicPalette;
   /** Desktop Dialog max width in pixels (default 500). */
   width?: number;
-  /** Mobile SwipeableDrawer tall height mode (default false -> 84dvh, true -> 92dvh). */
+  /** Mobile SwipeableDrawer tall height mode (default false -> 86dvh, true -> 94dvh). */
   fullHeight?: boolean;
   children: ReactNode;
   footer?: ReactNode;
@@ -95,8 +93,7 @@ const MOBILE_SLOT_PROPS_KEYBOARD = {
  * Unified Classic Ledger modal container powered by Material UI:
  * - Desktop: MUI `Dialog` (focus trap, Esc, Portal, fast transition, crisp 4px radius).
  * - Mobile: MUI `SwipeableDrawer` (`anchor="bottom"`, native swipe-down dismiss, Android
- *   back-button stacking, automatic keyboard-aware resizing, smart `Enter` -> Next field
- *   traversal, and compact keyboard accessory toolbar).
+ *   back-button stacking, and keyboard-aware height adaptation).
  */
 export function AdaptiveModal({
   open,
@@ -104,7 +101,7 @@ export function AdaptiveModal({
   title,
   onClose,
   onSubmit,
-  palette,
+  palette: _palette,
   width = 500,
   fullHeight = false,
   children,
@@ -112,7 +109,6 @@ export function AdaptiveModal({
 }: AdaptiveModalProps) {
   const isMobile = platform === 'mobile';
   const keyboardOpen = useKeyboardOpen();
-  const contentContainerRef = useRef<HTMLDivElement | null>(null);
 
   const handleCloseClean = () => {
     if (isMobile) blurActiveElement();
@@ -150,79 +146,30 @@ export function AdaptiveModal({
     [width],
   );
 
+  const bodyClasses = isMobile
+    ? `flex flex-1 min-h-0 flex-col gap-2.5 overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y bg-saldo-bg p-3 ${keyboardOpen ? 'pb-5' : ''}`
+    : 'flex flex-1 min-h-0 flex-col gap-3 overflow-y-auto overflow-x-hidden overscroll-contain bg-saldo-bg p-4';
+
+  const footerClasses = isMobile
+    ? `${keyboardOpen ? 'py-[7px]' : 'safe-bottom py-2.5'} flex shrink-0 items-center justify-stretch gap-2 border-t border-saldo-border bg-saldo-chrome px-3`
+    : 'flex shrink-0 items-center justify-end gap-2 border-t border-saldo-border bg-saldo-toolbar px-3.5 py-2.5';
+
   const bodyAndFooter = (
-    <div
-      ref={contentContainerRef}
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        flex: 1,
-        minHeight: 0,
-        overflow: 'hidden',
-      }}
-    >
-      <div
-        style={{
-          flex: 1,
-          minHeight: 0,
-          overflowY: 'auto',
-          overflowX: 'hidden',
-          overscrollBehavior: 'contain',
-          WebkitOverflowScrolling: 'touch',
-          touchAction: 'pan-y',
-          padding: isMobile ? 12 : 16,
-          paddingBottom: isMobile && keyboardOpen ? 20 : isMobile ? 12 : 16,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: isMobile ? 10 : 12,
-          background: palette.bg,
-        }}
-      >
-        {children}
-      </div>
-
-      {isMobile && <MobileKeyboardAccessory containerRef={contentContainerRef} palette={palette} />}
-
-      {footer && (
-        <div
-          className={isMobile && !keyboardOpen ? 'safe-bottom' : undefined}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: isMobile ? 'stretch' : 'flex-end',
-            gap: 8,
-            padding: isMobile
-              ? keyboardOpen
-                ? '7px 12px'
-                : '10px 12px'
-              : '10px 14px',
-            background: isMobile ? palette.chrome : palette.toolbar,
-            borderTop: `1px solid ${palette.border}`,
-            flexShrink: 0,
-          }}
-        >
-          {footer}
-        </div>
-      )}
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <div className={bodyClasses}>{children}</div>
+      {footer && <div className={footerClasses}>{footer}</div>}
     </div>
   );
 
   const wrappedBody = onSubmit ? (
     <form
       noValidate
-      onKeyDown={(e) => handleAdaptiveFormKeyDown(e, { isMobile, onSubmit })}
       onSubmit={(e: FormEvent) => {
         e.preventDefault();
         if (isMobile) blurActiveElement();
         onSubmit();
       }}
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        flex: 1,
-        minHeight: 0,
-        overflow: 'hidden',
-      }}
+      className="flex min-h-0 flex-1 flex-col overflow-hidden"
     >
       {bodyAndFooter}
     </form>
@@ -251,35 +198,12 @@ export function AdaptiveModal({
         ModalProps={MOBILE_MODAL_PROPS}
         slotProps={mobileSlots}
       >
-        <div
-          style={{
-            flexShrink: 0,
-            background: palette.bg,
-            userSelect: 'none',
-            WebkitUserSelect: 'none',
-            touchAction: 'none',
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 9, paddingBottom: 4 }}>
-            <div style={{ width: 40, height: 4, borderRadius: 2, background: palette.border }} />
+        <div className="shrink-0 touch-none select-none bg-saldo-bg">
+          <div className="flex justify-center pt-[9px] pb-1">
+            <div className="h-1 w-10 rounded-[2px] bg-saldo-border" />
           </div>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              padding: '2px 10px 8px 12px',
-              borderBottom: `1px solid ${palette.border}`,
-            }}
-          >
-            <span
-              style={{
-                fontSize: 12,
-                fontWeight: 700,
-                letterSpacing: '0.03em',
-                color: palette.ink,
-              }}
-            >
+          <div className="flex items-center justify-between border-b border-saldo-border pt-0.5 pr-2.5 pb-2 pl-3">
+            <span className="text-xs font-bold tracking-[0.03em] text-saldo-ink">
               {title.toUpperCase()}
             </span>
             <IconButton
@@ -307,25 +231,8 @@ export function AdaptiveModal({
       transitionDuration={DESKTOP_TRANSITION_DURATION}
       slotProps={desktopSlotProps}
     >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '9px 14px',
-          background: palette.chrome,
-          borderBottom: `1px solid ${palette.border}`,
-          flexShrink: 0,
-        }}
-      >
-        <span
-          style={{
-            fontSize: 12,
-            fontWeight: 700,
-            letterSpacing: '0.04em',
-            color: palette.ink,
-          }}
-        >
+      <div className="flex shrink-0 items-center justify-between border-b border-saldo-border bg-saldo-chrome px-3.5 py-[9px]">
+        <span className="text-xs font-bold tracking-[0.04em] text-saldo-ink">
           {title.toUpperCase()}
         </span>
         <IconButton

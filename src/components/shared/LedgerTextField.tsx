@@ -1,13 +1,18 @@
 import TextField from '@mui/material/TextField';
-import type { InputHTMLAttributes, Ref } from 'react';
+import type { ChangeEventHandler, InputHTMLAttributes, Ref } from 'react';
 import type { ClassicPalette } from '../../theme/classicTokens';
 
-interface LedgerTextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
+interface LedgerTextFieldProps
+  extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange'> {
   label?: string;
   palette: ClassicPalette;
   tabular?: boolean;
   tall?: boolean;
+  multiline?: boolean;
+  minRows?: number;
+  maxRows?: number;
   inputRef?: Ref<HTMLInputElement>;
+  onChange?: ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement>;
 }
 
 // Static module-level sx objects avoid per-render Emotion serialization; borders & colors
@@ -22,12 +27,25 @@ const TALL_FIELD_SX = {
   '& .MuiOutlinedInput-input': { py: '10px', px: '11px', minWidth: 0 },
 } as const;
 
+const REGULAR_MULTILINE_SX = {
+  '& .MuiOutlinedInput-root': { minHeight: 36, height: 'auto', py: '6px', px: '10px', alignItems: 'flex-start' },
+  '& .MuiOutlinedInput-input': { p: 0, minWidth: 0, lineHeight: 1.4 },
+} as const;
+
+const TALL_MULTILINE_SX = {
+  '& .MuiOutlinedInput-root': { minHeight: 44, height: 'auto', fontSize: 15, py: '10px', px: '11px', alignItems: 'flex-start' },
+  '& .MuiOutlinedInput-input': { p: 0, minWidth: 0, lineHeight: 1.4 },
+} as const;
+
 /** Clean Classic bordered text input backed by Material UI `TextField`. */
 export function LedgerTextField({
   label,
-  palette,
+  palette: _palette,
   tabular = false,
   tall = false,
+  multiline = false,
+  minRows,
+  maxRows,
   inputRef,
   style,
   className,
@@ -50,23 +68,24 @@ export function LedgerTextField({
   spellCheck,
   pattern,
   inputMode,
-  enterKeyHint,
   onKeyDown,
   onFocus,
   onBlur,
 }: LedgerTextFieldProps) {
+  const fieldSx = multiline
+    ? tall
+      ? TALL_MULTILINE_SX
+      : REGULAR_MULTILINE_SX
+    : tall
+      ? TALL_FIELD_SX
+      : REGULAR_FIELD_SX;
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, width: '100%', minWidth: 0 }}>
+    <div className="flex w-full min-w-0 flex-col gap-1">
       {label && (
         <label
           htmlFor={id}
-          style={{
-            fontSize: 10,
-            fontWeight: 700,
-            letterSpacing: '0.04em',
-            textTransform: 'uppercase',
-            color: palette.muted,
-          }}
+          className="text-[10px] font-bold uppercase tracking-[0.04em] text-saldo-muted"
         >
           {label}
         </label>
@@ -74,7 +93,7 @@ export function LedgerTextField({
       <TextField
         id={id}
         name={name}
-        type={type}
+        type={multiline ? undefined : type}
         value={value}
         onChange={onChange}
         placeholder={placeholder}
@@ -82,6 +101,9 @@ export function LedgerTextField({
         autoFocus={autoFocus}
         required={required}
         autoComplete={autoComplete}
+        multiline={multiline}
+        minRows={multiline ? minRows : undefined}
+        maxRows={multiline ? maxRows : undefined}
         inputRef={inputRef}
         size="small"
         fullWidth
@@ -94,7 +116,6 @@ export function LedgerTextField({
             maxLength,
             readOnly,
             inputMode,
-            enterKeyHint,
             autoCapitalize,
             autoCorrect,
             spellCheck,
@@ -106,7 +127,7 @@ export function LedgerTextField({
             style,
           },
         }}
-        sx={tall ? TALL_FIELD_SX : REGULAR_FIELD_SX}
+        sx={fieldSx}
       />
     </div>
   );

@@ -3,7 +3,6 @@ import TextField from '@mui/material/TextField';
 import {
   useRef,
   type FocusEventHandler,
-  type HTMLAttributes,
   type KeyboardEventHandler,
   type Ref,
 } from 'react';
@@ -17,7 +16,6 @@ interface LedgerCurrencyInputProps {
   palette: ClassicPalette;
   large?: boolean;
   autoFocus?: boolean;
-  enterKeyHint?: HTMLAttributes<HTMLInputElement>['enterKeyHint'];
   onKeyDown?: KeyboardEventHandler<HTMLInputElement>;
   onFocus?: FocusEventHandler<HTMLInputElement>;
   onBlur?: FocusEventHandler<HTMLInputElement>;
@@ -104,10 +102,9 @@ export function LedgerCurrencyInput({
   label,
   valueCents,
   onChangeCents,
-  palette,
+  palette: _palette,
   large = false,
   autoFocus = false,
-  enterKeyHint,
   onKeyDown,
   onFocus,
   onBlur,
@@ -133,17 +130,11 @@ export function LedgerCurrencyInput({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, width: '100%', minWidth: 0 }}>
+    <div className="flex w-full min-w-0 flex-col gap-1">
       {label && (
         <label
           htmlFor={id}
-          style={{
-            fontSize: 10,
-            fontWeight: 700,
-            letterSpacing: '0.04em',
-            textTransform: 'uppercase',
-            color: palette.muted,
-          }}
+          className="text-[10px] font-bold uppercase tracking-[0.04em] text-saldo-muted"
         >
           {label}
         </label>
@@ -165,8 +156,7 @@ export function LedgerCurrencyInput({
             startAdornment: (
               <InputAdornment position="start" sx={ADORNMENT_SX}>
                 <span
-                  className="tabular"
-                  style={{ fontSize: large ? 15 : 13, fontWeight: 700, color: palette.muted }}
+                  className={`tabular font-bold text-saldo-muted ${large ? 'text-[15px]' : 'text-[13px]'}`}
                 >
                   R$
                 </span>
@@ -176,7 +166,6 @@ export function LedgerCurrencyInput({
           htmlInput: {
             inputMode: 'numeric',
             pattern: '[0-9]*',
-            enterKeyHint,
             autoCorrect: 'off',
             autoCapitalize: 'off',
             spellCheck: false,

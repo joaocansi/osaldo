@@ -11,7 +11,6 @@ import { LedgerButton } from '../../components/shared/LedgerButton';
 import { MonthStepper } from '../../components/shared/MonthStepper';
 import { StatusBadge } from '../../components/shared/StatusBadge';
 import { ToolbarDivider } from '../../components/shared/ToolbarDivider';
-import { blurActiveElement } from '../../hooks/useMobileViewport';
 import type { ClassicPalette } from '../../theme/classicTokens';
 
 interface ConsultasViewProps {
@@ -402,26 +401,22 @@ export const ConsultasView = memo(function ConsultasView({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (isMobile) blurActiveElement();
             void sendMessage(prompt);
           }}
           className="ledger-input"
           style={{
             display: 'flex',
-            alignItems: 'center',
             gap: isMobile ? 6 : 8,
             background: palette.bg,
             border: `1.5px solid ${palette.accentFg}`,
             borderRadius: 4,
-            padding: isMobile ? '6px 8px' : 8,
+            padding: isMobile ? 6 : 8,
           }}
         >
           <input
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             disabled={loading}
-            enterKeyHint="send"
-            autoCapitalize="sentences"
             placeholder={
               isMobile
                 ? 'Pergunte à IA sobre suas finanças...'
@@ -431,12 +426,11 @@ export const ConsultasView = memo(function ConsultasView({
               flex: 1,
               minWidth: 0,
               width: '100%',
-              minHeight: isMobile ? 34 : undefined,
               border: 'none',
               outline: 'none',
               background: 'transparent',
               color: palette.ink,
-              fontSize: isMobile ? 15 : 13,
+              fontSize: 13,
             }}
           />
           <LedgerButton

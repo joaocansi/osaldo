@@ -104,7 +104,7 @@ export const MobileFixedView = memo(function MobileFixedView({
     filter === 'installment' ? 'installment' : 'recurring';
 
   return (
-    <div style={{ flex: 1, overflowY: 'auto', overscrollBehaviorY: 'contain', background: palette.canvas }}>
+    <div className="flex-1 overflow-y-auto overscroll-y-contain bg-saldo-canvas">
       {/* Top Action & View Mode Bar */}
       <div
         style={{

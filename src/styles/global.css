@@ -1,3 +1,35 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@theme {
+  --color-saldo-canvas: var(--saldo-canvas);
+  --color-saldo-chrome: var(--saldo-chrome);
+  --color-saldo-toolbar: var(--saldo-toolbar);
+  --color-saldo-head: var(--saldo-head);
+  --color-saldo-bg: var(--saldo-bg);
+  --color-saldo-border: var(--saldo-border);
+  --color-saldo-grid: var(--saldo-grid);
+  --color-saldo-ink: var(--saldo-ink);
+  --color-saldo-muted: var(--saldo-muted);
+  --color-saldo-green: var(--saldo-green);
+  --color-saldo-green-bg: var(--saldo-green-bg);
+  --color-saldo-red: var(--saldo-red);
+  --color-saldo-red-bg: var(--saldo-red-bg);
+  --color-saldo-blue: var(--saldo-blue);
+  --color-saldo-blue-bg: var(--saldo-blue-bg);
+  --color-saldo-amber: var(--saldo-amber);
+  --color-saldo-amber-bg: var(--saldo-amber-bg);
+  --color-saldo-accent-bg: var(--saldo-accent-bg);
+  --color-saldo-accent-ink: var(--saldo-accent-ink);
+  --color-saldo-accent-fg: var(--saldo-accent-fg);
+  --color-saldo-danger-bg: var(--saldo-danger-bg);
+  --color-saldo-danger-ink: var(--saldo-danger-ink);
+  --color-saldo-hover-surface: var(--saldo-hover-surface);
+  --color-saldo-hover-row: var(--saldo-hover-row);
+  --color-saldo-hover-accent-bg: var(--saldo-hover-accent-bg);
+  --color-saldo-hover-border: var(--saldo-hover-border);
+}
+
 /* Self-hosted Inter Variable (Latin + Latin-Ext) — bundled locally so WebKitGTK/Linux
  * resolves every weight & size in memory without synchronous Fontconfig fallback queries. */
 @font-face {
