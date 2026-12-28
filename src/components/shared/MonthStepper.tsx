@@ -1,3 +1,4 @@
+import ButtonBase from '@mui/material/ButtonBase';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { formatMonthLabel, shiftMonthKey } from '../../api/types';
 import type { ClassicPalette } from '../../theme/classicTokens';
@@ -14,7 +15,7 @@ interface MonthStepperProps {
 
 /**
  * Month navigation control (`< Dezembro 2026 >` or `< Dez 2026 >`).
- * Arrow buttons and month label share the exact same height for crisp horizontal alignment.
+ * Uses MUI `ButtonBase` for immediate tactile ripple + crisp active press feedback.
  */
 export function MonthStepper({
   monthKey,
@@ -23,7 +24,7 @@ export function MonthStepper({
   compact = false,
   onPressLabel,
 }: MonthStepperProps) {
-  const btnClasses = `ledger-btn ledger-btn--secondary inline-flex shrink-0 cursor-pointer items-center justify-center rounded-[3px] border border-saldo-border bg-saldo-bg p-0 text-saldo-ink ${
+  const btnClasses = `ledger-btn ledger-btn--secondary inline-flex shrink-0 cursor-pointer items-center justify-center rounded-[3px] border border-saldo-border bg-saldo-bg p-0 text-saldo-ink transition-transform duration-75 active:scale-95 active:bg-saldo-hover-surface ${
     compact ? 'h-[34px] w-8' : 'h-[30px] w-7'
   }`;
 
@@ -37,7 +38,7 @@ export function MonthStepper({
 
   return (
     <div className="inline-flex items-center gap-1">
-      <button
+      <ButtonBase
         type="button"
         aria-label="Mês anterior"
         onClick={() => {
@@ -47,25 +48,25 @@ export function MonthStepper({
         className={btnClasses}
       >
         <ChevronLeft size={compact ? 16 : 14} />
-      </button>
+      </ButtonBase>
       {onPressLabel ? (
-        <button
+        <ButtonBase
           type="button"
           aria-label="Selecionar mês e ano"
           onClick={() => {
             if (compact) triggerHaptic('light');
             onPressLabel();
           }}
-          className={`ledger-btn ledger-btn--ghost cursor-pointer ${labelBaseClasses} ${
+          className={`ledger-btn ledger-btn--ghost cursor-pointer transition-transform duration-75 active:scale-95 active:bg-saldo-hover-surface ${labelBaseClasses} ${
             compact ? 'border border-transparent px-1.5' : ''
           }`}
         >
           {labelContent}
-        </button>
+        </ButtonBase>
       ) : (
         <span className={`${labelBaseClasses} ${compact ? 'px-1' : ''}`}>{labelContent}</span>
       )}
-      <button
+      <ButtonBase
         type="button"
         aria-label="Próximo mês"
         onClick={() => {
@@ -75,7 +76,7 @@ export function MonthStepper({
         className={btnClasses}
       >
         <ChevronRight size={compact ? 16 : 14} />
-      </button>
+      </ButtonBase>
     </div>
   );
 }

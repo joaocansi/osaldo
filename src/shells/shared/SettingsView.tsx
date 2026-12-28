@@ -30,6 +30,7 @@ interface SettingsViewProps {
     apiKey?: string,
     clearApiKey?: boolean,
   ) => Promise<void>;
+  onSetVoiceEntryEnabled: (enabled: boolean) => Promise<void>;
   onOpenConnectDrive: () => void;
   onSyncNow: () => Promise<void>;
   onSetAutoSync: (enabled: boolean) => Promise<void>;
@@ -52,6 +53,7 @@ export const SettingsView = memo(function SettingsView({
   onToggleTheme,
   onSaveDisplayName,
   onUpdateAiSettings,
+  onSetVoiceEntryEnabled,
   onOpenConnectDrive,
   onSyncNow,
   onSetAutoSync,
@@ -337,6 +339,31 @@ export const SettingsView = memo(function SettingsView({
         }}
         style={{ padding: cardPad, display: 'flex', flexDirection: 'column', gap: isMobile ? 10 : 12 }}
       >
+        <div className="flex items-center justify-between gap-2.5 rounded-[3px] border border-saldo-grid bg-saldo-toolbar px-2.5 py-2">
+          <div>
+            <div className="text-xs font-bold text-saldo-ink">
+              Permitir lançar com áudio
+            </div>
+            <div className="text-[11px] text-saldo-muted">
+              Exibe um botão de microfone flutuante no celular: segure para falar lançamentos, contas, cartões ou metas e solte para a IA processar.
+            </div>
+          </div>
+          <Switch
+            size="small"
+            checked={hydration.ai.voiceEnabled}
+            onChange={(_e, checked) => {
+              void onSetVoiceEntryEnabled(checked).then(() =>
+                showFeedback(
+                  checked
+                    ? 'Lançamento por áudio ativado.'
+                    : 'Lançamento por áudio desativado.',
+                ),
+              );
+            }}
+            slotProps={{ input: { 'aria-label': 'Permitir lançar com áudio' } }}
+          />
+        </div>
+
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <span
             style={{

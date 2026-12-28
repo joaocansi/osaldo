@@ -10,12 +10,11 @@ import {
   Landmark,
   LayoutGrid,
   MessageSquare,
-  Mic,
   Plus,
   Settings,
   Table2,
 } from 'lucide-react';
-import { memo, useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import { memo } from 'react';
 import type { ClassicPalette } from '../../theme/classicTokens';
 import { triggerHaptic } from '../../utils/haptics';
 
@@ -32,10 +31,8 @@ export type MobileMainTab =
 interface MobileBottomNavProps {
   activeTab: MobileMainTab;
   onSelectTab: (tab: MobileMainTab) => void;
-  /** Short tap opens quick action sheet (Manual / Microfone / Transferir). */
+  /** Opens `Novo lançamento` directly on tap. */
   onPressCenterAction: () => void;
-  /** Long press on center `+` jumps straight to Voice (Microphone) entry! */
-  onLongPressVoice: () => void;
   palette: ClassicPalette;
 }
 
@@ -50,66 +47,14 @@ const MORE_SUBSCREEN_META: Partial<
 
 /**
  * 5-slot Mobile Classic bottom bar backed by Material UI `BottomNavigation`.
- *
- * 5th-slot (`Mais`) behavior:
- * - Shows `Mais` on main tabs (`Razão`, `Contas`, `Cartões`) and on the `Mais` hub.
- * - On ANY sub-screen inside `Mais` (`Análises`, `Fixos`, `Consultas`, `Config.`),
- *   uniformly displays that active sub-screen's icon + label with a subtle menu cue,
- *   and tapping it always returns cleanly to the `Mais` hub.
- * - Center `+` button triggers Quick Actions on tap (`onClick`) and Voice entry on 450ms hold.
+ * Center `+` button opens `Novo lançamento` directly with tactile ripple + haptic feedback.
  */
 export const MobileBottomNav = memo(function MobileBottomNav({
   activeTab,
   onSelectTab,
   onPressCenterAction,
-  onLongPressVoice,
   palette,
 }: MobileBottomNavProps) {
-  const holdTimer = useRef<number | null>(null);
-  const longPressed = useRef(false);
-  const startPoint = useRef<{ x: number; y: number } | null>(null);
-
-  const clearHold = () => {
-    if (holdTimer.current !== null) {
-      window.clearTimeout(holdTimer.current);
-      holdTimer.current = null;
-    }
-    startPoint.current = null;
-  };
-
-  useEffect(() => clearHold, []);
-
-  const handlePointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
-    longPressed.current = false;
-    clearHold();
-    startPoint.current = { x: e.clientX, y: e.clientY };
-    holdTimer.current = window.setTimeout(() => {
-      holdTimer.current = null;
-      longPressed.current = true;
-      triggerHaptic('medium');
-      onLongPressVoice();
-    }, 450);
-  };
-
-  const handlePointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
-    if (!startPoint.current || holdTimer.current === null) return;
-    const dx = Math.abs(e.clientX - startPoint.current.x);
-    const dy = Math.abs(e.clientY - startPoint.current.y);
-    if (dx > 12 || dy > 12) {
-      clearHold();
-    }
-  };
-
-  const handleCenterClick = () => {
-    clearHold();
-    if (longPressed.current) {
-      longPressed.current = false;
-      return;
-    }
-    triggerHaptic('light');
-    onPressCenterAction();
-  };
-
   const activeSub = MORE_SUBSCREEN_META[activeTab];
   const isMoreActive = activeTab === 'more' || Boolean(activeSub);
   const navValue: 'razao' | 'accounts' | 'cards' | 'more' = isMoreActive
@@ -181,48 +126,18 @@ export const MobileBottomNav = memo(function MobileBottomNav({
           sx={actionSx(navValue === 'accounts')}
         />
 
-        {/* Center Quick-Action + Voice Hold Trigger */}
+        {/* Center Direct `+` New Transaction Trigger */}
         <Box sx={{ width: 62, display: 'flex', justifyContent: 'center', alignItems: 'center', flexShrink: 0 }}>
           <ButtonBase
-            aria-label="Novo lançamento ou entrada por voz"
-            title="Toque para lançar · Segure para falar"
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
-            onPointerUp={clearHold}
-            onPointerCancel={clearHold}
-            onPointerLeave={clearHold}
-            onContextMenu={(e) => e.preventDefault()}
-            onClick={handleCenterClick}
-            sx={{
-              position: 'relative',
-              width: 48,
-              height: 40,
-              borderRadius: '4px',
-              bgcolor: palette.accentBg,
-              color: palette.accentInk,
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              touchAction: 'manipulation',
-              userSelect: 'none',
-              WebkitUserSelect: 'none',
-              '&:hover': { bgcolor: palette.hoverAccentBg },
+            aria-label="Novo lançamento"
+            title="Novo lançamento"
+            onClick={() => {
+              triggerHaptic('light');
+              onPressCenterAction();
             }}
+            className="inline-flex h-10 w-12 select-none items-center justify-center rounded border-0 bg-saldo-accent-bg text-saldo-accent-ink transition-transform duration-100 active:scale-95"
           >
             <Plus size={20} strokeWidth={2.4} />
-            <Box
-              component="span"
-              sx={{
-                position: 'absolute',
-                right: 3,
-                bottom: 3,
-                display: 'inline-flex',
-                opacity: 0.88,
-                pointerEvents: 'none',
-              }}
-            >
-              <Mic size={9} />
-            </Box>
           </ButtonBase>
         </Box>
 

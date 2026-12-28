@@ -4,8 +4,9 @@ use crate::core::domain::{
     add_months_to_key, current_month_key, now_millis, AiSettings, AppearanceSettings,
 };
 use crate::core::finance::{
-    build_financial_context_prompt, expand_transactions_through_month, query_ai_provider,
-    AiChatMessage, AiQueryResponse,
+    build_financial_context_prompt, expand_transactions_through_month,
+    process_voice_actions_with_ai, query_ai_provider, AiChatMessage, AiQueryResponse,
+    AiVoicePlanResponse,
 };
 use crate::commands::sync::upload_remote_factory_reset;
 use crate::core::sync::SYNC_RESET_MARKER_KEY;
@@ -81,9 +82,18 @@ pub async fn update_ai_settings(
     model: String,
     api_key: Option<String>,
     clear_api_key: Option<bool>,
+    voice_enabled: Option<bool>,
 ) -> Result<(), String> {
     state
         .run_blocking(move |ctx| {
+            let existing = ctx
+                .db
+                .get_preference("ai.settings")
+                .ok()
+                .flatten()
+                .and_then(|p| serde_json::from_str::<AiSettings>(&p.value_json).ok())
+                .unwrap_or_default();
+
             let clean_endpoint = endpoint.trim().to_string();
             let resolved_provider = match provider.as_deref() {
                 Some("openai") => "openai".to_string(),
@@ -104,7 +114,7 @@ pub async fn update_ai_settings(
                 provider: resolved_provider,
                 endpoint: clean_endpoint,
                 model: model.trim().to_string(),
-                voice_enabled: true,
+                voice_enabled: voice_enabled.unwrap_or(existing.voice_enabled),
             };
             ctx.save_preference("ai.settings", &settings, false)
                 .map_err(|e| e.to_string())?;
@@ -124,6 +134,55 @@ pub async fn update_ai_settings(
             Ok(())
         })
         .await
+}
+
+/// Toggles whether hold-to-talk audio entry on the `+` button is enabled.
+#[tauri::command]
+pub async fn set_voice_entry_enabled(
+    state: State<'_, ManagedState>,
+    enabled: bool,
+) -> Result<(), String> {
+    state
+        .run_blocking(move |ctx| {
+            let mut settings = ctx
+                .db
+                .get_preference("ai.settings")
+                .ok()
+                .flatten()
+                .and_then(|p| serde_json::from_str::<AiSettings>(&p.value_json).ok())
+                .unwrap_or_default();
+            settings.voice_enabled = enabled;
+            ctx.save_preference("ai.settings", &settings, true)
+                .map_err(|e| e.to_string())
+        })
+        .await
+}
+
+/// Processes a spoken PT-BR voice transcript through the configured AI provider (with deterministic
+/// local fallback) to return one or more structured actions for `1/N` user confirmation.
+#[tauri::command]
+pub async fn process_voice_actions(
+    state: State<'_, ManagedState>,
+    transcript: String,
+) -> Result<AiVoicePlanResponse, String> {
+    let (settings, api_key, accounts) = state
+        .run_blocking(|ctx| {
+            let settings = ctx
+                .db
+                .get_preference("ai.settings")
+                .ok()
+                .flatten()
+                .and_then(|p| serde_json::from_str::<AiSettings>(&p.value_json).ok())
+                .unwrap_or_default();
+            let api_key = ctx.secrets.get(keys::AI_API_KEY).map(String::from);
+            let accounts = ctx.db.list_accounts(false).map_err(|e| e.to_string())?;
+            Ok((settings, api_key, accounts))
+        })
+        .await?;
+
+    process_voice_actions_with_ai(&settings, api_key.as_deref(), &transcript, &accounts)
+        .await
+        .map_err(|e| e.to_string())
 }
 
 /// Clears all local financial data and, when Google Drive is connected, propagates an

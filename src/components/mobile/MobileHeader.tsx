@@ -1,3 +1,4 @@
+import ButtonBase from '@mui/material/ButtonBase';
 import { ChevronLeft, ChevronRight, Moon, Settings, Sun } from 'lucide-react';
 import { memo, useState } from 'react';
 import { todayIso } from '../../api/types';
@@ -24,9 +25,8 @@ interface MobileHeaderProps {
 
 /**
  * Persistent Mobile Classic header respecting Android/iOS top safe-area insets.
- * Exposes 1-tap Theme toggle and 1-tap Settings access, hides the month switcher
- * on Menu (`Mais`) and `Configurações`, and opens a fast 1-tap month/year jump sheet
- * when tapping the current month label.
+ * Uses MUI `ButtonBase` on every header & period-picker action for immediate tactile
+ * ripple and press feedback.
  */
 export const MobileHeader = memo(function MobileHeader({
   monthKey,
@@ -71,32 +71,32 @@ export const MobileHeader = memo(function MobileHeader({
           )}
 
           <div className="inline-flex items-center gap-1.5">
-            <button
+            <ButtonBase
               type="button"
               aria-label="Alternar tema"
               onClick={() => {
                 triggerHaptic('selection');
                 onToggleTheme();
               }}
-              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[3px] border border-saldo-border bg-saldo-bg text-saldo-ink"
+              className="ledger-btn ledger-btn--secondary inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[3px] border border-saldo-border bg-saldo-bg text-saldo-ink transition-transform duration-75 active:scale-95 active:bg-saldo-hover-surface"
             >
               {palette.dark ? <Sun size={16} /> : <Moon size={16} />}
-            </button>
-            <button
+            </ButtonBase>
+            <ButtonBase
               type="button"
               aria-label="Configurações"
               onClick={() => {
                 triggerHaptic('selection');
                 onOpenSettings();
               }}
-              className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[3px] border ${
+              className={`ledger-btn inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[3px] border transition-transform duration-75 active:scale-95 ${
                 settingsActive
-                  ? 'border-saldo-accent-bg bg-saldo-accent-bg text-saldo-accent-ink'
-                  : 'border-saldo-border bg-saldo-bg text-saldo-ink'
+                  ? 'ledger-btn--primary border-saldo-accent-bg bg-saldo-accent-bg text-saldo-accent-ink active:brightness-90'
+                  : 'ledger-btn--secondary border-saldo-border bg-saldo-bg text-saldo-ink active:bg-saldo-hover-surface'
               }`}
             >
               <Settings size={16} />
-            </button>
+            </ButtonBase>
           </div>
         </div>
       </header>
@@ -124,29 +124,29 @@ export const MobileHeader = memo(function MobileHeader({
         }
       >
         <div className="flex items-center justify-between pt-1 pb-1.5">
-          <button
+          <ButtonBase
             type="button"
             aria-label="Ano anterior"
             onClick={() => {
               triggerHaptic('selection');
               setPickerYear((y) => y - 1);
             }}
-            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[3px] border border-saldo-border bg-saldo-bg text-saldo-ink"
+            className="ledger-btn ledger-btn--secondary inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[3px] border border-saldo-border bg-saldo-bg text-saldo-ink transition-transform duration-75 active:scale-95 active:bg-saldo-hover-surface"
           >
             <ChevronLeft size={18} />
-          </button>
+          </ButtonBase>
           <span className="tabular text-base font-extrabold text-saldo-ink">{pickerYear}</span>
-          <button
+          <ButtonBase
             type="button"
             aria-label="Próximo ano"
             onClick={() => {
               triggerHaptic('selection');
               setPickerYear((y) => y + 1);
             }}
-            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[3px] border border-saldo-border bg-saldo-bg text-saldo-ink"
+            className="ledger-btn ledger-btn--secondary inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[3px] border border-saldo-border bg-saldo-bg text-saldo-ink transition-transform duration-75 active:scale-95 active:bg-saldo-hover-surface"
           >
             <ChevronRight size={18} />
-          </button>
+          </ButtonBase>
         </div>
 
         <div className="grid grid-cols-3 gap-2">
@@ -156,7 +156,7 @@ export const MobileHeader = memo(function MobileHeader({
             const isSelected = pickerYear === selectedYear && monthNum === selectedMonth;
             const isTodayMonth = mk === currentMonthKey;
             return (
-              <button
+              <ButtonBase
                 key={mk}
                 type="button"
                 onClick={() => {
@@ -164,16 +164,16 @@ export const MobileHeader = memo(function MobileHeader({
                   onChangeMonth(mk);
                   setMonthPickerOpen(false);
                 }}
-                className={`h-11 cursor-pointer rounded border text-[13px] ${
+                className={`h-11 cursor-pointer rounded border text-[13px] transition-transform duration-75 active:scale-95 ${
                   isSelected
-                    ? 'border-[1.5px] border-saldo-accent-bg bg-saldo-accent-bg font-bold text-saldo-accent-ink'
+                    ? 'border-[1.5px] border-saldo-accent-bg bg-saldo-accent-bg font-bold text-saldo-accent-ink active:brightness-90'
                     : isTodayMonth
-                      ? 'border-[1.5px] border-saldo-accent-fg bg-saldo-toolbar font-bold text-saldo-ink'
-                      : 'border-saldo-border bg-saldo-toolbar font-semibold text-saldo-ink'
+                      ? 'border-[1.5px] border-saldo-accent-fg bg-saldo-toolbar font-bold text-saldo-ink active:bg-saldo-hover-surface'
+                      : 'border-saldo-border bg-saldo-toolbar font-semibold text-saldo-ink active:bg-saldo-hover-surface'
                 }`}
               >
                 {label}
-              </button>
+              </ButtonBase>
             );
           })}
         </div>

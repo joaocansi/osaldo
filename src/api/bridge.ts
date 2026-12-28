@@ -7,6 +7,7 @@ import type {
   AiChatMessage,
   AiProviderKind,
   AiQueryResponse,
+  AiVoicePlanResponse,
   AnalyticsRangeReport,
   AppHydrationDto,
   CreateAccountInput,
@@ -74,6 +75,7 @@ export const saldoApi = {
     model: string,
     apiKey?: string,
     clearApiKey?: boolean,
+    voiceEnabled?: boolean,
   ) =>
     callRust<void>('update_ai_settings', {
       provider,
@@ -81,7 +83,12 @@ export const saldoApi = {
       model,
       apiKey: apiKey ?? null,
       clearApiKey: clearApiKey ?? false,
+      voiceEnabled: voiceEnabled ?? null,
     }),
+  setVoiceEntryEnabled: (enabled: boolean) =>
+    callRust<void>('set_voice_entry_enabled', { enabled }),
+  processVoiceActions: (transcript: string) =>
+    callRust<AiVoicePlanResponse>('process_voice_actions', { transcript }),
   factoryReset: () => callRust<void>('factory_reset'),
   askAiAssistant: (messages: AiChatMessage[], monthKey: string) =>
     callRust<AiQueryResponse>('ask_ai_assistant', { messages, monthKey }),

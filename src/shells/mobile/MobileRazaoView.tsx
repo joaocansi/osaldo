@@ -1,4 +1,5 @@
 import Box from '@mui/material/Box';
+import ButtonBase from '@mui/material/ButtonBase';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import {
@@ -188,17 +189,17 @@ export const MobileRazaoView = memo(function MobileRazaoView({
             <ListTree size={13} /> {selectedAcc ? selectedAcc.name : 'Plano de Contas'}
           </LedgerButton>
           {selectedAcc && (
-            <button
+            <ButtonBase
               type="button"
               aria-label="Limpar filtro de conta"
               onClick={() => {
                 triggerHaptic('selection');
                 onSelectAccount(null);
               }}
-              className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[3px] border border-saldo-border bg-saldo-bg text-saldo-muted"
+              className="ledger-btn ledger-btn--secondary inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[3px] border border-saldo-border bg-saldo-bg text-saldo-muted transition-transform duration-75 active:scale-95 active:bg-saldo-hover-surface"
             >
               <X size={14} />
-            </button>
+            </ButtonBase>
           )}
           <ToolbarDivider palette={palette} height={18} />
           <LedgerButton palette={palette} compact onClick={onTransfer} className="min-h-9">
@@ -226,17 +227,17 @@ export const MobileRazaoView = memo(function MobileRazaoView({
               className="w-full min-w-0 flex-1 border-0 bg-transparent text-sm text-saldo-ink outline-none"
             />
             {search.length > 0 && (
-              <button
+              <ButtonBase
                 type="button"
                 aria-label="Limpar busca"
                 onClick={() => {
                   triggerHaptic('selection');
                   setSearch('');
                 }}
-                className="inline-flex h-[30px] w-[30px] shrink-0 cursor-pointer items-center justify-center rounded-[3px] border-0 bg-transparent text-saldo-muted"
+                className="inline-flex h-[30px] w-[30px] shrink-0 cursor-pointer items-center justify-center rounded-[3px] border-0 bg-transparent text-saldo-muted transition-transform duration-75 active:scale-90 active:bg-saldo-hover-surface"
               >
                 <X size={15} />
-              </button>
+              </ButtonBase>
             )}
           </div>
 

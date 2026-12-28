@@ -1,4 +1,5 @@
 import { AccountModal } from '../../modals/AccountModal';
+import { AiActionReviewModal } from '../../modals/AiActionReviewModal';
 import { BudgetModal } from '../../modals/BudgetModal';
 import { DriveSyncModal } from '../../modals/DriveSyncModal';
 import { InvoicePaymentModal } from '../../modals/InvoicePaymentModal';
@@ -13,17 +14,24 @@ interface ShellModalsHostProps {
   app: SaldoAppController;
   modals: ShellModalsController;
   palette: ClassicPalette;
+  onAiReviewFinished?: (summary: { confirmed: number; denied: number }) => void;
 }
 
 /**
  * Unified modal host shared by `DesktopClassicShell` and `MobileClassicShell`.
- * Renders all 7 adaptive modals (Dialog on Desktop, SwipeableDrawer on Mobile)
+ * Renders all adaptive modals (Dialog on Desktop, SwipeableDrawer on Mobile)
  * from a single declarative component.
  */
-export function ShellModalsHost({ platform, app, modals, palette }: ShellModalsHostProps) {
+export function ShellModalsHost({
+  platform,
+  app,
+  modals,
+  palette,
+  onAiReviewFinished,
+}: ShellModalsHostProps) {
   if (!app.hydration || !app.dashboard) return null;
 
-  const { state, hostCallbacks } = modals;
+  const { state, actions, hostCallbacks } = modals;
 
   return (
     <>
@@ -52,6 +60,20 @@ export function ShellModalsHost({ platform, app, modals, palette }: ShellModalsH
         onClose={hostCallbacks.handleCloseVoice}
         onConfirmDirect={app.createTransaction}
         onOpenInForm={hostCallbacks.handleVoiceOpenInForm}
+        onReviewAiPlan={actions.handleOpenAiPlan}
+      />
+
+      <AiActionReviewModal
+        open={Boolean(state.aiPlan)}
+        platform={platform}
+        palette={palette}
+        plan={state.aiPlan}
+        accounts={app.hydration.accounts}
+        onClose={hostCallbacks.handleCloseAiPlan}
+        onCreateTransaction={app.createTransaction}
+        onSaveAccount={app.saveAccount}
+        onSaveBudget={app.saveBudget}
+        onFinished={onAiReviewFinished}
       />
 
       <AccountModal

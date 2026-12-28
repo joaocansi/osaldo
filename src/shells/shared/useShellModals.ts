@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import type {
+  AiVoicePlanResponse,
   CardInvoiceSummary,
   FinanceAccount,
   FinanceBudget,
@@ -55,6 +56,7 @@ export function useShellModals(app: SaldoAppController) {
   const [driveModalOpen, setDriveModalOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<FinanceTransaction | null>(null);
   const [pendingEdit, setPendingEdit] = useState<PendingEditState | null>(null);
+  const [aiPlan, setAiPlan] = useState<AiVoicePlanResponse | null>(null);
 
   const handleToggleTheme = useCallback(() => {
     void app.toggleTheme();
@@ -162,6 +164,8 @@ export function useShellModals(app: SaldoAppController) {
   const handleCloseDriveModal = useCallback(() => setDriveModalOpen(false), []);
   const handleClosePendingDelete = useCallback(() => setPendingDelete(null), []);
   const handleClosePendingEdit = useCallback(() => setPendingEdit(null), []);
+  const handleOpenAiPlan = useCallback((plan: AiVoicePlanResponse) => setAiPlan(plan), []);
+  const handleCloseAiPlan = useCallback(() => setAiPlan(null), []);
 
   const handleConfirmDeleteScope = useCallback(
     async (scope: Parameters<SaldoAppController['deleteTransaction']>[1]) => {
@@ -191,11 +195,13 @@ export function useShellModals(app: SaldoAppController) {
       driveModalOpen,
       pendingDelete,
       pendingEdit,
+      aiPlan,
     },
     actions: {
       handleToggleTheme,
       handleNewExpense,
       handleVoiceEntry,
+      handleOpenAiPlan,
       handleNewTransfer,
       handleNewTransferBlank,
       handleNewAccount,
@@ -226,6 +232,7 @@ export function useShellModals(app: SaldoAppController) {
       handleCloseDriveModal,
       handleClosePendingDelete,
       handleClosePendingEdit,
+      handleCloseAiPlan,
       handleConfirmDeleteScope,
       handleConfirmEditScope,
     },

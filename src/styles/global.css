@@ -1,3 +1,4 @@
+@layer theme, base, mui, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 
@@ -162,7 +163,8 @@ a:focus-visible,
 }
 
 .ledger-btn:active:not(:disabled) {
-  transform: translateY(0.5px);
+  transform: scale(0.96);
+  filter: brightness(0.94);
 }
 
 /* Form controls (text inputs, currency wrapper, select & date triggers) */
@@ -203,7 +205,8 @@ a:focus-visible,
 }
 
 .ledger-icon-btn:active:not(:disabled) {
-  transform: translateY(0.5px);
+  transform: scale(0.94);
+  background: var(--saldo-hover-surface) !important;
 }
 
 /* Clickable status badges (PAGO / PEND) */
@@ -213,7 +216,8 @@ a:focus-visible,
 }
 
 .ledger-badge-btn:active {
-  transform: translateY(0.5px);
+  transform: scale(0.94);
+  filter: brightness(0.92);
 }
 
 /* Interactive table rows, sidebar rows, and cards */
@@ -227,7 +231,7 @@ a:focus-visible,
 }
 
 .ledger-day-cell:active {
-  transform: translateY(0.5px);
+  transform: scale(0.95);
 }
 
 /* Restrict hover highlights to fine-pointer devices to prevent sticky hover on touch WebViews. */
@@ -306,6 +310,11 @@ a:focus-visible,
 @media (pointer: coarse) {
   .ledger-row:active {
     background: var(--saldo-hover-row) !important;
+  }
+
+  .ledger-btn--secondary:active:not(:disabled),
+  .ledger-btn--ghost:active:not(:disabled) {
+    background: var(--saldo-hover-surface) !important;
   }
 
   .ledger-badge-btn::after {

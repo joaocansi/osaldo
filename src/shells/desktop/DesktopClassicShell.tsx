@@ -279,6 +279,7 @@ export function DesktopClassicShell({ app, palette }: DesktopClassicShellProps) 
           onToggleTheme={actions.handleToggleTheme}
           onSaveDisplayName={app.saveDisplayName}
           onUpdateAiSettings={app.updateAiSettings}
+          onSetVoiceEntryEnabled={app.setVoiceEntryEnabled}
           onOpenConnectDrive={actions.handleOpenConnectDrive}
           onSyncNow={app.syncNow}
           onSetAutoSync={app.setAutoSync}

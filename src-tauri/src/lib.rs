@@ -52,6 +52,8 @@ pub fn run() {
             commands::settings::update_theme,
             commands::settings::update_fixed_view_mode,
             commands::settings::update_ai_settings,
+            commands::settings::set_voice_entry_enabled,
+            commands::settings::process_voice_actions,
             commands::settings::factory_reset,
             commands::settings::ask_ai_assistant,
             commands::sync::get_sync_status,

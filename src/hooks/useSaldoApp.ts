@@ -396,6 +396,20 @@ export function useSaldoApp() {
     [runMutation],
   );
 
+  const setVoiceEntryEnabled = useCallback(
+    (enabled: boolean) =>
+      runMutation(
+        async () => {
+          setHydration((prev) =>
+            prev ? { ...prev, ai: { ...prev.ai, voiceEnabled: enabled } } : prev,
+          );
+          await saldoApi.setVoiceEntryEnabled(enabled);
+        },
+        { reload: 'none' },
+      ),
+    [runMutation],
+  );
+
   const factoryReset = useCallback(
     () =>
       runMutation(
@@ -549,6 +563,7 @@ export function useSaldoApp() {
       updateFixedViewMode,
       saveDisplayName,
       updateAiSettings,
+      setVoiceEntryEnabled,
       factoryReset,
 
       saveAccount,
@@ -585,6 +600,7 @@ export function useSaldoApp() {
       updateFixedViewMode,
       saveDisplayName,
       updateAiSettings,
+      setVoiceEntryEnabled,
       factoryReset,
       saveAccount,
       deleteAccount,

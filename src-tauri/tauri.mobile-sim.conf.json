@@ -1,0 +1,17 @@
+{
+  "build": {
+    "devUrl": "http://localhost:5173/?platform=mobile"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Saldo Mobile · Simulador (390×844)",
+        "width": 390,
+        "height": 844,
+        "minWidth": 360,
+        "minHeight": 640,
+        "resizable": true
+      }
+    ]
+  }
+}

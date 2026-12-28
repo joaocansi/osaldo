@@ -264,6 +264,50 @@ export interface VoiceEntryDraft {
   installmentCount: number;
 }
 
+export type AiProposedAction =
+  | {
+      kind: 'createTransaction';
+      name: string;
+      category: string;
+      amountCents: number;
+      date: string;
+      type: TransactionType;
+      accountId?: string | null;
+      accountName?: string | null;
+      targetAccountId?: string | null;
+      targetAccountName?: string | null;
+      status: TransactionStatus;
+      notes: string;
+      mode: RecurrenceMode;
+      installmentCount: number;
+    }
+  | {
+      kind: 'createAccount';
+      name: string;
+      accountKind: AccountKind;
+      openingBalanceCents: number;
+    }
+  | {
+      kind: 'createCard';
+      name: string;
+      creditLimitCents: number;
+      closingDay: number;
+      dueDay: number;
+      lastFourDigits?: string | null;
+    }
+  | {
+      kind: 'createBudget';
+      category: string;
+      limitCents: number;
+    };
+
+export interface AiVoicePlanResponse {
+  transcript: string;
+  summary: string;
+  usedAi: boolean;
+  actions: AiProposedAction[];
+}
+
 export interface CreateAccountInput {
   id?: string;
   name: string;

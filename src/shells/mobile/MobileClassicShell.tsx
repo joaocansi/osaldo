@@ -4,10 +4,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FinanceTransaction } from '../../api/types';
 import { MobileBottomNav, type MobileMainTab } from '../../components/mobile/MobileBottomNav';
 import { MobileHeader } from '../../components/mobile/MobileHeader';
-import { MobileQuickActionSheet } from '../../components/mobile/MobileQuickActionSheet';
+import { MobileVoiceFab } from '../../components/mobile/MobileVoiceFab';
 import { prefetchDefaultAnalytics } from '../../hooks/useAnalyticsRange';
 import { useMobileBackHandler } from '../../hooks/useMobileBackHandler';
 import { blurActiveElement, useMobileViewport } from '../../hooks/useMobileViewport';
+import { usePushToTalk } from '../../hooks/usePushToTalk';
 import type { useSaldoApp } from '../../hooks/useSaldoApp';
 import type { ClassicPalette } from '../../theme/classicTokens';
 import { syncAndroidSystemBars, triggerHaptic } from '../../utils/haptics';
@@ -39,8 +40,11 @@ interface MobileClassicShellProps {
  */
 export function MobileClassicShell({ app, palette }: MobileClassicShellProps) {
   const [activeTab, setActiveTab] = useState<MobileMainTab>('razao');
-  const [quickOpen, setQuickOpen] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; severity: 'success' | 'error' } | null>(null);
+
+  const showToast = useCallback((message: string, severity: 'success' | 'error' = 'success') => {
+    setToast({ message, severity });
+  }, []);
 
   const { keyboardOpen } = useMobileViewport(true);
   const mobileApp = useMemo(
@@ -49,38 +53,57 @@ export function MobileClassicShell({ app, palette }: MobileClassicShellProps) {
       createTransaction: async (...args: Parameters<typeof app.createTransaction>) => {
         await app.createTransaction(...args);
         triggerHaptic('confirm');
-        setToast('Lançamento salvo.');
+        showToast('Lançamento salvo.');
       },
       updateTransaction: async (...args: Parameters<typeof app.updateTransaction>) => {
         await app.updateTransaction(...args);
         triggerHaptic('confirm');
-        setToast('Lançamento atualizado.');
+        showToast('Lançamento atualizado.');
       },
       deleteTransaction: async (...args: Parameters<typeof app.deleteTransaction>) => {
         await app.deleteTransaction(...args);
         triggerHaptic('medium');
-        setToast('Lançamento excluído.');
+        showToast('Lançamento excluído.');
       },
       saveAccount: async (...args: Parameters<typeof app.saveAccount>) => {
         await app.saveAccount(...args);
         triggerHaptic('confirm');
-        setToast('Conta salva.');
+        showToast('Conta salva.');
       },
       saveBudget: async (...args: Parameters<typeof app.saveBudget>) => {
         await app.saveBudget(...args);
         triggerHaptic('confirm');
-        setToast('Meta salva.');
+        showToast('Meta salva.');
       },
       payCardInvoice: async (...args: Parameters<typeof app.payCardInvoice>) => {
         await app.payCardInvoice(...args);
         triggerHaptic('confirm');
-        setToast('Pagamento registrado.');
+        showToast('Pagamento registrado.');
       },
     }),
-    [app],
+    [app, showToast],
   );
   const modals = useShellModals(mobileApp);
   const { actions } = modals;
+
+  const ptt = usePushToTalk({
+    onPlanReady: actions.handleOpenAiPlan,
+    onFallbackManualVoice: actions.handleVoiceEntry,
+    onNotice: useCallback((msg: string) => showToast(msg, 'success'), [showToast]),
+    onError: useCallback((msg: string) => showToast(msg, 'error'), [showToast]),
+  });
+
+  const handleAiReviewFinished = useCallback(
+    ({ confirmed, denied }: { confirmed: number; denied: number }) => {
+      if (confirmed > 0) {
+        const label = confirmed === 1 ? '1 item criado.' : `${confirmed} itens criados.`;
+        showToast(denied > 0 ? `${label} (${denied} negados)` : label, 'success');
+      } else if (denied > 0) {
+        showToast('Nenhum item criado.', 'success');
+      }
+    },
+    [showToast],
+  );
 
   useEffect(() => {
     syncAndroidSystemBars(palette.dark, palette.chrome);
@@ -124,18 +147,20 @@ export function MobileClassicShell({ app, palette }: MobileClassicShellProps) {
     blurActiveElement();
     setActiveTab('settings');
   }, []);
-  const handleOpenQuick = useCallback(() => {
+  const handlePressCenterNew = useCallback(() => {
     blurActiveElement();
-    setQuickOpen(true);
-  }, []);
-  const handleCloseQuick = useCallback(() => setQuickOpen(false), []);
+    actions.handleNewExpense();
+  }, [actions.handleNewExpense]);
+  const handleVoiceShortTapHint = useCallback(() => {
+    showToast('Segure o botão de microfone para falar e solte para enviar.', 'success');
+  }, [showToast]);
 
   const handleTogglePaidWithFeedback = useCallback(
     (tx: FinanceTransaction) => {
       triggerHaptic('confirm');
       actions.handleTogglePaid(tx);
       const nextPaid = tx.status !== 'paid';
-      setToast(
+      showToast(
         nextPaid
           ? tx.type === 'income'
             ? 'Marcado como recebido.'
@@ -143,7 +168,7 @@ export function MobileClassicShell({ app, palette }: MobileClassicShellProps) {
           : 'Marcado como pendente.',
       );
     },
-    [actions.handleTogglePaid],
+    [actions.handleTogglePaid, showToast],
   );
 
   const handleDeleteTxWithFeedback = useCallback(
@@ -293,6 +318,7 @@ export function MobileClassicShell({ app, palette }: MobileClassicShellProps) {
           onToggleTheme={actions.handleToggleTheme}
           onSaveDisplayName={app.saveDisplayName}
           onUpdateAiSettings={app.updateAiSettings}
+          onSetVoiceEntryEnabled={app.setVoiceEntryEnabled}
           onOpenConnectDrive={actions.handleOpenConnectDrive}
           onSyncNow={app.syncNow}
           onSetAutoSync={app.setAutoSync}
@@ -303,47 +329,62 @@ export function MobileClassicShell({ app, palette }: MobileClassicShellProps) {
         />
       )}
 
+      {app.hydration.ai.voiceEnabled &&
+        !keyboardOpen &&
+        activeTab !== 'settings' &&
+        activeTab !== 'consultas' && (
+          <MobileVoiceFab
+            elevated={activeTab === 'razao'}
+            hasNativeOrWebSpeech={ptt.hasNativeOrWebSpeech}
+            recording={ptt.recording}
+            processing={ptt.processing}
+            cancelledBySlide={ptt.cancelledBySlide}
+            elapsedSec={ptt.elapsedSec}
+            liveTranscript={ptt.liveTranscript}
+            onStartVoiceHold={ptt.startRecording}
+            onUpdateVoiceDrag={ptt.setCancelledBySlide}
+            onReleaseVoiceHold={(cancelled) => void ptt.releaseAndProcess(cancelled)}
+            onShortTapHint={handleVoiceShortTapHint}
+          />
+        )}
+
       {!keyboardOpen && (
         <MobileBottomNav
           activeTab={activeTab}
           onSelectTab={handleSelectTab}
-          onPressCenterAction={handleOpenQuick}
-          onLongPressVoice={actions.handleVoiceEntry}
+          onPressCenterAction={handlePressCenterNew}
           palette={palette}
         />
       )}
 
-      <MobileQuickActionSheet
-        open={quickOpen}
-        onClose={handleCloseQuick}
-        onManualEntry={actions.handleNewExpense}
-        onVoiceEntry={actions.handleVoiceEntry}
-        onTransfer={actions.handleNewTransferBlank}
+      <ShellModalsHost
+        platform="mobile"
+        app={mobileApp}
+        modals={modals}
         palette={palette}
+        onAiReviewFinished={handleAiReviewFinished}
       />
-
-      <ShellModalsHost platform="mobile" app={mobileApp} modals={modals} palette={palette} />
 
       <Snackbar
         open={Boolean(toast)}
-        autoHideDuration={2400}
+        autoHideDuration={toast?.severity === 'error' ? 4200 : 2400}
         onClose={() => setToast(null)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
         sx={{ bottom: { xs: keyboardOpen ? 12 : 68 } }}
       >
         <Alert
-          severity="success"
+          severity={toast?.severity ?? 'success'}
           variant="outlined"
           onClose={() => setToast(null)}
           sx={{
-            bgcolor: palette.greenBg,
-            color: palette.green,
-            borderColor: palette.greenBorder,
+            bgcolor: toast?.severity === 'error' ? palette.redBg : palette.greenBg,
+            color: toast?.severity === 'error' ? palette.red : palette.green,
+            borderColor: toast?.severity === 'error' ? palette.redBorder : palette.greenBorder,
             fontSize: 12,
             fontWeight: 600,
           }}
         >
-          {toast}
+          {toast?.message}
         </Alert>
       </Snackbar>
     </div>

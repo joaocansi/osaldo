@@ -1,8 +1,10 @@
-import { Mic, MicOff, PenLine } from 'lucide-react';
+import { Mic, MicOff, PenLine, Sparkles } from 'lucide-react';
 import { memo, useEffect, useState } from 'react';
+import { saldoApi } from '../api/bridge';
 import {
   formatBrl,
   formatShortDate,
+  type AiVoicePlanResponse,
   type CreateTransactionInput,
   type FinanceAccount,
   type VoiceEntryDraft,
@@ -25,6 +27,7 @@ interface VoiceEntryModalProps {
   onClose: () => void;
   onConfirmDirect: (input: CreateTransactionInput) => Promise<void>;
   onOpenInForm: (draft: VoiceEntryDraft) => void;
+  onReviewAiPlan?: (plan: AiVoicePlanResponse) => void;
 }
 
 /**
@@ -46,10 +49,12 @@ function VoiceEntryModalContent({
   onClose,
   onConfirmDirect,
   onOpenInForm,
+  onReviewAiPlan,
 }: VoiceEntryModalProps) {
   const isMobile = platform === 'mobile';
   const voice = useVoiceInput();
   const [saving, setSaving] = useState(false);
+  const [processingAi, setProcessingAi] = useState(false);
   const [saveErr, setSaveErr] = useState<string | null>(null);
 
   useEffect(() => {
@@ -233,11 +238,41 @@ function VoiceEntryModalContent({
     </>
   );
 
+  const handleProcessWithAi = async () => {
+    const text = voice.transcript.trim();
+    if (!text || !onReviewAiPlan) return;
+    setProcessingAi(true);
+    setSaveErr(null);
+    try {
+      const plan = await saldoApi.processVoiceActions(text);
+      onClose();
+      onReviewAiPlan(plan);
+    } catch (e) {
+      setSaveErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setProcessingAi(false);
+    }
+  };
+
   const footer = (
     <>
+      {onReviewAiPlan ? (
+        <LedgerButton
+          palette={palette}
+          variant="primary"
+          loading={processingAi}
+          disabled={!voice.transcript.trim() || saving}
+          onClick={() => void handleProcessWithAi()}
+          fullWidth={isMobile}
+          className={isMobile ? 'min-h-[42px]' : undefined}
+        >
+          {!processingAi && <Sparkles size={13} />}
+          {processingAi ? 'Processando...' : 'Processar com IA'}
+        </LedgerButton>
+      ) : null}
       <LedgerButton
         palette={palette}
-        disabled={!voice.draft}
+        disabled={!voice.draft || processingAi}
         onClick={() => {
           if (voice.draft) {
             onClose();
@@ -245,18 +280,21 @@ function VoiceEntryModalContent({
           }
         }}
         fullWidth={isMobile}
+        className={isMobile ? 'min-h-[42px]' : undefined}
       >
         <PenLine size={13} /> Ajustar
       </LedgerButton>
-      <LedgerButton
-        palette={palette}
-        variant="primary"
-        disabled={!voice.draft || saving}
-        onClick={handleConfirm}
-        fullWidth={isMobile}
-      >
-        {saving ? 'Salvando...' : 'Confirmar'}
-      </LedgerButton>
+      {!onReviewAiPlan && (
+        <LedgerButton
+          palette={palette}
+          variant="primary"
+          disabled={!voice.draft || saving}
+          onClick={handleConfirm}
+          fullWidth={isMobile}
+        >
+          {saving ? 'Salvando...' : 'Confirmar'}
+        </LedgerButton>
+      )}
     </>
   );
 

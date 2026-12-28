@@ -1,6 +1,6 @@
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
-import { ArrowUpDown, ChevronDown, ChevronUp } from 'lucide-react';
+import { ArrowUpDown } from 'lucide-react';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import {
   FINANCE_CATEGORIES,
@@ -21,7 +21,6 @@ import { AdaptiveSelect, type SelectOption } from '../components/shared/Adaptive
 import { LedgerButton } from '../components/shared/LedgerButton';
 import { LedgerCurrencyInput } from '../components/shared/LedgerCurrencyInput';
 import { LedgerTextField } from '../components/shared/LedgerTextField';
-import { blurActiveElement } from '../hooks/useMobileViewport';
 import { useModalPresence } from '../hooks/useModalPresence';
 import type { PlatformKind } from '../hooks/usePlatform';
 import type { ClassicPalette } from '../theme/classicTokens';
@@ -236,14 +235,6 @@ function TransactionModalContent(props: TransactionModalProps) {
   const [notes, setNotes] = useState(initial.notes);
   const [err, setErr] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(
-    () =>
-      !isMobile ||
-      recurringOnly ||
-      initial.mode !== 'single' ||
-      initial.status !== 'paid' ||
-      Boolean(initial.notes.trim()),
-  );
   const errRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -392,11 +383,6 @@ function TransactionModalContent(props: TransactionModalProps) {
   const availableTypes: TransactionType[] = recurringOnly
     ? ['expense', 'income']
     : ['expense', 'income', 'transfer'];
-
-  const statusLabel = statusOptions.find((o) => o.value === status)?.label ?? 'Pago';
-  const recurrenceLabel =
-    mode === 'recurring' ? 'Fixa mensal' : mode === 'installment' ? `${installmentCount}x` : 'Única';
-  const showAdvancedBlock = !isMobile || moreOpen;
 
   const formContent = (
     <>
@@ -548,84 +534,58 @@ function TransactionModalContent(props: TransactionModalProps) {
 
       <AdaptiveDateField platform={platform} label="Data" value={date} onChange={setDate} palette={palette} />
 
-      {isMobile && (
-        <button
-          type="button"
-          onClick={() => {
-            blurActiveElement();
-            triggerHaptic('selection');
-            setMoreOpen((v) => !v);
-          }}
-          className="flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-[3px] border border-saldo-border bg-saldo-toolbar px-2.5 text-xs font-semibold text-saldo-ink"
-        >
-          <span>
-            Mais opções{' '}
-            <span className="font-medium text-saldo-muted">
-              · {statusLabel}
-              {!editingTx ? ` · ${recurrenceLabel}` : ''}
-              {notes.trim() ? ' · Com obs.' : ''}
-            </span>
-          </span>
-          {moreOpen ? <ChevronUp size={15} color={palette.muted} /> : <ChevronDown size={15} color={palette.muted} />}
-        </button>
-      )}
+      {/* Situação and Repetição cleanly separated side-by-side */}
+      <div className={`grid w-full min-w-0 gap-2 ${editingTx ? 'grid-cols-1' : 'grid-cols-2'}`}>
+        <AdaptiveSelect
+          platform={platform}
+          label="Situação"
+          sheetTitle="Situação do lançamento"
+          value={status}
+          options={statusOptions}
+          onChange={(v) => setStatus(v as TransactionStatus)}
+          palette={palette}
+        />
 
-      {showAdvancedBlock && (
-        <>
-          {/* Situação and Repetição cleanly separated side-by-side */}
-          <div className={`grid w-full min-w-0 gap-2 ${editingTx ? 'grid-cols-1' : 'grid-cols-2'}`}>
-            <AdaptiveSelect
-              platform={platform}
-              label="Situação"
-              sheetTitle="Situação do lançamento"
-              value={status}
-              options={statusOptions}
-              onChange={(v) => setStatus(v as TransactionStatus)}
-              palette={palette}
-            />
-
-            {!editingTx && (
-              <AdaptiveSelect
-                platform={platform}
-                label="Repetição"
-                sheetTitle="Repetição"
-                value={mode}
-                options={recurrenceOptions}
-                onChange={(v) => setMode(v as RecurrenceMode)}
-                palette={palette}
-              />
-            )}
-          </div>
-
-          {!editingTx && mode === 'installment' && (
-            <LedgerTextField
-              label="Número de parcelas (2 a 60)"
-              type="text"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              maxLength={2}
-              value={installmentCount}
-              onChange={(e) => setInstallmentCount(e.target.value.replace(/\D/g, '').slice(0, 2))}
-              palette={palette}
-              tabular
-              tall={isMobile}
-            />
-          )}
-
-          <LedgerTextField
-            label="Observações (opcional)"
-            placeholder="Detalhes adicionais"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
+        {!editingTx && (
+          <AdaptiveSelect
+            platform={platform}
+            label="Repetição"
+            sheetTitle="Repetição"
+            value={mode}
+            options={recurrenceOptions}
+            onChange={(v) => setMode(v as RecurrenceMode)}
             palette={palette}
-            tall={isMobile}
-            multiline
-            minRows={1}
-            maxRows={4}
-            autoCapitalize="sentences"
           />
-        </>
+        )}
+      </div>
+
+      {!editingTx && mode === 'installment' && (
+        <LedgerTextField
+          label="Número de parcelas (2 a 60)"
+          type="text"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          maxLength={2}
+          value={installmentCount}
+          onChange={(e) => setInstallmentCount(e.target.value.replace(/\D/g, '').slice(0, 2))}
+          palette={palette}
+          tabular
+          tall={isMobile}
+        />
       )}
+
+      <LedgerTextField
+        label="Observações (opcional)"
+        placeholder="Detalhes adicionais"
+        value={notes}
+        onChange={(e) => setNotes(e.target.value)}
+        palette={palette}
+        tall={isMobile}
+        multiline
+        minRows={1}
+        maxRows={4}
+        autoCapitalize="sentences"
+      />
 
       {err && (
         <div ref={errRef} className="text-xs font-semibold text-saldo-red">

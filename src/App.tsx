@@ -1,5 +1,5 @@
 import CssBaseline from '@mui/material/CssBaseline';
-import { ThemeProvider } from '@mui/material/styles';
+import { StyledEngineProvider, ThemeProvider } from '@mui/material/styles';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import 'dayjs/locale/pt-br';
@@ -57,21 +57,23 @@ export function App() {
   }, [app.hydration?.appearance.themeMode]);
 
   return (
-    <ThemeProvider theme={muiTheme}>
-      <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale="pt-br">
-        <CssBaseline />
-        {app.loading || !app.hydration || !app.dashboard ? (
-          <SaldoSplashScreen palette={palette} />
-        ) : (
-          <div className="anim-view" style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column' }}>
-            {platform === 'mobile' ? (
-              <MobileClassicShell app={app} palette={palette} />
-            ) : (
-              <DesktopClassicShell app={app} palette={palette} />
-            )}
-          </div>
-        )}
-      </LocalizationProvider>
-    </ThemeProvider>
+    <StyledEngineProvider enableCssLayer>
+      <ThemeProvider theme={muiTheme}>
+        <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale="pt-br">
+          <CssBaseline />
+          {app.loading || !app.hydration || !app.dashboard ? (
+            <SaldoSplashScreen palette={palette} />
+          ) : (
+            <div className="anim-view flex h-full w-full flex-col">
+              {platform === 'mobile' ? (
+                <MobileClassicShell app={app} palette={palette} />
+              ) : (
+                <DesktopClassicShell app={app} palette={palette} />
+              )}
+            </div>
+          )}
+        </LocalizationProvider>
+      </ThemeProvider>
+    </StyledEngineProvider>
   );
 }
