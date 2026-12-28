@@ -88,7 +88,6 @@ export function MobileClassicShell({ app, palette }: MobileClassicShellProps) {
 
   const ptt = usePushToTalk({
     onPlanReady: actions.handleOpenAiPlan,
-    onFallbackManualVoice: actions.handleVoiceEntry,
     onNotice: useCallback((msg: string) => showToast(msg, 'success'), [showToast]),
     onError: useCallback((msg: string) => showToast(msg, 'error'), [showToast]),
   });

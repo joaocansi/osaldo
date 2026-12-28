@@ -45,7 +45,6 @@ pub fn run() {
             commands::transactions::delete_transaction,
             commands::transactions::toggle_transaction_paid,
             commands::transactions::pay_card_invoice,
-            commands::transactions::parse_voice_entry,
             commands::budgets::save_budget,
             commands::budgets::delete_budget,
             commands::settings::save_display_name,

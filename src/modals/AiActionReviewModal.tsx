@@ -424,7 +424,7 @@ function AiActionReviewContent({
             <StatusBadge label={badge.label} tone={badge.tone} palette={palette} />
           </div>
           <span className="text-[11px] font-semibold text-saldo-muted">
-            {plan.usedAi ? 'Interpretado pela IA' : 'Interpretação local'}
+            Processado pela IA
           </span>
         </div>
 

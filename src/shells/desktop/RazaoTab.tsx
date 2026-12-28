@@ -6,7 +6,6 @@ import {
   Download,
   ExternalLink,
   MessageSquare,
-  Mic,
   PanelLeft,
   Pencil,
   Plus,
@@ -42,7 +41,6 @@ interface RazaoTabProps {
   onSelectAccount: (id: string | null) => void;
   onOpenAccountDetail: (account: FinanceAccount) => void;
   onNewTransaction: () => void;
-  onVoiceEntry: () => void;
   onTransfer: () => void;
   onNewAccount: () => void;
   onOpenConsultas: () => void;
@@ -69,7 +67,6 @@ export const RazaoTab = memo(function RazaoTab({
   onSelectAccount,
   onOpenAccountDetail,
   onNewTransaction,
-  onVoiceEntry,
   onTransfer,
   onNewAccount,
   onOpenConsultas,
@@ -149,9 +146,6 @@ export const RazaoTab = memo(function RazaoTab({
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
           <LedgerButton palette={palette} variant="primary" compact onClick={onNewTransaction}>
             <Plus size={13} /> Novo (F2)
-          </LedgerButton>
-          <LedgerButton palette={palette} compact onClick={onVoiceEntry} title="Lançar falando">
-            <Mic size={13} /> Voz
           </LedgerButton>
           <LedgerButton palette={palette} compact onClick={onTransfer}>
             <ArrowLeftRight size={13} /> Transferir (F3)

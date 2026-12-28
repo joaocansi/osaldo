@@ -8,7 +8,6 @@ import type {
   FixedViewMode,
   RecurrenceMode,
   TransactionType,
-  VoiceEntryDraft,
 } from '../../api/types';
 import type { useSaldoApp } from '../../hooks/useSaldoApp';
 
@@ -21,7 +20,6 @@ export interface TxModalState {
   recurringOnly?: boolean;
   initialDate?: string | null;
   editing?: FinanceTransaction | null;
-  voiceDraft?: VoiceEntryDraft | null;
   defaultAccountId?: string | null;
 }
 
@@ -49,7 +47,6 @@ export interface PendingEditState {
  */
 export function useShellModals(app: SaldoAppController) {
   const [txModal, setTxModal] = useState<TxModalState>({ open: false });
-  const [voiceOpen, setVoiceOpen] = useState(false);
   const [accModal, setAccModal] = useState<AccModalState>({ open: false, mode: 'account' });
   const [budgetModal, setBudgetModal] = useState<BudgetModalState>({ open: false });
   const [paySummary, setPaySummary] = useState<CardInvoiceSummary | null>(null);
@@ -63,7 +60,6 @@ export function useShellModals(app: SaldoAppController) {
   }, [app.toggleTheme]);
 
   const handleNewExpense = useCallback(() => setTxModal({ open: true, initialType: 'expense' }), []);
-  const handleVoiceEntry = useCallback(() => setVoiceOpen(true), []);
   const handleNewTransfer = useCallback(
     (sourceId?: string) =>
       setTxModal({ open: true, initialType: 'transfer', defaultAccountId: sourceId ?? null }),
@@ -153,11 +149,6 @@ export function useShellModals(app: SaldoAppController) {
     },
     [app.updateTransaction],
   );
-  const handleCloseVoice = useCallback(() => setVoiceOpen(false), []);
-  const handleVoiceOpenInForm = useCallback(
-    (draft: VoiceEntryDraft) => setTxModal({ open: true, voiceDraft: draft }),
-    [],
-  );
   const handleCloseAccModal = useCallback(() => setAccModal({ open: false, mode: 'account' }), []);
   const handleCloseBudgetModal = useCallback(() => setBudgetModal({ open: false }), []);
   const handleClosePayModal = useCallback(() => setPaySummary(null), []);
@@ -188,7 +179,6 @@ export function useShellModals(app: SaldoAppController) {
   return {
     state: {
       txModal,
-      voiceOpen,
       accModal,
       budgetModal,
       paySummary,
@@ -200,7 +190,6 @@ export function useShellModals(app: SaldoAppController) {
     actions: {
       handleToggleTheme,
       handleNewExpense,
-      handleVoiceEntry,
       handleOpenAiPlan,
       handleNewTransfer,
       handleNewTransferBlank,
@@ -224,8 +213,6 @@ export function useShellModals(app: SaldoAppController) {
     hostCallbacks: {
       handleCloseTxModal,
       handleSubmitEditTx,
-      handleCloseVoice,
-      handleVoiceOpenInForm,
       handleCloseAccModal,
       handleCloseBudgetModal,
       handleClosePayModal,

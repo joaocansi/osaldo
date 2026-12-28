@@ -198,7 +198,6 @@ export function DesktopClassicShell({ app, palette }: DesktopClassicShellProps) 
           onSelectAccount={app.setSelectedAccountId}
           onOpenAccountDetail={handleOpenAccountDetail}
           onNewTransaction={actions.handleNewExpense}
-          onVoiceEntry={actions.handleVoiceEntry}
           onTransfer={actions.handleNewTransferBlank}
           onNewAccount={actions.handleNewAccount}
           onOpenConsultas={handleOpenConsultas}
@@ -279,7 +278,6 @@ export function DesktopClassicShell({ app, palette }: DesktopClassicShellProps) 
           onToggleTheme={actions.handleToggleTheme}
           onSaveDisplayName={app.saveDisplayName}
           onUpdateAiSettings={app.updateAiSettings}
-          onSetVoiceEntryEnabled={app.setVoiceEntryEnabled}
           onOpenConnectDrive={actions.handleOpenConnectDrive}
           onSyncNow={app.syncNow}
           onSetAutoSync={app.setAutoSync}

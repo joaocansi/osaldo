@@ -2,8 +2,7 @@
 //!
 //! Translates a spoken Brazilian Portuguese transcript into one or more strongly-typed
 //! financial actions (`CreateTransaction`, `CreateAccount`, `CreateCard`, `CreateBudget`)
-//! by querying the user's configured OpenAI-compatible AI provider, with a deterministic
-//! local fallback when no AI provider is configured.
+//! exclusively via the user's configured OpenAI-compatible AI provider.
 //!
 //! ## Architectural Boundary
 //! This module lives in pure Rust (`src-tauri/src/core/`) with zero `tauri` dependency.
@@ -18,7 +17,6 @@ use crate::core::error::{CoreError, CoreResult};
 use crate::core::finance::ai_client::{
     is_local_endpoint, query_ai_provider, resolve_chat_completions_url, AiChatMessage,
 };
-use crate::core::finance::voice_parser::parse_voice_transcript;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -71,7 +69,6 @@ pub enum AiProposedAction {
 pub struct AiVoicePlanResponse {
     pub transcript: String,
     pub summary: String,
-    pub used_ai: bool,
     pub actions: Vec<AiProposedAction>,
 }
 
@@ -566,61 +563,11 @@ pub fn parse_ai_actions_json(
     Ok(AiVoicePlanResponse {
         transcript: transcript.trim().to_string(),
         summary,
-        used_ai: true,
         actions,
     })
 }
 
-/// Builds a deterministic local single-transaction fallback when no AI provider is configured.
-pub fn fallback_voice_plan(transcript: &str, accounts: &[FinanceAccount]) -> AiVoicePlanResponse {
-    let draft = parse_voice_transcript(transcript, accounts);
-    let acc_name = draft
-        .account_id
-        .as_deref()
-        .and_then(|id| accounts.iter().find(|a| a.id == id))
-        .map(|a| a.name.clone());
-    let target_name = draft
-        .target_account_id
-        .as_deref()
-        .and_then(|id| accounts.iter().find(|a| a.id == id))
-        .map(|a| a.name.clone());
-
-    let actions = if draft.amount_cents > 0 {
-        vec![AiProposedAction::CreateTransaction {
-            name: draft.name,
-            category: draft.category,
-            amount_cents: draft.amount_cents,
-            date: draft.date,
-            tx_type: draft.tx_type,
-            account_id: draft.account_id,
-            account_name: acc_name,
-            target_account_id: draft.target_account_id,
-            target_account_name: target_name,
-            status: draft.status,
-            notes: String::new(),
-            mode: draft.mode,
-            installment_count: draft.installment_count,
-        }]
-    } else {
-        vec![]
-    };
-
-    let summary = if actions.is_empty() {
-        "Configure um provedor de IA em Configurações para interpretar frases livres, múltiplos lançamentos, contas, cartões e metas.".to_string()
-    } else {
-        "Interpretado localmente (configure um provedor de IA em Configurações para múltiplos itens, contas, cartões e metas).".to_string()
-    };
-
-    AiVoicePlanResponse {
-        transcript: transcript.trim().to_string(),
-        summary,
-        used_ai: false,
-        actions,
-    }
-}
-
-/// Interprets a spoken transcript using the configured AI provider when available,
-/// falling back gracefully to the deterministic local parser when AI is unconfigured.
+/// Interprets a spoken transcript exclusively via the user's configured AI provider.
 pub async fn process_voice_actions_with_ai(
     settings: &AiSettings,
     api_key: Option<&str>,
@@ -630,12 +577,14 @@ pub async fn process_voice_actions_with_ai(
     let clean = transcript.trim();
     if clean.is_empty() {
         return Err(CoreError::Validation(
-            "Nenhum áudio ou texto foi captado para processar.".into(),
+            "Nenhum áudio foi captado para processar.".into(),
         ));
     }
 
     if !is_ai_configured(settings, api_key) {
-        return Ok(fallback_voice_plan(clean, accounts));
+        return Err(CoreError::Validation(
+            "Configure um provedor de IA (Endpoint, Modelo e API Key) em Configurações para lançar por áudio.".into(),
+        ));
     }
 
     let today = today_iso();
@@ -723,7 +672,6 @@ mod tests {
         )
         .unwrap();
 
-        assert!(res.used_ai);
         assert_eq!(res.actions.len(), 4);
 
         match &res.actions[0] {
@@ -786,22 +734,22 @@ mod tests {
     }
 
     #[test]
-    fn fallback_voice_plan_parses_single_transaction_without_ai() {
-        let plan = fallback_voice_plan("Gastei 42,90 no almoço no Itaú", &sample_accounts());
-        assert!(!plan.used_ai);
-        assert_eq!(plan.actions.len(), 1);
-        match &plan.actions[0] {
-            AiProposedAction::CreateTransaction {
-                amount_cents,
-                category,
-                account_id,
-                ..
-            } => {
-                assert_eq!(*amount_cents, 4_290);
-                assert_eq!(category, "Alimentação");
-                assert_eq!(account_id.as_deref(), Some("acc_itau"));
-            }
-            other => panic!("unexpected fallback action: {other:?}"),
-        }
+    fn rejects_voice_processing_when_ai_is_not_configured() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let settings = AiSettings {
+            provider: "openai".into(),
+            endpoint: "https://api.openai.com/v1".into(),
+            model: "gpt-4.1-mini".into(),
+            voice_enabled: true,
+        };
+        let err = rt
+            .block_on(process_voice_actions_with_ai(
+                &settings,
+                None,
+                "Gastei 42,90 no almoço no Itaú",
+                &sample_accounts(),
+            ))
+            .unwrap_err();
+        assert!(err.to_string().contains("Configure um provedor de IA"));
     }
 }

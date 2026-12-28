@@ -12,7 +12,6 @@ import {
   type RecurrenceMode,
   type TransactionStatus,
   type TransactionType,
-  type VoiceEntryDraft,
 } from '../api/types';
 import { MobileCategorySheet } from '../components/mobile/MobileCategorySheet';
 import { AdaptiveDateField } from '../components/shared/AdaptiveDateField';
@@ -72,7 +71,6 @@ interface TransactionModalProps {
   /** Optional pre-filled ISO date (`YYYY-MM-DD`), e.g. when adding from a specific Agenda day. */
   initialDate?: string | null;
   editingTx?: FinanceTransaction | null;
-  voiceDraft?: VoiceEntryDraft | null;
   defaultAccountId?: string | null;
   onClose: () => void;
   onSubmitNew: (input: CreateTransactionInput) => Promise<void>;
@@ -106,7 +104,6 @@ function computeInitialForm(props: TransactionModalProps, cashAccounts: FinanceA
   const {
     accounts,
     editingTx,
-    voiceDraft,
     initialType = 'expense',
     initialMode = 'single',
     recurringOnly = false,
@@ -130,31 +127,6 @@ function computeInitialForm(props: TransactionModalProps, cashAccounts: FinanceA
       mode: 'single' as RecurrenceMode,
       installmentCount: '2',
       notes: editingTx.notes,
-    };
-  }
-
-  if (voiceDraft) {
-    const origin =
-      voiceDraft.type === 'transfer'
-        ? (voiceDraft.accountId && cashAccounts.some((a) => a.id === voiceDraft.accountId)
-            ? voiceDraft.accountId
-            : (cashAccounts[0]?.id ?? ''))
-        : (voiceDraft.accountId ?? accounts[0]?.id ?? '');
-    return {
-      txType: voiceDraft.type,
-      name: voiceDraft.name,
-      amountCents: voiceDraft.amountCents,
-      accountId: origin,
-      targetAccountId:
-        voiceDraft.type === 'transfer'
-          ? findDifferentCashAccount(cashAccounts, origin, voiceDraft.targetAccountId)
-          : '',
-      category: voiceDraft.category,
-      date: voiceDraft.date,
-      status: voiceDraft.status,
-      mode: voiceDraft.mode,
-      installmentCount: String(Math.max(2, voiceDraft.installmentCount)),
-      notes: '',
     };
   }
 

@@ -1,10 +1,9 @@
-//! Transaction, credit card invoice payment, and voice-entry IPC commands.
+//! Transaction and credit card invoice payment IPC commands.
 
 use crate::state::ManagedState;
 use crate::core::domain::{EditScope, FinanceTransaction};
 use crate::core::finance::{
-    parse_voice_transcript, CreateTransactionInput, FinanceService, PayCardInvoiceInput,
-    UpdateTransactionPatch, VoiceEntryDraft,
+    CreateTransactionInput, FinanceService, PayCardInvoiceInput, UpdateTransactionPatch,
 };
 use tauri::State;
 
@@ -95,20 +94,6 @@ pub async fn pay_card_invoice(
             let payment = svc.pay_card_invoice(input).map_err(|e| e.to_string())?;
             ctx.mark_sync_dirty();
             Ok(payment)
-        })
-        .await
-}
-
-/// Parses a spoken PT-BR voice transcript into a structured pre-filled transaction draft.
-#[tauri::command]
-pub async fn parse_voice_entry(
-    state: State<'_, ManagedState>,
-    transcript: String,
-) -> Result<VoiceEntryDraft, String> {
-    state
-        .run_blocking(move |ctx| {
-            let accounts = ctx.db.list_accounts(false).map_err(|e| e.to_string())?;
-            Ok(parse_voice_transcript(&transcript, &accounts))
         })
         .await
 }

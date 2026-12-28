@@ -5,7 +5,6 @@ import { DriveSyncModal } from '../../modals/DriveSyncModal';
 import { InvoicePaymentModal } from '../../modals/InvoicePaymentModal';
 import { ScopeConfirmModal } from '../../modals/ScopeConfirmModal';
 import { TransactionModal } from '../../modals/TransactionModal';
-import { VoiceEntryModal } from '../../modals/VoiceEntryModal';
 import type { ClassicPalette } from '../../theme/classicTokens';
 import type { SaldoAppController, ShellModalsController } from './useShellModals';
 
@@ -31,7 +30,7 @@ export function ShellModalsHost({
 }: ShellModalsHostProps) {
   if (!app.hydration || !app.dashboard) return null;
 
-  const { state, actions, hostCallbacks } = modals;
+  const { state, hostCallbacks } = modals;
 
   return (
     <>
@@ -45,36 +44,26 @@ export function ShellModalsHost({
         recurringOnly={state.txModal.recurringOnly}
         initialDate={state.txModal.initialDate}
         editingTx={state.txModal.editing}
-        voiceDraft={state.txModal.voiceDraft}
         defaultAccountId={state.txModal.defaultAccountId}
         onClose={hostCallbacks.handleCloseTxModal}
         onSubmitNew={app.createTransaction}
         onSubmitEdit={hostCallbacks.handleSubmitEditTx}
       />
 
-      <VoiceEntryModal
-        open={state.voiceOpen}
-        platform={platform}
-        palette={palette}
-        accounts={app.hydration.accounts}
-        onClose={hostCallbacks.handleCloseVoice}
-        onConfirmDirect={app.createTransaction}
-        onOpenInForm={hostCallbacks.handleVoiceOpenInForm}
-        onReviewAiPlan={actions.handleOpenAiPlan}
-      />
-
-      <AiActionReviewModal
-        open={Boolean(state.aiPlan)}
-        platform={platform}
-        palette={palette}
-        plan={state.aiPlan}
-        accounts={app.hydration.accounts}
-        onClose={hostCallbacks.handleCloseAiPlan}
-        onCreateTransaction={app.createTransaction}
-        onSaveAccount={app.saveAccount}
-        onSaveBudget={app.saveBudget}
-        onFinished={onAiReviewFinished}
-      />
+      {platform === 'mobile' && (
+        <AiActionReviewModal
+          open={Boolean(state.aiPlan)}
+          platform={platform}
+          palette={palette}
+          plan={state.aiPlan}
+          accounts={app.hydration.accounts}
+          onClose={hostCallbacks.handleCloseAiPlan}
+          onCreateTransaction={app.createTransaction}
+          onSaveAccount={app.saveAccount}
+          onSaveBudget={app.saveBudget}
+          onFinished={onAiReviewFinished}
+        />
+      )}
 
       <AccountModal
         open={state.accModal.open}

@@ -250,20 +250,6 @@ export interface AiQueryResponse {
   totalTokens?: number | null;
 }
 
-export interface VoiceEntryDraft {
-  transcript: string;
-  name: string;
-  amountCents: number;
-  type: TransactionType;
-  category: string;
-  accountId?: string | null;
-  targetAccountId?: string | null;
-  date: string;
-  status: TransactionStatus;
-  mode: RecurrenceMode;
-  installmentCount: number;
-}
-
 export type AiProposedAction =
   | {
       kind: 'createTransaction';
@@ -304,7 +290,6 @@ export type AiProposedAction =
 export interface AiVoicePlanResponse {
   transcript: string;
   summary: string;
-  usedAi: boolean;
   actions: AiProposedAction[];
 }
 

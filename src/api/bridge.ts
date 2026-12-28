@@ -19,7 +19,6 @@ import type {
   SyncConflictRecord,
   SyncStatusDto,
   UpdateTransactionPatch,
-  VoiceEntryDraft,
 } from './types';
 
 export function isTauriRuntime(): boolean {
@@ -58,8 +57,6 @@ export const saldoApi = {
     callRust<void>('toggle_transaction_paid', { target }),
   payCardInvoice: (input: PayCardInvoiceInput) =>
     callRust<FinanceTransaction>('pay_card_invoice', { input }),
-  parseVoiceEntry: (transcript: string) =>
-    callRust<VoiceEntryDraft>('parse_voice_entry', { transcript }),
 
   saveBudget: (category: string, limitCents: number, id?: string) =>
     callRust('save_budget', { id: id ?? null, category, limitCents }),

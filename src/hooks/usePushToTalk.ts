@@ -67,7 +67,6 @@ function getAndroidSpeech(): AndroidSpeechBridge | null {
 
 interface UsePushToTalkOptions {
   onPlanReady: (plan: AiVoicePlanResponse) => void;
-  onFallbackManualVoice: () => void;
   onNotice: (message: string) => void;
   onError: (message: string) => void;
 }
@@ -77,12 +76,9 @@ interface UsePushToTalkOptions {
  * - On Android Tauri: uses native `android.speech.SpeechRecognizer` via `__SALDO_ANDROID_SPEECH__`
  *   for reliable pt-BR partial & final speech recognition with runtime RECORD_AUDIO permission.
  * - On Web/iOS: falls back to `SpeechRecognition` / `webkitSpeechRecognition`.
- * - On environments without speech capture (e.g. Linux desktop simulator): opens `VoiceEntryModal`
- *   so multi-action AI flows can still be tested seamlessly.
  */
 export function usePushToTalk({
   onPlanReady,
-  onFallbackManualVoice,
   onNotice,
   onError,
 }: UsePushToTalkOptions) {
@@ -140,7 +136,7 @@ export function usePushToTalk({
         return false;
       }
       if (status === 'unsupported') {
-        onFallbackManualVoice();
+        onError('Reconhecimento de voz indisponível neste dispositivo.');
         return false;
       }
 
@@ -196,7 +192,7 @@ export function usePushToTalk({
     // 2. Web Speech API fallback (Chrome / Safari / iOS)
     const ctor = getSpeechCtor();
     if (!ctor) {
-      onFallbackManualVoice();
+      onError('Reconhecimento de voz indisponível neste ambiente.');
       return false;
     }
 
@@ -260,10 +256,10 @@ export function usePushToTalk({
       setRecording(false);
       webRecRef.current = null;
       modeRef.current = 'none';
-      onFallbackManualVoice();
+      onError('Não foi possível iniciar o microfone.');
       return false;
     }
-  }, [clearClock, onError, onFallbackManualVoice, onNotice]);
+  }, [clearClock, onError, onNotice]);
 
   const cancelRecording = useCallback(() => {
     activeSessionRef.current += 1;
