@@ -147,11 +147,21 @@ export function AdaptiveModal({
   );
 
   const bodyClasses = isMobile
-    ? `flex flex-1 min-h-0 flex-col gap-2.5 overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y bg-saldo-bg p-3 ${keyboardOpen ? 'pb-5' : ''}`
+    ? `flex flex-1 min-h-0 flex-col gap-2.5 overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y bg-saldo-bg p-3 ${
+        keyboardOpen
+          ? 'pb-5'
+          : !footer
+            ? 'pb-[calc(24px+env(safe-area-inset-bottom,0px))]'
+            : ''
+      }`
     : 'flex flex-1 min-h-0 flex-col gap-3 overflow-y-auto overflow-x-hidden overscroll-contain bg-saldo-bg p-4';
 
   const footerClasses = isMobile
-    ? `${keyboardOpen ? 'py-[7px]' : 'safe-bottom py-2.5'} flex shrink-0 items-center justify-stretch gap-2 border-t border-saldo-border bg-saldo-chrome px-3`
+    ? `${
+        keyboardOpen
+          ? 'py-2'
+          : 'pt-3 pb-[calc(22px+env(safe-area-inset-bottom,0px))]'
+      } flex shrink-0 items-center justify-stretch gap-2 border-t border-saldo-border bg-saldo-chrome px-3`
     : 'flex shrink-0 items-center justify-end gap-2 border-t border-saldo-border bg-saldo-toolbar px-3.5 py-2.5';
 
   const bodyAndFooter = (

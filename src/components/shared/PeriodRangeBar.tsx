@@ -1,7 +1,9 @@
+import ButtonBase from '@mui/material/ButtonBase';
 import { CalendarRange } from 'lucide-react';
 import { formatMonthLabel } from '../../api/types';
 import type { RangePreset } from '../../hooks/useAnalyticsRange';
 import type { ClassicPalette } from '../../theme/classicTokens';
+import { triggerHaptic } from '../../utils/haptics';
 import { MonthYearPicker } from './MonthYearPicker';
 
 interface PeriodRangeBarProps {
@@ -59,90 +61,56 @@ export function PeriodRangeBar({
 
   if (compact) {
     return (
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 8,
-          padding: '8px 12px',
-          background: palette.toolbar,
-          borderBottom: `1px solid ${palette.border}`,
-        }}
-      >
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 5 }}>
+      <div className="flex flex-col gap-2 border-b border-saldo-border bg-saldo-toolbar px-3 py-2">
+        <div className="grid grid-cols-5 gap-1.5">
           {FIXED_PRESETS.map((item) => {
             const active = preset === item.id;
             return (
-              <button
+              <ButtonBase
                 key={item.id}
                 type="button"
-                onClick={() => onSelectPreset(item.id)}
-                style={{
-                  padding: '6px 4px',
-                  borderRadius: 3,
-                  border: `1px solid ${active ? palette.accentBg : palette.border}`,
-                  background: active ? palette.accentBg : palette.bg,
-                  color: active ? palette.accentInk : palette.ink,
-                  fontSize: 11.5,
-                  fontWeight: 600,
-                  cursor: 'pointer',
+                onClick={() => {
+                  triggerHaptic('selection');
+                  onSelectPreset(item.id);
                 }}
+                className={`h-8 cursor-pointer rounded-[3px] border text-[11.5px] font-semibold transition-transform duration-75 active:scale-95 ${
+                  active
+                    ? 'border-saldo-accent-bg bg-saldo-accent-bg text-saldo-accent-ink'
+                    : 'border-saldo-border bg-saldo-bg text-saldo-ink active:bg-saldo-hover-surface'
+                }`}
               >
                 {item.short}
-              </button>
+              </ButtonBase>
             );
           })}
-          <button
+          <ButtonBase
             type="button"
-            onClick={() => onSelectPreset('custom')}
-            style={{
-              padding: '6px 4px',
-              borderRadius: 3,
-              border: `1px solid ${preset === 'custom' ? palette.accentBg : palette.border}`,
-              background: preset === 'custom' ? palette.accentBg : palette.bg,
-              color: preset === 'custom' ? palette.accentInk : palette.ink,
-              fontSize: 11.5,
-              fontWeight: 600,
-              cursor: 'pointer',
+            onClick={() => {
+              triggerHaptic('selection');
+              onSelectPreset('custom');
             }}
+            className={`h-8 cursor-pointer rounded-[3px] border text-[11.5px] font-semibold transition-transform duration-75 active:scale-95 ${
+              preset === 'custom'
+                ? 'border-saldo-accent-bg bg-saldo-accent-bg text-saldo-accent-ink'
+                : 'border-saldo-border bg-saldo-bg text-saldo-ink active:bg-saldo-hover-surface'
+            }`}
           >
             Período
-          </button>
+          </ButtonBase>
         </div>
 
         {preset === 'custom' ? (
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 8,
-              padding: '8px 10px',
-              borderRadius: 4,
-              border: `1px solid ${palette.blueBorder}`,
-              borderLeft: `3px solid ${palette.accentFg}`,
-              background: palette.blueBg,
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-              <span
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 5,
-                  fontSize: 10.5,
-                  fontWeight: 700,
-                  color: palette.blue,
-                  letterSpacing: '0.02em',
-                }}
-              >
+          <div className="flex flex-col gap-2 rounded border border-saldo-blue-border border-l-[3px] border-l-saldo-accent-fg bg-saldo-blue-bg px-2.5 py-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1 text-[10.5px] font-bold tracking-[0.02em] text-saldo-blue">
                 <CalendarRange size={12} /> PERÍODO PERSONALIZADO
               </span>
-              <span className="tabular" style={{ fontSize: 11, fontWeight: 600, color: palette.muted }}>
+              <span className="tabular text-[11px] font-semibold text-saldo-muted">
                 {monthCount} {monthCount === 1 ? 'mês' : 'meses'}
               </span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ fontSize: 11.5, fontWeight: 600, color: palette.muted }}>De</span>
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11.5px] font-semibold text-saldo-muted">De</span>
               <MonthYearPicker
                 value={customStart}
                 onChange={onChangeCustomStart}
@@ -150,7 +118,7 @@ export function PeriodRangeBar({
                 compact
                 title="Mês inicial"
               />
-              <span style={{ fontSize: 11.5, fontWeight: 600, color: palette.muted }}>até</span>
+              <span className="text-[11.5px] font-semibold text-saldo-muted">até</span>
               <MonthYearPicker
                 value={customEnd}
                 onChange={onChangeCustomEnd}
@@ -161,7 +129,7 @@ export function PeriodRangeBar({
             </div>
           </div>
         ) : (
-          <span className="tabular" style={{ fontSize: 11.5, fontWeight: 600, color: palette.muted }}>
+          <span className="tabular text-[11.5px] font-semibold text-saldo-muted">
             {rangeSummary}
           </span>
         )}

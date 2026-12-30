@@ -75,6 +75,11 @@ export function MobileClassicShell({ app, palette }: MobileClassicShellProps) {
         triggerHaptic('confirm');
         showToast('Meta salva.');
       },
+      deleteBudget: async (...args: Parameters<typeof app.deleteBudget>) => {
+        await app.deleteBudget(...args);
+        triggerHaptic('medium');
+        showToast('Meta excluída.');
+      },
       payCardInvoice: async (...args: Parameters<typeof app.payCardInvoice>) => {
         await app.payCardInvoice(...args);
         triggerHaptic('confirm');
@@ -151,6 +156,22 @@ export function MobileClassicShell({ app, palette }: MobileClassicShellProps) {
     actions.handleNewExpense();
   }, [actions.handleNewExpense]);
 
+  const handlePullRefresh = useCallback(async () => {
+    try {
+      if (app.hydration?.sync.connected) {
+        await app.syncNow();
+        triggerHaptic('confirm');
+        showToast('Sincronizado com o Google Drive.');
+      } else {
+        await app.refresh();
+        triggerHaptic('selection');
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Falha ao sincronizar.';
+      showToast(msg, 'error');
+    }
+  }, [app.hydration?.sync.connected, app.syncNow, app.refresh, showToast]);
+
   const handleTogglePaidWithFeedback = useCallback(
     (tx: FinanceTransaction) => {
       triggerHaptic('confirm');
@@ -191,8 +212,6 @@ export function MobileClassicShell({ app, palette }: MobileClassicShellProps) {
         onChangeMonth={app.setMonthKey}
         showMonthStepper={showMonthStepper}
         title={headerTitle}
-        settingsActive={activeTab === 'settings'}
-        onOpenSettings={handleOpenSettings}
         onToggleTheme={actions.handleToggleTheme}
         palette={palette}
       />
@@ -215,8 +234,11 @@ export function MobileClassicShell({ app, palette }: MobileClassicShellProps) {
           dashboard={app.dashboard}
           accounts={app.hydration.accounts}
           selectedAccountId={app.selectedAccountId}
+          syncConnected={app.hydration.sync.connected}
           palette={palette}
+          onRefresh={handlePullRefresh}
           onSelectAccount={app.setSelectedAccountId}
+          onNewExpense={actions.handleNewExpense}
           onTransfer={actions.handleNewTransferBlank}
           onOpenConsultas={handleOpenConsultas}
           onOpenAnalytics={handleOpenAnalytics}

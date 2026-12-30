@@ -7,6 +7,7 @@ import { useEffect, useMemo } from 'react';
 import { SaldoSplashScreen } from './components/shared/SaldoSplashScreen';
 import { useAndroidOAuthBridge } from './hooks/useAndroidOAuthBridge';
 import { usePlatform } from './hooks/usePlatform';
+import { PrivacyModeProvider } from './hooks/usePrivacyMode';
 import { useSaldoApp } from './hooks/useSaldoApp';
 import { DesktopClassicShell } from './shells/desktop/DesktopClassicShell';
 import { MobileClassicShell } from './shells/mobile/MobileClassicShell';
@@ -60,18 +61,20 @@ export function App() {
     <StyledEngineProvider enableCssLayer>
       <ThemeProvider theme={muiTheme}>
         <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale="pt-br">
-          <CssBaseline />
-          {app.loading || !app.hydration || !app.dashboard ? (
-            <SaldoSplashScreen palette={palette} />
-          ) : (
-            <div className="anim-view flex h-full w-full flex-col">
-              {platform === 'mobile' ? (
-                <MobileClassicShell app={app} palette={palette} />
-              ) : (
-                <DesktopClassicShell app={app} palette={palette} />
-              )}
-            </div>
-          )}
+          <PrivacyModeProvider>
+            <CssBaseline />
+            {app.loading || !app.hydration || !app.dashboard ? (
+              <SaldoSplashScreen palette={palette} />
+            ) : (
+              <div className="anim-view flex h-full w-full flex-col">
+                {platform === 'mobile' ? (
+                  <MobileClassicShell app={app} palette={palette} />
+                ) : (
+                  <DesktopClassicShell app={app} palette={palette} />
+                )}
+              </div>
+            )}
+          </PrivacyModeProvider>
         </LocalizationProvider>
       </ThemeProvider>
     </StyledEngineProvider>

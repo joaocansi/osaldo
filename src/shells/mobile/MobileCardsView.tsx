@@ -1,21 +1,28 @@
+import ButtonBase from '@mui/material/ButtonBase';
 import LinearProgress from '@mui/material/LinearProgress';
-import { ArrowLeft, Plus } from 'lucide-react';
-import { memo, useState } from 'react';
+import { Plus } from 'lucide-react';
+import { memo, useMemo, useState } from 'react';
 import {
-  formatBrl,
-  formatMonthLabel,
   formatShortDate,
-  type CardInvoiceStatus,
   type CardInvoiceSummary,
   type FinanceAccount,
   type FinanceTransaction,
 } from '../../api/types';
-import { MobileTransactionSheet } from '../../components/mobile/MobileTransactionSheet';
 import { LedgerButton } from '../../components/shared/LedgerButton';
 import { MethodIcon } from '../../components/shared/MethodIcon';
-import { StatusBadge, type BadgeTone } from '../../components/shared/StatusBadge';
+import { StatusBadge } from '../../components/shared/StatusBadge';
 import { useMobileBackHandler } from '../../hooks/useMobileBackHandler';
+import { usePrivacyMode } from '../../hooks/usePrivacyMode';
 import type { ClassicPalette } from '../../theme/classicTokens';
+import { triggerHaptic } from '../../utils/haptics';
+import { cardStatusBadge, MobileCardDetailView } from './MobileCardDetailView';
+
+const CARD_PROGRESS_SX = {
+  height: 5,
+  borderRadius: '2px',
+  bgcolor: 'var(--saldo-grid)',
+  '& .MuiLinearProgress-bar': { bgcolor: 'var(--saldo-blue)', borderRadius: '2px' },
+} as const;
 
 interface MobileCardsViewProps {
   summaries: CardInvoiceSummary[];
@@ -30,23 +37,9 @@ interface MobileCardsViewProps {
   onDeleteTx: (tx: FinanceTransaction) => void;
 }
 
-function badgeFor(st: CardInvoiceStatus): { label: string; tone: BadgeTone } {
-  switch (st) {
-    case 'paid':
-      return { label: 'PAGA', tone: 'green' };
-    case 'partial':
-      return { label: 'PARCIAL', tone: 'amber' };
-    case 'open':
-      return { label: 'ABERTA', tone: 'red' };
-    default:
-      return { label: 'SEM LANÇAMENTOS', tone: 'muted' };
-  }
-}
-
 /**
- * Mobile Classic Credit Cards screen using structured 2x2 internal metric blocks
- * so long card names and large invoice figures never collide, plus dedicated
- * individual card view with isolated charges and payments.
+ * Mobile Classic Credit Cards overview screen.
+ * Delegates individual invoice drill-down to `MobileCardDetailView`.
  */
 export const MobileCardsView = memo(function MobileCardsView({
   summaries,
@@ -60,9 +53,9 @@ export const MobileCardsView = memo(function MobileCardsView({
   onEditTx,
   onDeleteTx,
 }: MobileCardsViewProps) {
+  const { maskBrl } = usePrivacyMode();
   const [detailCardId, setDetailCardId] = useState<string | null>(null);
-  const [activeTx, setActiveTx] = useState<FinanceTransaction | null>(null);
-  const accMap = new Map(accounts.map((a) => [a.id, a]));
+  const accMap = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
 
   const detailSummary = detailCardId
     ? summaries.find((s) => s.card.id === detailCardId) ?? null
@@ -74,181 +67,19 @@ export const MobileCardsView = memo(function MobileCardsView({
   });
 
   if (detailSummary) {
-    const st = badgeFor(detailSummary.invoiceStatus);
-    const usagePct = Math.min(100, Math.round(detailSummary.usageRatio * 100));
-
     return (
-      <div className="anim-view flex-1 overflow-y-auto overscroll-y-contain bg-saldo-bg">
-        <div
-          style={{
-            padding: '8px 12px',
-            background: palette.head,
-            borderBottom: `1px solid ${palette.border}`,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 6,
-            flexWrap: 'wrap',
-          }}
-        >
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
-            <LedgerButton palette={palette} compact onClick={() => setDetailCardId(null)}>
-              <ArrowLeft size={13} /> Cartões
-            </LedgerButton>
-            <MethodIcon kind="card" size={14} color={palette.blue} />
-            <strong style={{ fontSize: 13, color: palette.ink }}>
-              {detailSummary.card.name}
-              {detailSummary.card.lastFourDigits ? ` ••${detailSummary.card.lastFourDigits}` : ''}
-            </strong>
-            <StatusBadge label={st.label} tone={st.tone} palette={palette} />
-          </div>
-          <div style={{ display: 'inline-flex', gap: 6 }}>
-            <LedgerButton
-              palette={palette}
-              variant="primary"
-              compact
-              onClick={() => onNewChargeInCard(detailSummary.card.id)}
-            >
-              + Lançar
-            </LedgerButton>
-            {detailSummary.remainingCents > 0 && (
-              <LedgerButton palette={palette} variant="primary" compact onClick={() => onPayInvoice(detailSummary)}>
-                Pagar
-              </LedgerButton>
-            )}
-            <LedgerButton palette={palette} compact onClick={() => onEditCard(detailSummary.card)}>
-              Editar
-            </LedgerButton>
-          </div>
-        </div>
-
-        {/* Individual Card 2x2 KPIs */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', borderBottom: `1px solid ${palette.border}` }}>
-          {[
-            { l: `TOTAL (${formatMonthLabel(monthKey, true).toUpperCase()})`, v: formatBrl(detailSummary.totalChargesCents), c: palette.ink },
-            { l: 'PAGO', v: formatBrl(detailSummary.paidCents), c: palette.green },
-            { l: 'EM ABERTO', v: formatBrl(detailSummary.remainingCents), c: detailSummary.remainingCents > 0 ? palette.red : palette.green },
-            { l: `DISPONÍVEL (${usagePct}%)`, v: formatBrl(detailSummary.availableLimitCents), c: palette.blue },
-          ].map((k, idx) => (
-            <div
-              key={k.l}
-              style={{
-                padding: '9px 12px',
-                background: idx < 2 ? palette.toolbar : palette.bg,
-                borderRight: idx % 2 === 0 ? `1px solid ${palette.grid}` : 'none',
-                borderBottom: idx < 2 ? `1px solid ${palette.grid}` : 'none',
-              }}
-            >
-              <div style={{ fontSize: 8.5, fontWeight: 700, color: palette.muted }}>{k.l}</div>
-              <div className="tabular" style={{ fontSize: 14.5, fontWeight: 800, color: k.c, marginTop: 2 }}>{k.v}</div>
-            </div>
-          ))}
-        </div>
-
-        {/* Charges Section (2-strip rows, tap to open Detail Sheet) */}
-        <div style={{ padding: '7px 12px', background: palette.head, borderBottom: `1px solid ${palette.border}`, fontSize: 10, fontWeight: 700, color: palette.ink }}>
-          LANÇAMENTOS DESTA FATURA ({detailSummary.charges.length})
-        </div>
-        {detailSummary.charges.length === 0 ? (
-          <div style={{ padding: 20, textAlign: 'center', fontSize: 12, color: palette.muted }}>
-            Nenhuma compra nesta fatura.
-          </div>
-        ) : (
-          detailSummary.charges.map((ch, idx) => (
-            <div
-              key={ch.id}
-              onClick={() => setActiveTx(ch)}
-              className="ledger-row"
-              style={{
-                padding: '10px 12px',
-                background: idx % 2 === 0 ? palette.rowEven : palette.rowOdd,
-                borderBottom: `1px solid ${palette.grid}`,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 4,
-                cursor: 'pointer',
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
-                <div style={{ fontSize: 12.5, fontWeight: 600, color: palette.ink, lineHeight: 1.3, flex: 1 }}>
-                  {ch.name}
-                </div>
-                <span className="tabular" style={{ fontSize: 13.5, fontWeight: 800, color: palette.red, whiteSpace: 'nowrap', flexShrink: 0 }}>
-                  {formatBrl(-ch.amountCents)}
-                </span>
-              </div>
-              <div className="tabular" style={{ fontSize: 10.5, color: palette.muted }}>
-                {formatShortDate(ch.date)} · {ch.category}
-                {ch.installmentCount > 1 ? ` · Parcela ${ch.installmentNumber}/${ch.installmentCount}` : ''}
-              </div>
-            </div>
-          ))
-        )}
-
-        {/* Isolated Payments for THIS Card */}
-        <div style={{ padding: '7px 12px', background: palette.head, borderTop: `1px solid ${palette.border}`, borderBottom: `1px solid ${palette.border}`, fontSize: 10, fontWeight: 700, color: palette.ink }}>
-          PAGAMENTOS DESTA FATURA ({detailSummary.payments.length})
-        </div>
-        {detailSummary.payments.length === 0 ? (
-          <div style={{ padding: 16, fontSize: 12, color: palette.muted, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-            <span>Nenhum pagamento registrado nesta fatura.</span>
-            {detailSummary.remainingCents > 0 && (
-              <LedgerButton palette={palette} variant="primary" compact onClick={() => onPayInvoice(detailSummary)}>
-                Pagar
-              </LedgerButton>
-            )}
-          </div>
-        ) : (
-          detailSummary.payments.map((payment, idx) => {
-            const sourceAcc = accMap.get(payment.accountId);
-            return (
-              <div
-                key={payment.id}
-                onClick={() => setActiveTx(payment)}
-                className="ledger-row"
-                style={{
-                  padding: '10px 12px',
-                  background: idx % 2 === 0 ? palette.rowEven : palette.rowOdd,
-                  borderBottom: `1px solid ${palette.grid}`,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 4,
-                  cursor: 'pointer',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                  <strong style={{ fontSize: 12.5, color: palette.ink }}>
-                    Via {sourceAcc?.name ?? 'Conta'}
-                  </strong>
-                  <span className="tabular" style={{ fontSize: 13, fontWeight: 800, color: palette.green }}>
-                    {formatBrl(payment.amountCents)}
-                  </span>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 10.5, color: palette.muted }}>
-                  <span className="tabular">
-                    {formatShortDate(payment.date)}
-                    {payment.notes ? ` · ${payment.notes}` : ''}
-                  </span>
-                  <StatusBadge
-                    label={detailSummary.invoiceStatus === 'paid' ? 'QUITADA' : 'PARCIAL'}
-                    tone={detailSummary.invoiceStatus === 'paid' ? 'green' : 'amber'}
-                    palette={palette}
-                  />
-                </div>
-              </div>
-            );
-          })
-        )}
-
-        <MobileTransactionSheet
-          tx={activeTx}
-          accounts={accounts}
-          palette={palette}
-          onClose={() => setActiveTx(null)}
-          onEdit={onEditTx}
-          onDelete={onDeleteTx}
-        />
-      </div>
+      <MobileCardDetailView
+        summary={detailSummary}
+        accounts={accounts}
+        monthKey={monthKey}
+        palette={palette}
+        onBack={() => setDetailCardId(null)}
+        onNewChargeInCard={onNewChargeInCard}
+        onPayInvoice={onPayInvoice}
+        onEditCard={onEditCard}
+        onEditTx={onEditTx}
+        onDeleteTx={onDeleteTx}
+      />
     );
   }
 
@@ -264,66 +95,71 @@ export const MobileCardsView = memo(function MobileCardsView({
   return (
     <div className="flex-1 overflow-y-auto overscroll-y-contain bg-saldo-bg">
       {/* Breathable 2-Column Summary Header */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', borderBottom: `1px solid ${palette.border}` }}>
-        <div style={{ padding: '9px 12px', background: palette.toolbar, borderRight: `1px solid ${palette.grid}` }}>
-          <div style={{ fontSize: 8.5, fontWeight: 700, color: palette.muted }}>FATURAS EM ABERTO</div>
-          <div className="tabular" style={{ fontSize: 15, fontWeight: 800, color: totalOpen > 0 ? palette.red : palette.green, marginTop: 2 }}>
-            {formatBrl(totalOpen)}
+      <div className="grid grid-cols-2 border-b border-saldo-border">
+        <div className="border-r border-saldo-grid bg-saldo-toolbar px-3 py-2.5">
+          <div className="text-[8.5px] font-bold text-saldo-muted">FATURAS EM ABERTO</div>
+          <div
+            className={`tabular mt-0.5 text-[15px] font-extrabold ${
+              totalOpen > 0 ? 'text-saldo-red' : 'text-saldo-green'
+            }`}
+          >
+            {maskBrl(totalOpen)}
           </div>
-          <div style={{ fontSize: 9.5, color: palette.muted, marginTop: 1 }}>{summaries.length} cartões ativos</div>
+          <div className="mt-0.5 text-[9.5px] text-saldo-muted">
+            {summaries.length} {summaries.length === 1 ? 'cartão ativo' : 'cartões ativos'}
+          </div>
         </div>
-        <div style={{ padding: '9px 12px', background: palette.toolbar }}>
-          <div style={{ fontSize: 8.5, fontWeight: 700, color: palette.muted }}>DISPONÍVEL ({globalUsage}% USO)</div>
-          <div className="tabular" style={{ fontSize: 15, fontWeight: 800, color: palette.green, marginTop: 2 }}>
-            {formatBrl(totalAvail)}
+        <div className="bg-saldo-toolbar px-3 py-2.5">
+          <div className="text-[8.5px] font-bold text-saldo-muted">DISPONÍVEL ({globalUsage}% USO)</div>
+          <div className="tabular mt-0.5 text-[15px] font-extrabold text-saldo-green">
+            {maskBrl(totalAvail)}
           </div>
-          <div className="tabular" style={{ fontSize: 9.5, color: palette.muted, marginTop: 1 }}>
-            Total {formatBrl(totalLimit)}
+          <div className="tabular mt-0.5 text-[9.5px] text-saldo-muted">
+            Total {maskBrl(totalLimit)}
           </div>
         </div>
       </div>
 
-      <div style={{ padding: '9px 12px', background: palette.toolbar, borderBottom: `1px solid ${palette.border}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="flex items-center justify-between border-b border-saldo-border bg-saldo-toolbar px-3 py-2">
         <LedgerButton palette={palette} variant="primary" compact onClick={onNewCard}>
           <Plus size={13} /> Novo cartão
         </LedgerButton>
-        <span style={{ fontSize: 11, color: palette.muted }}>Toque no cartão para abrir fatura</span>
+        <span className="text-[11px] text-saldo-muted">Toque no cartão para abrir fatura</span>
       </div>
 
       {summaries.length === 0 ? (
-        <div style={{ padding: 28, textAlign: 'center', fontSize: 12.5, color: palette.muted }}>
-          Nenhum cartão cadastrado.
+        <div className="flex flex-col items-center gap-3 px-6 py-9 text-center">
+          <span className="text-[13px] font-semibold text-saldo-ink">Nenhum cartão cadastrado.</span>
+          <LedgerButton palette={palette} variant="primary" compact onClick={onNewCard}>
+            <Plus size={14} /> Cadastrar primeiro cartão
+          </LedgerButton>
         </div>
       ) : (
         summaries.map((s, idx) => {
-          const st = badgeFor(s.invoiceStatus);
+          const st = cardStatusBadge(s.invoiceStatus);
           const usagePct = Math.min(100, Math.round(s.usageRatio * 100));
           return (
             <div
               key={s.card.id}
-              onClick={() => setDetailCardId(s.card.id)}
-              className="ledger-row"
-              style={{
-                padding: 12,
-                background: idx % 2 === 0 ? palette.rowEven : palette.rowOdd,
-                borderBottom: `1px solid ${palette.border}`,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 8,
-                cursor: 'pointer',
+              onClick={() => {
+                triggerHaptic('selection');
+                setDetailCardId(s.card.id);
               }}
+              className={`ledger-row flex cursor-pointer flex-col gap-2 border-b border-saldo-border p-3 ${
+                idx % 2 === 0 ? 'bg-saldo-row-even' : 'bg-saldo-row-odd'
+              }`}
             >
               {/* Card Title + Status */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <MethodIcon kind="card" size={14} color={palette.blue} />
-                    <strong style={{ fontSize: 13.5, color: palette.ink, lineHeight: 1.25 }}>
+                    <strong className="text-[13.5px] leading-tight text-saldo-ink">
                       {s.card.name}
                       {s.card.lastFourDigits ? ` · ••${s.card.lastFourDigits}` : ''}
                     </strong>
                   </div>
-                  <div style={{ fontSize: 10.5, color: palette.muted, marginTop: 2 }}>
+                  <div className="mt-0.5 text-[10.5px] text-saldo-muted">
                     Fecha dia {s.card.closingDay} · Vence dia {s.card.dueDay}
                   </div>
                 </div>
@@ -331,61 +167,58 @@ export const MobileCardsView = memo(function MobileCardsView({
               </div>
 
               {/* Clean 2x2 Internal Metrics Grid */}
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '1fr 1fr',
-                  gap: '6px 10px',
-                  padding: '8px 9px',
-                  borderRadius: 3,
-                  background: palette.toolbar,
-                  border: `1px solid ${palette.grid}`,
-                }}
-              >
+              <div className="grid grid-cols-2 gap-x-2.5 gap-y-1.5 rounded-[3px] border border-saldo-grid bg-saldo-toolbar px-2.5 py-2">
                 <div>
-                  <div style={{ fontSize: 8.5, fontWeight: 700, color: palette.muted }}>EM ABERTO</div>
-                  <div className="tabular" style={{ fontSize: 13.5, fontWeight: 800, color: s.remainingCents > 0 ? palette.red : palette.green }}>
-                    {formatBrl(s.remainingCents)}
+                  <div className="text-[8.5px] font-bold text-saldo-muted">EM ABERTO</div>
+                  <div
+                    className={`tabular text-[13.5px] font-extrabold ${
+                      s.remainingCents > 0 ? 'text-saldo-red' : 'text-saldo-green'
+                    }`}
+                  >
+                    {maskBrl(s.remainingCents)}
                   </div>
                 </div>
                 <div>
-                  <div style={{ fontSize: 8.5, fontWeight: 700, color: palette.muted }}>PAGO NA FATURA</div>
-                  <div className="tabular" style={{ fontSize: 13.5, fontWeight: 800, color: palette.green }}>
-                    {formatBrl(s.paidCents)}
+                  <div className="text-[8.5px] font-bold text-saldo-muted">PAGO NA FATURA</div>
+                  <div className="tabular text-[13.5px] font-extrabold text-saldo-green">
+                    {maskBrl(s.paidCents)}
                   </div>
                 </div>
                 <div>
-                  <div style={{ fontSize: 8.5, fontWeight: 700, color: palette.muted }}>DISPONÍVEL ({usagePct}%)</div>
-                  <div className="tabular" style={{ fontSize: 13, fontWeight: 700, color: palette.blue }}>
-                    {formatBrl(s.availableLimitCents)}
+                  <div className="text-[8.5px] font-bold text-saldo-muted">
+                    DISPONÍVEL ({usagePct}%)
+                  </div>
+                  <div className="tabular text-[13px] font-bold text-saldo-blue">
+                    {maskBrl(s.availableLimitCents)}
                   </div>
                 </div>
                 <div>
-                  <div style={{ fontSize: 8.5, fontWeight: 700, color: palette.muted }}>TOTAL DA FATURA</div>
-                  <div className="tabular" style={{ fontSize: 13, fontWeight: 700, color: palette.ink }}>
-                    {formatBrl(s.totalChargesCents)}
+                  <div className="text-[8.5px] font-bold text-saldo-muted">TOTAL DA FATURA</div>
+                  <div className="tabular text-[13px] font-bold text-saldo-ink">
+                    {maskBrl(s.totalChargesCents)}
                   </div>
                 </div>
               </div>
 
-              <LinearProgress
-                variant="determinate"
-                value={usagePct}
-                sx={{
-                  height: 5,
-                  borderRadius: '2px',
-                  bgcolor: palette.grid,
-                  '& .MuiLinearProgress-bar': { bgcolor: palette.blue, borderRadius: '2px' },
-                }}
-              />
+              <LinearProgress variant="determinate" value={usagePct} sx={CARD_PROGRESS_SX} />
 
               {/* Action Row */}
-              <div style={{ display: 'flex', gap: 8 }} onClick={(e) => e.stopPropagation()}>
-                <LedgerButton palette={palette} compact style={{ flex: 1 }} onClick={() => setDetailCardId(s.card.id)}>
+              <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
+                <LedgerButton
+                  palette={palette}
+                  compact
+                  className="flex-1"
+                  onClick={() => setDetailCardId(s.card.id)}
+                >
                   Ver fatura ({s.charges.length}) ›
                 </LedgerButton>
                 {s.remainingCents > 0 && (
-                  <LedgerButton palette={palette} variant="primary" compact onClick={() => onPayInvoice(s)}>
+                  <LedgerButton
+                    palette={palette}
+                    variant="primary"
+                    compact
+                    onClick={() => onPayInvoice(s)}
+                  >
                     Pagar fatura
                   </LedgerButton>
                 )}
@@ -395,37 +228,34 @@ export const MobileCardsView = memo(function MobileCardsView({
         })
       )}
 
-      {/* Period Payment History (2-line structured) */}
-      <div style={{ padding: '8px 12px', background: palette.head, borderBottom: `1px solid ${palette.border}`, fontSize: 10, fontWeight: 700, color: palette.ink }}>
+      {/* Period Payment History */}
+      <div className="border-b border-saldo-border bg-saldo-head px-3 py-2 text-[10px] font-bold text-saldo-ink">
         PAGAMENTOS DE FATURA REGISTRADOS ({allPayments.length})
       </div>
       {allPayments.length === 0 ? (
-        <div style={{ padding: 16, fontSize: 12, color: palette.muted }}>
+        <div className="px-3 py-4 text-xs text-saldo-muted">
           Nenhum pagamento de fatura registrado para este mês.
         </div>
       ) : (
         allPayments.map(({ payment, summary, cardName, status }, idx) => (
-          <div
+          <ButtonBase
             key={payment.id}
-            onClick={() => setDetailCardId(summary.card.id)}
-            className="ledger-row"
-            style={{
-              padding: '10px 12px',
-              background: idx % 2 === 0 ? palette.rowEven : palette.rowOdd,
-              borderBottom: `1px solid ${palette.grid}`,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 4,
-              cursor: 'pointer',
+            type="button"
+            onClick={() => {
+              triggerHaptic('selection');
+              setDetailCardId(summary.card.id);
             }}
+            className={`ledger-row flex w-full cursor-pointer flex-col items-stretch gap-1 border-b border-saldo-grid px-3 py-2.5 text-left active:bg-saldo-hover-row ${
+              idx % 2 === 0 ? 'bg-saldo-row-even' : 'bg-saldo-row-odd'
+            }`}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-              <strong style={{ fontSize: 12.5, color: palette.ink }}>{cardName}</strong>
-              <span className="tabular" style={{ fontSize: 13, fontWeight: 800, color: palette.green }}>
-                {formatBrl(payment.amountCents)}
+            <div className="flex items-center justify-between gap-2">
+              <strong className="text-[12.5px] text-saldo-ink">{cardName}</strong>
+              <span className="tabular text-[13px] font-extrabold text-saldo-green">
+                {maskBrl(payment.amountCents)}
               </span>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 10.5, color: palette.muted }}>
+            <div className="flex items-center justify-between text-[10.5px] text-saldo-muted">
               <span className="tabular">
                 {formatShortDate(payment.date)} · Pago via {accMap.get(payment.accountId)?.name ?? 'Conta'}
               </span>
@@ -435,7 +265,7 @@ export const MobileCardsView = memo(function MobileCardsView({
                 palette={palette}
               />
             </div>
-          </div>
+          </ButtonBase>
         ))
       )}
     </div>

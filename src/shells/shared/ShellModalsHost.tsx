@@ -83,6 +83,7 @@ export function ShellModalsHost({
         editing={state.budgetModal.editing}
         onClose={hostCallbacks.handleCloseBudgetModal}
         onSave={app.saveBudget}
+        onDelete={app.deleteBudget}
       />
 
       <InvoicePaymentModal

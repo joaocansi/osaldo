@@ -1,7 +1,8 @@
 import ButtonBase from '@mui/material/ButtonBase';
-import { ChevronLeft, ChevronRight, Moon, Settings, Sun } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, EyeOff, Moon, Sun } from 'lucide-react';
 import { memo, useState } from 'react';
 import { todayIso } from '../../api/types';
+import { usePrivacyMode } from '../../hooks/usePrivacyMode';
 import type { ClassicPalette } from '../../theme/classicTokens';
 import { triggerHaptic } from '../../utils/haptics';
 import { AdaptiveModal } from '../shared/AdaptiveModal';
@@ -16,28 +17,26 @@ interface MobileHeaderProps {
   onChangeMonth: (next: string) => void;
   /** Hide month selector on non-temporal views such as Menu (`Mais`) and Settings. */
   showMonthStepper: boolean;
+  /** Optional title displayed on non-temporal screens (`MENU`, `CONFIGURAÇÕES`). */
   title?: string;
-  settingsActive?: boolean;
-  onOpenSettings: () => void;
   onToggleTheme: () => void;
   palette: ClassicPalette;
 }
 
 /**
  * Persistent Mobile Classic header respecting Android/iOS top safe-area insets.
- * Uses MUI `ButtonBase` on every header & period-picker action for immediate tactile
- * ripple and press feedback.
+ * Uses the compact Saldo emblem on temporal views so `< Dez 2026 >` breathes comfortably
+ * even on 360px screens, paired with 1-tap Privacy Mode and Theme toggles.
  */
 export const MobileHeader = memo(function MobileHeader({
   monthKey,
   onChangeMonth,
   showMonthStepper,
   title,
-  settingsActive = false,
-  onOpenSettings,
   onToggleTheme,
   palette,
 }: MobileHeaderProps) {
+  const { hidden: privacyHidden, toggle: togglePrivacy } = usePrivacyMode();
   const [monthPickerOpen, setMonthPickerOpen] = useState(false);
   const [pickerYear, setPickerYear] = useState(() => Number(monthKey.split('-')[0]) || new Date().getFullYear());
 
@@ -53,11 +52,13 @@ export const MobileHeader = memo(function MobileHeader({
     <>
       <header className="safe-top shrink-0 border-b border-saldo-border bg-saldo-chrome">
         <div className="flex h-[52px] items-center justify-between gap-1.5 px-2.5">
-          <div className="inline-flex min-w-0 items-center gap-[7px]">
-            <SaldoMark size={22} />
-            <span className="whitespace-nowrap text-[13.5px] font-extrabold tracking-[0.03em] text-saldo-ink">
-              {title ?? 'SALDO'}
-            </span>
+          <div className="inline-flex min-w-0 items-center gap-2">
+            <SaldoMark size={26} />
+            {!showMonthStepper && (
+              <span className="truncate whitespace-nowrap text-[13.5px] font-extrabold tracking-[0.03em] text-saldo-ink">
+                {title ?? 'SALDO'}
+              </span>
+            )}
           </div>
 
           {showMonthStepper && (
@@ -73,6 +74,23 @@ export const MobileHeader = memo(function MobileHeader({
           <div className="inline-flex items-center gap-1.5">
             <ButtonBase
               type="button"
+              aria-label={privacyHidden ? 'Mostrar valores' : 'Ocultar valores'}
+              aria-pressed={privacyHidden}
+              onClick={() => {
+                triggerHaptic('selection');
+                togglePrivacy();
+              }}
+              className={`ledger-btn inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[3px] border transition-transform duration-75 active:scale-95 ${
+                privacyHidden
+                  ? 'ledger-btn--primary border-saldo-accent-bg bg-saldo-accent-bg text-saldo-accent-ink active:brightness-90'
+                  : 'ledger-btn--secondary border-saldo-border bg-saldo-bg text-saldo-ink active:bg-saldo-hover-surface'
+              }`}
+            >
+              {privacyHidden ? <EyeOff size={16} /> : <Eye size={16} />}
+            </ButtonBase>
+
+            <ButtonBase
+              type="button"
               aria-label="Alternar tema"
               onClick={() => {
                 triggerHaptic('selection');
@@ -81,21 +99,6 @@ export const MobileHeader = memo(function MobileHeader({
               className="ledger-btn ledger-btn--secondary inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[3px] border border-saldo-border bg-saldo-bg text-saldo-ink transition-transform duration-75 active:scale-95 active:bg-saldo-hover-surface"
             >
               {palette.dark ? <Sun size={16} /> : <Moon size={16} />}
-            </ButtonBase>
-            <ButtonBase
-              type="button"
-              aria-label="Configurações"
-              onClick={() => {
-                triggerHaptic('selection');
-                onOpenSettings();
-              }}
-              className={`ledger-btn inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[3px] border transition-transform duration-75 active:scale-95 ${
-                settingsActive
-                  ? 'ledger-btn--primary border-saldo-accent-bg bg-saldo-accent-bg text-saldo-accent-ink active:brightness-90'
-                  : 'ledger-btn--secondary border-saldo-border bg-saldo-bg text-saldo-ink active:bg-saldo-hover-surface'
-              }`}
-            >
-              <Settings size={16} />
             </ButtonBase>
           </div>
         </div>

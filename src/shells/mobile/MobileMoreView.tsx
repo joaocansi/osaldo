@@ -1,8 +1,10 @@
+import ButtonBase from '@mui/material/ButtonBase';
 import { BarChart3, CalendarClock, ChevronRight, Settings, ShieldCheck, Terminal } from 'lucide-react';
 import { memo } from 'react';
 import type { SyncStatusDto } from '../../api/types';
 import type { MobileMainTab } from '../../components/mobile/MobileBottomNav';
 import type { ClassicPalette } from '../../theme/classicTokens';
+import { triggerHaptic } from '../../utils/haptics';
 
 interface MobileMoreViewProps {
   fixedCount: number;
@@ -33,7 +35,7 @@ export const MobileMoreView = memo(function MobileMoreView({
     {
       tab: 'analytics',
       title: 'Análises & Metas',
-      subtitle: 'Raio-X, intervalos (1M–12M), concentração e orçamentos',
+      subtitle: 'Top categorias, intervalos (1M–12M), raio-X e metas',
       Icon: BarChart3,
       count: budgetsCount,
     },
@@ -59,92 +61,50 @@ export const MobileMoreView = memo(function MobileMoreView({
   ];
 
   return (
-    <div style={{ flex: 1, overflowY: 'auto', background: palette.canvas, padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <div style={{ fontSize: 10.5, fontWeight: 700, color: palette.muted, letterSpacing: '0.04em', padding: '2px 2px 4px' }}>
+    <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto overscroll-y-contain bg-saldo-canvas p-3">
+      <div className="px-0.5 pt-0.5 pb-1 text-[10.5px] font-bold tracking-[0.04em] text-saldo-muted">
         MENU DO SISTEMA
       </div>
 
       {items.map(({ tab, title, subtitle, Icon, count }) => (
-        <button
+        <ButtonBase
           key={tab}
           type="button"
-          onClick={() => onSelectTab(tab)}
-          style={{
-            width: '100%',
-            minHeight: 68,
-            padding: '10px 12px',
-            borderRadius: 4,
-            border: `1px solid ${palette.border}`,
-            background: palette.bg,
-            color: palette.ink,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 10,
-            textAlign: 'left',
-            cursor: 'pointer',
+          onClick={() => {
+            triggerHaptic('selection');
+            onSelectTab(tab);
           }}
+          className="flex min-h-[68px] w-full cursor-pointer items-center justify-between gap-2.5 rounded border border-saldo-border bg-saldo-bg px-3 py-2.5 text-left text-saldo-ink transition-transform duration-75 active:scale-[0.99] active:bg-saldo-hover-row"
         >
-          <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <span
-              style={{
-                width: 38,
-                height: 38,
-                borderRadius: 4,
-                background: palette.toolbar,
-                border: `1px solid ${palette.grid}`,
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-              }}
-            >
+          <span className="flex min-w-0 items-center gap-3">
+            <span className="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded border border-saldo-grid bg-saldo-toolbar">
               <Icon size={18} color={palette.accentFg} />
             </span>
-            <span>
-              <span style={{ display: 'block', fontSize: 13.5, fontWeight: 700, color: palette.ink }}>{title}</span>
-              <span style={{ display: 'block', fontSize: 11, color: palette.muted, marginTop: 2 }}>{subtitle}</span>
+            <span className="min-w-0">
+              <span className="block text-[13.5px] font-bold text-saldo-ink">{title}</span>
+              <span className="mt-0.5 block text-[11px] text-saldo-muted">{subtitle}</span>
             </span>
           </span>
 
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+          <span className="inline-flex shrink-0 items-center gap-2">
             {count !== undefined && (
-              <span
-                className="tabular"
-                style={{
-                  padding: '2px 7px',
-                  borderRadius: 3,
-                  background: palette.head,
-                  border: `1px solid ${palette.border}`,
-                  fontSize: 11,
-                  fontWeight: 700,
-                  color: palette.ink,
-                }}
-              >
+              <span className="tabular rounded-[3px] border border-saldo-border bg-saldo-head px-2 py-0.5 text-[11px] font-bold text-saldo-ink">
                 {count}
               </span>
             )}
             <ChevronRight size={16} color={palette.muted} />
           </span>
-        </button>
+        </ButtonBase>
       ))}
 
       <div
-        style={{
-          marginTop: 4,
-          padding: '10px 12px',
-          borderRadius: 4,
-          background: sync.connected ? palette.greenBg : palette.bg,
-          border: `1px solid ${sync.connected ? palette.greenBorder : palette.border}`,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          fontSize: 11.5,
-          fontWeight: 600,
-          color: sync.connected ? palette.green : palette.muted,
-        }}
+        className={`mt-1 flex items-center gap-2 rounded border px-3 py-2.5 text-[11.5px] font-semibold ${
+          sync.connected
+            ? 'border-saldo-green-border bg-saldo-green-bg text-saldo-green'
+            : 'border-saldo-border bg-saldo-bg text-saldo-muted'
+        }`}
       >
-        <ShieldCheck size={15} />
+        <ShieldCheck size={15} className="shrink-0" />
         <span>
           {sync.connected
             ? 'Backup criptografado ativo (AES-256)'

@@ -1,10 +1,9 @@
+import ButtonBase from '@mui/material/ButtonBase';
 import LinearProgress from '@mui/material/LinearProgress';
-import { Plus, Trash2 } from 'lucide-react';
+import { ChevronRight, Plus } from 'lucide-react';
 import { memo } from 'react';
 import {
-  formatBrl,
   formatMonthLabel,
-  formatPlainNumber,
   type FinanceBudget,
 } from '../../api/types';
 import { CategoryIcon } from '../../components/shared/CategoryIcon';
@@ -12,7 +11,9 @@ import { LedgerButton } from '../../components/shared/LedgerButton';
 import { PeriodRangeBar } from '../../components/shared/PeriodRangeBar';
 import { StatusBadge } from '../../components/shared/StatusBadge';
 import { useAnalyticsRange } from '../../hooks/useAnalyticsRange';
+import { usePrivacyMode } from '../../hooks/usePrivacyMode';
 import type { ClassicPalette } from '../../theme/classicTokens';
+import { triggerHaptic } from '../../utils/haptics';
 
 interface AnalyticsViewProps {
   platform: 'desktop' | 'mobile';
@@ -24,6 +25,16 @@ interface AnalyticsViewProps {
   onEditBudget?: (b: FinanceBudget) => void;
   onDeleteBudget?: (id: string) => void;
 }
+
+const TOP_CATEGORY_COLORS_LIGHT = ['#B45309', '#1D4ED8', '#047857', '#4F46E5', '#9F1239'];
+const TOP_CATEGORY_COLORS_DARK = ['#C7A26B', '#7FA3CC', '#6FA88C', '#9396D4', '#C97A7A'];
+
+const PROGRESS_BASE_SX = {
+  height: 6,
+  borderRadius: '2px',
+  bgcolor: 'var(--saldo-grid)',
+  '& .MuiLinearProgress-bar': { borderRadius: '2px' },
+} as const;
 
 /**
  * Unified multi-month Analytics view (`1M | 3M | 6M | 12M | Personalizado`)
@@ -37,10 +48,10 @@ export const AnalyticsView = memo(function AnalyticsView({
   palette,
   onNewBudget,
   onEditBudget,
-  onDeleteBudget,
 }: AnalyticsViewProps) {
   const isMobile = platform === 'mobile';
-  const editableBudgets = Boolean(onNewBudget && onEditBudget && onDeleteBudget);
+  const editableBudgets = Boolean(onNewBudget && onEditBudget);
+  const { maskBrl, maskPlain } = usePrivacyMode();
 
   const {
     preset,
@@ -55,102 +66,176 @@ export const AnalyticsView = memo(function AnalyticsView({
   } = useAnalyticsRange(monthKey, revision);
 
   const totalOut = report?.totalExpenseCents ?? 0;
-  const pct = (v: number) => (totalOut > 0 ? ((v / totalOut) * 100).toFixed(1) : '0.0');
-  const fixedBarColor = palette.dark ? '#4B6B91' : palette.accentBg;
+  const pctNum = (v: number) => (totalOut > 0 ? Math.min(100, (v / totalOut) * 100) : 0);
+  const pct = (v: number) => pctNum(v).toFixed(1);
+  const catColors = palette.dark ? TOP_CATEGORY_COLORS_DARK : TOP_CATEGORY_COLORS_LIGHT;
 
   const kpis = report
     ? [
-        { l: `ENTRADAS (${report.monthCount}M)`, v: formatBrl(report.totalIncomeCents, true), c: palette.green },
-        { l: `SAÍDAS (${report.monthCount}M)`, v: formatBrl(-report.totalExpenseCents), c: palette.red },
+        {
+          l: `ENTRADAS (${report.monthCount}M)`,
+          v: maskBrl(report.totalIncomeCents, true),
+          cls: 'text-saldo-green',
+        },
+        {
+          l: `SAÍDAS (${report.monthCount}M)`,
+          v: maskBrl(-report.totalExpenseCents),
+          cls: 'text-saldo-red',
+        },
         {
           l: isMobile ? 'RESULTADO' : 'RESULTADO NO PERÍODO',
-          v: formatBrl(report.netCents, true),
-          c: report.netCents >= 0 ? palette.green : palette.red,
+          v: maskBrl(report.netCents, true),
+          cls: report.netCents >= 0 ? 'text-saldo-green' : 'text-saldo-red',
         },
         {
           l: isMobile ? 'MÉDIA MENSAL' : 'MÉDIA MENSAL DE SAÍDAS',
-          v: formatBrl(Math.round(report.totalExpenseCents / Math.max(1, report.monthCount))),
-          c: palette.ink,
+          v: maskBrl(Math.round(report.totalExpenseCents / Math.max(1, report.monthCount))),
+          cls: 'text-saldo-ink',
         },
       ]
     : [];
 
-  const raioXCard = report && (
-    <section
-      style={{
-        background: palette.bg,
-        border: `1px solid ${palette.border}`,
-        borderRadius: 4,
-        padding: isMobile ? 12 : 14,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: isMobile ? 9 : 12,
-      }}
-    >
-      <div style={{ fontSize: isMobile ? 10 : 11, fontWeight: 700, color: isMobile ? palette.muted : palette.ink }}>
-        {isMobile
-          ? `RAIO-X DAS SAÍDAS · ${formatBrl(report.totalExpenseCents)}`
-          : 'RAIO-X DAS SAÍDAS (FIXO · PARCELADO · VARIÁVEL)'}
-      </div>
-      <div style={{ display: 'flex', height: isMobile ? 14 : 18, borderRadius: 2, overflow: 'hidden', gap: 2, background: palette.grid }}>
-        <div style={{ width: `${pct(report.fixedExpenseCents)}%`, background: fixedBarColor }} />
-        <div style={{ width: `${pct(report.installmentExpenseCents)}%`, background: palette.amber }} />
-        <div style={{ width: `${pct(report.variableExpenseCents)}%`, background: palette.blue }} />
-      </div>
-      {[
-        { label: isMobile ? 'Fixo mensal' : 'Fixo mensal contínuo', val: report.fixedExpenseCents, color: fixedBarColor },
-        { label: 'Parcelado', val: report.installmentExpenseCents, color: palette.amber },
-        { label: 'Variável', val: report.variableExpenseCents, color: palette.blue },
-      ].map((r) => (
-        <div
-          key={r.label}
-          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: isMobile ? 12 : 12.5 }}
-        >
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: isMobile ? 6 : 8, color: palette.ink }}>
-            <span style={{ width: isMobile ? 9 : 10, height: isMobile ? 9 : 10, borderRadius: 2, background: r.color }} />
-            {r.label}
-            {isMobile ? ` (${pct(r.val)}%)` : ''}
+  const topCategoriesCard =
+    report &&
+    report.concentration.topCategories.length > 0 && (
+      <section className="flex flex-col gap-2.5 rounded border border-saldo-border bg-saldo-bg p-3">
+        <div className="flex items-center justify-between">
+          <span className="text-[10px] font-bold tracking-[0.03em] text-saldo-muted">
+            TOP CATEGORIAS ({report.monthCount}M)
           </span>
-          <span className="tabular" style={{ fontWeight: 700, color: palette.ink }}>
-            {formatBrl(r.val)}
-            {!isMobile ? ` (${pct(r.val)}%)` : ''}
+          <span className="tabular text-[10.5px] font-semibold text-saldo-muted">
+            Total {maskBrl(report.totalExpenseCents)}
           </span>
         </div>
-      ))}
+
+        <div className="flex flex-col gap-2.5">
+          {report.concentration.topCategories.slice(0, 5).map((c, idx) => {
+            const barColor = catColors[idx % catColors.length];
+            return (
+              <div key={c.category} className="flex flex-col gap-1">
+                <div className="flex items-center justify-between gap-2 text-[12px]">
+                  <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-saldo-ink">
+                    <CategoryIcon category={c.category} size={13} color={barColor} />
+                    <span className="truncate">{c.category}</span>
+                  </span>
+                  <span className="tabular inline-flex shrink-0 items-center gap-2">
+                    <span className="text-[11px] font-medium text-saldo-muted">
+                      {c.percent.toFixed(0)}%
+                    </span>
+                    <strong className="font-bold text-saldo-ink">{maskBrl(c.totalCents)}</strong>
+                  </span>
+                </div>
+                <LinearProgress
+                  variant="determinate"
+                  value={Math.min(100, Math.max(2, c.percent))}
+                  sx={{
+                    ...PROGRESS_BASE_SX,
+                    '& .MuiLinearProgress-bar': { bgcolor: barColor, borderRadius: '2px' },
+                  }}
+                />
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    );
+
+  const raioXCard = report && (
+    <section
+      className={`flex flex-col rounded border border-saldo-border bg-saldo-bg ${
+        isMobile ? 'gap-2.5 p-3' : 'gap-3 p-3.5'
+      }`}
+    >
+      <div
+        className={`font-bold ${
+          isMobile ? 'text-[10px] text-saldo-muted' : 'text-[11px] text-saldo-ink'
+        }`}
+      >
+        {isMobile
+          ? `RAIO-X DAS SAÍDAS · ${maskBrl(report.totalExpenseCents)}`
+          : 'RAIO-X DAS SAÍDAS (FIXO · PARCELADO · VARIÁVEL)'}
+      </div>
+
+      <div className="flex flex-col gap-2">
+        {[
+          {
+            label: isMobile ? 'Fixo mensal' : 'Fixo mensal contínuo',
+            val: report.fixedExpenseCents,
+            barColor: palette.dark ? '#4B6B91' : palette.accentBg,
+          },
+          {
+            label: 'Parcelado',
+            val: report.installmentExpenseCents,
+            barColor: palette.amber,
+          },
+          {
+            label: 'Variável',
+            val: report.variableExpenseCents,
+            barColor: palette.blue,
+          },
+        ].map((r) => (
+          <div key={r.label} className="flex flex-col gap-1">
+            <div
+              className={`flex items-center justify-between ${
+                isMobile ? 'text-[12px]' : 'text-[12.5px]'
+              }`}
+            >
+              <span className="inline-flex items-center gap-1.5 text-saldo-ink">
+                {r.label}
+                {isMobile ? ` (${pct(r.val)}%)` : ''}
+              </span>
+              <span className="tabular font-bold text-saldo-ink">
+                {maskBrl(r.val)}
+                {!isMobile ? ` (${pct(r.val)}%)` : ''}
+              </span>
+            </div>
+            <LinearProgress
+              variant="determinate"
+              value={Math.max(r.val > 0 ? 2 : 0, pctNum(r.val))}
+              sx={{
+                ...PROGRESS_BASE_SX,
+                height: isMobile ? 5 : 6,
+                '& .MuiLinearProgress-bar': { bgcolor: r.barColor, borderRadius: '2px' },
+              }}
+            />
+          </div>
+        ))}
+      </div>
     </section>
   );
 
   const concentrationCard = report && (
     <section
-      style={{
-        background: palette.bg,
-        border: `1px solid ${palette.border}`,
-        borderRadius: 4,
-        padding: isMobile ? 12 : 14,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: isMobile ? 7 : 8,
-      }}
+      className={`flex flex-col rounded border border-saldo-border bg-saldo-bg ${
+        isMobile ? 'gap-2 p-3' : 'gap-2 p-3.5'
+      }`}
     >
-      <div style={{ fontSize: isMobile ? 10 : 11, fontWeight: 700, color: isMobile ? palette.muted : palette.ink }}>
+      <div
+        className={`font-bold ${
+          isMobile ? 'text-[10px] text-saldo-muted' : 'text-[11px] text-saldo-ink'
+        }`}
+      >
         {isMobile ? 'CONCENTRAÇÃO NO PERÍODO' : 'CONCENTRAÇÃO & TOP CATEGORIAS'}
       </div>
       {report.concentration.buckets.map((b) => (
-        <div key={b.label} style={{ display: 'flex', justifyContent: 'space-between', fontSize: isMobile ? 11.5 : 12 }}>
-          <span style={{ color: palette.ink }}>{b.label}</span>
-          <span className="tabular" style={{ fontWeight: 700, color: palette.ink }}>
-            {formatBrl(b.totalCents)} {isMobile ? `· ${b.percent.toFixed(1)}%` : `(${b.percent.toFixed(1)}%)`}
+        <div
+          key={b.label}
+          className={`flex justify-between ${isMobile ? 'text-[11.5px]' : 'text-[12px]'}`}
+        >
+          <span className="text-saldo-ink">{b.label}</span>
+          <span className="tabular font-bold text-saldo-ink">
+            {maskBrl(b.totalCents)} {isMobile ? `· ${b.percent.toFixed(1)}%` : `(${b.percent.toFixed(1)}%)`}
           </span>
         </div>
       ))}
       {!isMobile && report.concentration.topCategories.length > 0 && (
         <>
-          <div style={{ height: 1, background: palette.grid, margin: '4px 0' }} />
+          <div className="my-1 h-px bg-saldo-grid" />
           {report.concentration.topCategories.slice(0, 4).map((c) => (
-            <div key={c.category} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
-              <span style={{ fontWeight: 600, color: palette.ink }}>{c.category}</span>
-              <span className="tabular" style={{ fontWeight: 700, color: palette.blue }}>
-                {formatBrl(c.totalCents)} ({c.percent.toFixed(1)}%)
+            <div key={c.category} className="flex justify-between text-[12px]">
+              <span className="font-semibold text-saldo-ink">{c.category}</span>
+              <span className="tabular font-bold text-saldo-blue">
+                {maskBrl(c.totalCents)} ({c.percent.toFixed(1)}%)
               </span>
             </div>
           ))}
@@ -162,16 +247,11 @@ export const AnalyticsView = memo(function AnalyticsView({
   const monthlySeriesCard =
     report &&
     (!isMobile || report.monthlySeries.length > 1) && (
-      <section style={{ background: palette.bg, border: `1px solid ${palette.border}`, borderRadius: 4, overflow: 'hidden' }}>
+      <section className="overflow-hidden rounded border border-saldo-border bg-saldo-bg">
         <div
-          style={{
-            padding: isMobile ? '7px 12px' : '8px 14px',
-            background: palette.head,
-            borderBottom: `1px solid ${palette.border}`,
-            fontSize: isMobile ? 10 : 10.5,
-            fontWeight: 700,
-            color: palette.ink,
-          }}
+          className={`border-b border-saldo-border bg-saldo-head font-bold text-saldo-ink ${
+            isMobile ? 'px-3 py-2 text-[10px]' : 'px-3.5 py-2 text-[10.5px]'
+          }`}
         >
           {isMobile
             ? `EVOLUÇÃO MENSAL (${report.monthCount} MESES)`
@@ -181,49 +261,63 @@ export const AnalyticsView = memo(function AnalyticsView({
           report.monthlySeries.map((pt, i) => (
             <div
               key={pt.monthKey}
-              style={{
-                padding: '8px 12px',
-                background: i % 2 === 0 ? palette.rowEven : palette.rowOdd,
-                borderBottom: `1px solid ${palette.grid}`,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 3,
-              }}
+              className={`flex flex-col gap-0.5 border-b border-saldo-grid px-3 py-2 last:border-b-0 ${
+                i % 2 === 0 ? 'bg-saldo-row-even' : 'bg-saldo-row-odd'
+              }`}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12 }}>
-                <strong style={{ color: palette.ink }}>{formatMonthLabel(pt.monthKey, true)}</strong>
-                <strong className="tabular" style={{ color: pt.netCents >= 0 ? palette.green : palette.red }}>
-                  Resultado: {formatBrl(pt.netCents, true)}
+              <div className="flex items-center justify-between text-[12px]">
+                <strong className="text-saldo-ink">{formatMonthLabel(pt.monthKey, true)}</strong>
+                <strong
+                  className={`tabular ${
+                    pt.netCents >= 0 ? 'text-saldo-green' : 'text-saldo-red'
+                  }`}
+                >
+                  Resultado: {maskBrl(pt.netCents, true)}
                 </strong>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 10.5 }}>
-                <span className="tabular" style={{ color: palette.green }}>
-                  Entradas: {formatBrl(pt.incomeCents, true)}
+              <div className="flex items-center justify-between text-[10.5px]">
+                <span className="tabular text-saldo-green">
+                  Entradas: {maskBrl(pt.incomeCents, true)}
                 </span>
-                <span className="tabular" style={{ color: palette.red }}>
-                  Saídas: {formatBrl(-pt.expenseCents)}
+                <span className="tabular text-saldo-red">
+                  Saídas: {maskBrl(-pt.expenseCents)}
                 </span>
               </div>
             </div>
           ))
         ) : (
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+          <table className="w-full border-collapse text-[12px]">
             <thead>
-              <tr style={{ background: palette.subHead, borderBottom: `1px solid ${palette.grid}`, fontSize: 9.5, color: palette.muted }}>
-                <th style={{ padding: '6px 14px', textAlign: 'left' }}>MÊS</th>
-                <th style={{ padding: '6px 14px', textAlign: 'right' }}>ENTRADAS</th>
-                <th style={{ padding: '6px 14px', textAlign: 'right' }}>SAÍDAS</th>
-                <th style={{ padding: '6px 14px', textAlign: 'right' }}>RESULTADO</th>
+              <tr className="border-b border-saldo-grid bg-saldo-sub-head text-[9.5px] text-saldo-muted">
+                <th className="px-3.5 py-1.5 text-left">MÊS</th>
+                <th className="px-3.5 py-1.5 text-right">ENTRADAS</th>
+                <th className="px-3.5 py-1.5 text-right">SAÍDAS</th>
+                <th className="px-3.5 py-1.5 text-right">RESULTADO</th>
               </tr>
             </thead>
             <tbody>
               {report.monthlySeries.map((pt, i) => (
-                <tr key={pt.monthKey} style={{ background: i % 2 === 0 ? palette.rowEven : palette.rowOdd, borderBottom: `1px solid ${palette.grid}` }}>
-                  <td style={{ padding: '7px 14px', fontWeight: 700, color: palette.ink }}>{formatMonthLabel(pt.monthKey)}</td>
-                  <td className="tabular" style={{ padding: '7px 14px', textAlign: 'right', color: palette.green }}>{formatPlainNumber(pt.incomeCents)}</td>
-                  <td className="tabular" style={{ padding: '7px 14px', textAlign: 'right', color: palette.red }}>{formatPlainNumber(pt.expenseCents)}</td>
-                  <td className="tabular" style={{ padding: '7px 14px', textAlign: 'right', fontWeight: 700, color: pt.netCents >= 0 ? palette.green : palette.red }}>
-                    {formatBrl(pt.netCents, true)}
+                <tr
+                  key={pt.monthKey}
+                  className={`border-b border-saldo-grid last:border-b-0 ${
+                    i % 2 === 0 ? 'bg-saldo-row-even' : 'bg-saldo-row-odd'
+                  }`}
+                >
+                  <td className="px-3.5 py-2 font-bold text-saldo-ink">
+                    {formatMonthLabel(pt.monthKey)}
+                  </td>
+                  <td className="tabular px-3.5 py-2 text-right text-saldo-green">
+                    {maskPlain(pt.incomeCents)}
+                  </td>
+                  <td className="tabular px-3.5 py-2 text-right text-saldo-red">
+                    {maskPlain(pt.expenseCents)}
+                  </td>
+                  <td
+                    className={`tabular px-3.5 py-2 text-right font-bold ${
+                      pt.netCents >= 0 ? 'text-saldo-green' : 'text-saldo-red'
+                    }`}
+                  >
+                    {maskBrl(pt.netCents, true)}
                   </td>
                 </tr>
               ))}
@@ -236,106 +330,112 @@ export const AnalyticsView = memo(function AnalyticsView({
   const budgetsCard =
     report &&
     (editableBudgets || report.budgets.length > 0) && (
-      <section
-        style={{
-          background: palette.bg,
-          border: `1px solid ${palette.border}`,
-          borderRadius: 4,
-          padding: isMobile ? 12 : 14,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 10,
-        }}
-      >
+      <section className="overflow-hidden rounded border border-saldo-border bg-saldo-bg">
         {editableBudgets ? (
           <>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: 10, fontWeight: 700, color: palette.muted }}>
-                ORÇAMENTOS ({report.budgets.length})
+            <div className="flex items-center justify-between border-b border-saldo-border bg-saldo-head px-3 py-2">
+              <span className="text-[10px] font-bold tracking-[0.03em] text-saldo-ink">
+                METAS DO MÊS ({report.budgets.length})
               </span>
               <LedgerButton palette={palette} variant="primary" compact onClick={onNewBudget}>
                 <Plus size={12} /> Meta
               </LedgerButton>
             </div>
             {report.budgets.length === 0 ? (
-              <div style={{ fontSize: 12, color: palette.muted }}>Nenhuma meta cadastrada.</div>
+              <div className="px-3 py-4 text-center text-[12px] text-saldo-muted">
+                Nenhuma meta cadastrada. Toque em <strong>+ Meta</strong> para definir um teto por categoria.
+              </div>
             ) : (
-              report.budgets.map((b) => {
+              report.budgets.map((b, idx) => {
                 const tone = b.status === 'exceeded' ? 'red' : b.status === 'warning' ? 'amber' : 'green';
-                const color = b.status === 'exceeded' ? palette.red : b.status === 'warning' ? palette.amber : palette.green;
+                const barColor =
+                  b.status === 'exceeded'
+                    ? palette.red
+                    : b.status === 'warning'
+                      ? palette.amber
+                      : palette.green;
+                const amountCls =
+                  b.status === 'exceeded'
+                    ? 'text-saldo-red'
+                    : b.status === 'warning'
+                      ? 'text-saldo-amber'
+                      : 'text-saldo-green';
                 return (
-                  <div key={b.budget.id} style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                        <CategoryIcon category={b.budget.category} size={13} color={palette.muted} />
-                        <strong style={{ fontSize: 12.5, color: palette.ink }}>{b.budget.category}</strong>
-                        <StatusBadge
-                          label={b.status === 'exceeded' ? 'ESTOURADO' : b.status === 'warning' ? 'ATENÇÃO' : 'OK'}
-                          tone={tone}
-                          palette={palette}
-                        />
-                      </span>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                        <button
-                          type="button"
-                          onClick={() => onEditBudget?.(b.budget)}
-                          className="tabular"
-                          style={{ border: 'none', background: 'transparent', color, fontSize: 11.5, fontWeight: 700, cursor: 'pointer', padding: 0 }}
-                        >
-                          {formatBrl(b.spentCents)} / {formatBrl(b.budget.limitCents)}
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="Excluir meta"
-                          onClick={() => onDeleteBudget?.(b.budget.id)}
-                          style={{ border: 'none', background: 'transparent', color: palette.muted, padding: 2, cursor: 'pointer' }}
-                        >
-                          <Trash2 size={12} />
-                        </button>
-                      </span>
+                  <ButtonBase
+                    key={b.budget.id}
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('selection');
+                      onEditBudget?.(b.budget);
+                    }}
+                    className={`flex w-full cursor-pointer items-center gap-2.5 border-b border-saldo-grid px-3 py-2.5 text-left last:border-b-0 active:bg-saldo-hover-row ${
+                      idx % 2 === 0 ? 'bg-saldo-row-even' : 'bg-saldo-row-odd'
+                    }`}
+                  >
+                    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex min-w-0 items-center gap-1.5">
+                          <CategoryIcon category={b.budget.category} size={13} color={palette.muted} />
+                          <strong className="truncate text-[12.5px] text-saldo-ink">
+                            {b.budget.category}
+                          </strong>
+                          {b.status !== 'ok' && (
+                            <StatusBadge
+                              label={b.status === 'exceeded' ? 'EXCEDIDO' : 'ATENÇÃO'}
+                              tone={tone}
+                              palette={palette}
+                            />
+                          )}
+                        </span>
+                        <span className={`tabular shrink-0 text-[11.5px] font-bold ${amountCls}`}>
+                          {maskBrl(b.spentCents)} / {maskBrl(b.budget.limitCents)}
+                        </span>
+                      </div>
+                      <LinearProgress
+                        variant="determinate"
+                        value={Math.min(100, Math.max(2, b.usagePercent))}
+                        sx={{
+                          ...PROGRESS_BASE_SX,
+                          '& .MuiLinearProgress-bar': { bgcolor: barColor, borderRadius: '2px' },
+                        }}
+                      />
                     </div>
-                    <LinearProgress
-                      variant="determinate"
-                      value={Math.min(100, Math.max(2, b.usagePercent))}
-                      sx={{
-                        height: 6,
-                        borderRadius: '2px',
-                        bgcolor: palette.grid,
-                        '& .MuiLinearProgress-bar': { bgcolor: color, borderRadius: '2px' },
-                      }}
-                    />
-                  </div>
+                    <ChevronRight size={15} className="shrink-0 text-saldo-muted" />
+                  </ButtonBase>
                 );
               })
             )}
           </>
         ) : (
-          <>
-            <div style={{ fontSize: 11, fontWeight: 700, color: palette.ink }}>
+          <div className="flex flex-col gap-2.5 p-3.5">
+            <div className="text-[11px] font-bold text-saldo-ink">
               METAS NO PERÍODO ({report.monthCount} {report.monthCount === 1 ? 'MÊS' : 'MESES'})
             </div>
             {report.budgets.map((b) => (
-              <div key={b.budget.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 12.5 }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                  <strong style={{ color: palette.ink }}>{b.budget.category}</strong>
+              <div
+                key={b.budget.id}
+                className="flex items-center justify-between text-[12.5px]"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <strong className="text-saldo-ink">{b.budget.category}</strong>
                   <StatusBadge
-                    label={b.status === 'exceeded' ? 'ESTOURADO' : b.status === 'warning' ? 'ATENÇÃO' : 'OK'}
+                    label={b.status === 'exceeded' ? 'EXCEDIDO' : b.status === 'warning' ? 'ATENÇÃO' : 'OK'}
                     tone={b.status === 'exceeded' ? 'red' : b.status === 'warning' ? 'amber' : 'green'}
                     palette={palette}
                   />
                 </span>
-                <span className="tabular" style={{ fontWeight: 700, color: palette.ink }}>
-                  {formatBrl(b.spentCents)} / {formatBrl(b.budget.limitCents)} ({b.usagePercent}%)
+                <span className="tabular font-bold text-saldo-ink">
+                  {maskBrl(b.spentCents)} / {maskBrl(b.budget.limitCents)} ({b.usagePercent}%)
                 </span>
               </div>
             ))}
-          </>
+          </div>
         )}
       </section>
     );
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, background: palette.canvas }}>
+    <div className="flex min-h-0 flex-1 flex-col bg-saldo-canvas">
       <PeriodRangeBar
         preset={preset}
         onSelectPreset={setPreset}
@@ -350,42 +450,41 @@ export const AnalyticsView = memo(function AnalyticsView({
       />
 
       <div
-        style={{
-          flex: 1,
-          overflowY: 'auto',
-          padding: isMobile ? 12 : 16,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: isMobile ? 12 : 14,
-        }}
+        className={`flex flex-1 flex-col overflow-y-auto overscroll-y-contain ${
+          isMobile ? 'gap-3 p-3' : 'gap-3.5 p-4'
+        }`}
       >
         {!report ? (
-          <div style={{ color: palette.muted, fontSize: isMobile ? 12.5 : 13 }}>
+          <div className={isMobile ? 'text-[12.5px] text-saldo-muted' : 'text-[13px] text-saldo-muted'}>
             {isMobile ? 'Calculando período...' : 'Calculando análises do período...'}
           </div>
         ) : (
           <>
             {/* Range KPI Strip */}
             <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(4, 1fr)',
-                background: palette.bg,
-                border: `1px solid ${palette.border}`,
-                borderRadius: 4,
-              }}
+              className={`grid rounded border border-saldo-border bg-saldo-bg ${
+                isMobile ? 'grid-cols-2' : 'grid-cols-4'
+              }`}
             >
               {kpis.map((k, i) => (
                 <div
                   key={k.l}
-                  style={{
-                    padding: isMobile ? '9px 10px' : '12px 14px',
-                    borderRight: (isMobile ? i % 2 === 0 : i < 3) ? `1px solid ${palette.grid}` : 'none',
-                    borderBottom: isMobile && i < 2 ? `1px solid ${palette.grid}` : 'none',
-                  }}
+                  className={`${isMobile ? 'px-2.5 py-2' : 'px-3.5 py-3'} ${
+                    (isMobile ? i % 2 === 0 : i < 3) ? 'border-r border-saldo-grid' : ''
+                  } ${isMobile && i < 2 ? 'border-b border-saldo-grid' : ''}`}
                 >
-                  <div style={{ fontSize: isMobile ? 8.5 : 9.5, fontWeight: 700, color: palette.muted }}>{k.l}</div>
-                  <div className="tabular" style={{ fontSize: isMobile ? 13.5 : 16, fontWeight: 700, color: k.c, marginTop: isMobile ? 2 : 3 }}>
+                  <div
+                    className={`font-bold text-saldo-muted ${
+                      isMobile ? 'text-[8.5px]' : 'text-[9.5px]'
+                    }`}
+                  >
+                    {k.l}
+                  </div>
+                  <div
+                    className={`tabular font-bold ${k.cls} ${
+                      isMobile ? 'mt-0.5 text-[13.5px]' : 'mt-1 text-base'
+                    }`}
+                  >
                     {k.v}
                   </div>
                 </div>
@@ -394,14 +493,15 @@ export const AnalyticsView = memo(function AnalyticsView({
 
             {isMobile ? (
               <>
+                {topCategoriesCard}
+                {budgetsCard}
                 {raioXCard}
                 {monthlySeriesCard}
-                {budgetsCard}
                 {concentrationCard}
               </>
             ) : (
               <>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                <div className="grid grid-cols-2 gap-3.5">
                   {raioXCard}
                   {concentrationCard}
                 </div>

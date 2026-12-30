@@ -22,9 +22,10 @@ interface BudgetModalProps {
   editing?: FinanceBudget | null;
   onClose: () => void;
   onSave: (category: string, limitCents: number, id?: string) => Promise<void>;
+  onDelete?: (budgetId: string) => Promise<void>;
 }
 
-/** Monthly category budget creation / editing modal. */
+/** Monthly category budget creation / editing modal with safe 2-step deletion. */
 export const BudgetModal = memo(function BudgetModal(props: BudgetModalProps) {
   const present = useModalPresence(props.open);
   const sessionRef = useRef(0);
@@ -38,10 +39,19 @@ export const BudgetModal = memo(function BudgetModal(props: BudgetModalProps) {
   return <BudgetModalContent key={sessionRef.current} {...props} />;
 });
 
-function BudgetModalContent({ open, platform, palette, editing, onClose, onSave }: BudgetModalProps) {
+function BudgetModalContent({
+  open,
+  platform,
+  palette,
+  editing,
+  onClose,
+  onSave,
+  onDelete,
+}: BudgetModalProps) {
   const isMobile = platform === 'mobile';
   const [category, setCategory] = useState<string>(() => editing?.category ?? 'Alimentação');
   const [limitCents, setLimitCents] = useState(() => editing?.limitCents ?? 0);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   const handleSave = async () => {
@@ -78,7 +88,43 @@ function BudgetModalContent({ open, platform, palette, editing, onClose, onSave 
         palette={palette}
         large={isMobile}
       />
-      {err && <div style={{ fontSize: 12, fontWeight: 600, color: palette.red }}>{err}</div>}
+
+      {editing && onDelete && (
+        <div className="mt-1 flex flex-col gap-2 rounded-[3px] border border-saldo-red-border bg-saldo-red-bg p-2.5">
+          <span className="text-[11.5px] text-saldo-ink">
+            Excluir remove apenas o teto mensal desta categoria; seus lançamentos continuam intactos.
+          </span>
+          {confirmDelete ? (
+            <div className="flex gap-2">
+              <LedgerButton palette={palette} compact onClick={() => setConfirmDelete(false)}>
+                Voltar
+              </LedgerButton>
+              <LedgerButton
+                palette={palette}
+                variant="danger"
+                compact
+                onClick={async () => {
+                  await onDelete(editing.id);
+                  onClose();
+                }}
+              >
+                Confirmar exclusão
+              </LedgerButton>
+            </div>
+          ) : (
+            <LedgerButton
+              palette={palette}
+              variant="danger"
+              compact
+              onClick={() => setConfirmDelete(true)}
+            >
+              Excluir meta
+            </LedgerButton>
+          )}
+        </div>
+      )}
+
+      {err && <div className="text-xs font-semibold text-saldo-red">{err}</div>}
     </>
   );
 

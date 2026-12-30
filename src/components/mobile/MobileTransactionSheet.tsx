@@ -1,16 +1,16 @@
 import { Check, Pencil, Trash2 } from 'lucide-react';
 import {
-  formatBrl,
   formatShortDate,
   type FinanceAccount,
   type FinanceTransaction,
 } from '../../api/types';
+import { usePrivacyMode } from '../../hooks/usePrivacyMode';
 import type { ClassicPalette } from '../../theme/classicTokens';
+import { AdaptiveModal } from '../shared/AdaptiveModal';
 import { CategoryIcon } from '../shared/CategoryIcon';
 import { LedgerButton } from '../shared/LedgerButton';
 import { MethodIcon } from '../shared/MethodIcon';
 import { StatusBadge } from '../shared/StatusBadge';
-import { AdaptiveModal } from '../shared/AdaptiveModal';
 
 interface MobileTransactionSheetProps {
   tx: FinanceTransaction | null;
@@ -36,6 +36,7 @@ export function MobileTransactionSheet({
   onEdit,
   onDelete,
 }: MobileTransactionSheetProps) {
+  const { maskBrl } = usePrivacyMode();
   if (!tx) return null;
 
   const accMap = new Map(accounts.map((a) => [a.id, a]));
@@ -45,10 +46,19 @@ export function MobileTransactionSheet({
   const isTransfer = tx.type === 'transfer';
   const isCardPayment = tx.type === 'cardPayment';
 
-  const amountColor = isIncome ? palette.green : isTransfer ? palette.blue : palette.red;
+  const amountClass = isIncome
+    ? 'text-saldo-green'
+    : isTransfer
+      ? 'text-saldo-blue'
+      : 'text-saldo-red';
   const signedAmount = isIncome ? tx.amountCents : isTransfer ? tx.amountCents : -tx.amountCents;
 
-  const rows: Array<{ label: string; value: string; methodKind?: FinanceAccount['kind']; cat?: string }> = [
+  const rows: Array<{
+    label: string;
+    value: string;
+    methodKind?: FinanceAccount['kind'];
+    cat?: string;
+  }> = [
     { label: 'Data', value: formatShortDate(tx.date) },
     { label: 'Vencimento / Fatura', value: formatShortDate(tx.dueDate) },
     {
@@ -81,28 +91,34 @@ export function MobileTransactionSheet({
       onClose={onClose}
       palette={palette}
       footer={
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%' }}>
+        <div className="flex w-full flex-col gap-2">
           {onTogglePaid && !isCardPayment && (
             <LedgerButton
               palette={palette}
               variant="primary"
               fullWidth
-              style={{ minHeight: 40 }}
+              className="min-h-10"
               onClick={() => {
                 onTogglePaid(tx);
                 onClose();
               }}
             >
               <Check size={14} />
-              {tx.status === 'paid' ? 'Marcar como Pendente' : isIncome ? 'Marcar como Recebido' : 'Marcar como Pago'}
+              {tx.status === 'paid'
+                ? 'Marcar como Pendente'
+                : isIncome
+                  ? 'Marcar como Recebido'
+                  : 'Marcar como Pago'}
             </LedgerButton>
           )}
-          <div style={{ display: 'grid', gridTemplateColumns: onEdit && !isCardPayment ? '1fr 1fr' : '1fr', gap: 8 }}>
+          <div
+            className={`grid gap-2 ${onEdit && !isCardPayment ? 'grid-cols-2' : 'grid-cols-1'}`}
+          >
             {onEdit && !isCardPayment && (
               <LedgerButton
                 palette={palette}
                 fullWidth
-                style={{ minHeight: 40 }}
+                className="min-h-10"
                 onClick={() => {
                   const current = tx;
                   onClose();
@@ -117,7 +133,7 @@ export function MobileTransactionSheet({
                 palette={palette}
                 variant="danger"
                 fullWidth
-                style={{ minHeight: 40 }}
+                className="min-h-10"
                 onClick={() => {
                   const current = tx;
                   onClose();
@@ -131,63 +147,53 @@ export function MobileTransactionSheet({
         </div>
       }
     >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+      <div className="flex flex-col gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <StatusBadge
-            label={tx.status === 'paid' ? (isIncome ? 'RECEBIDO' : 'PAGO') : tx.status === 'planned' ? 'PREVISTO' : 'PENDENTE'}
+            label={
+              tx.status === 'paid'
+                ? isIncome
+                  ? 'RECEBIDO'
+                  : 'PAGO'
+                : tx.status === 'planned'
+                  ? 'PREVISTO'
+                  : 'PENDENTE'
+            }
             tone={tx.status === 'paid' ? 'green' : 'amber'}
             palette={palette}
           />
           {tx.installmentCount > 1 && (
-            <StatusBadge label={`PARCELA ${tx.installmentNumber}/${tx.installmentCount}`} tone="blue" palette={palette} />
+            <StatusBadge
+              label={`PARCELA ${tx.installmentNumber}/${tx.installmentCount}`}
+              tone="blue"
+              palette={palette}
+            />
           )}
           {(tx.seriesId || tx.recurrence === 'monthly') && (
             <StatusBadge label="FIXO MENSAL (∞)" tone="blue" palette={palette} />
           )}
         </div>
 
-        <div style={{ fontSize: 15, fontWeight: 700, color: palette.ink, lineHeight: 1.35 }}>
-          {tx.name}
-        </div>
+        <div className="text-[15px] font-bold leading-snug text-saldo-ink">{tx.name}</div>
 
-        <div className="tabular" style={{ fontSize: 22, fontWeight: 800, color: amountColor }}>
-          {formatBrl(signedAmount, isIncome)}
+        <div className={`tabular text-[22px] font-extrabold ${amountClass}`}>
+          {maskBrl(signedAmount, isIncome)}
         </div>
       </div>
 
-      <div
-        style={{
-          border: `1px solid ${palette.border}`,
-          borderRadius: 3,
-          overflow: 'hidden',
-        }}
-      >
+      <div className="overflow-hidden rounded-[3px] border border-saldo-border">
         {rows.map((row, idx) => (
           <div
             key={row.label}
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'flex-start',
-              gap: 12,
-              padding: '9px 11px',
-              background: idx % 2 === 0 ? palette.rowEven : palette.rowOdd,
-              borderBottom: idx < rows.length - 1 ? `1px solid ${palette.grid}` : 'none',
-              fontSize: 12.5,
-            }}
+            className={`flex items-start justify-between gap-3 px-2.5 py-2 text-[12.5px] ${
+              idx % 2 === 0 ? 'bg-saldo-row-even' : 'bg-saldo-row-odd'
+            } ${idx < rows.length - 1 ? 'border-b border-saldo-grid' : ''}`}
           >
-            <span style={{ color: palette.muted, flexShrink: 0 }}>{row.label}</span>
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                fontWeight: 600,
-                color: palette.ink,
-                textAlign: 'right',
-              }}
-            >
-              {row.methodKind && <MethodIcon kind={row.methodKind} size={13} color={palette.muted} />}
+            <span className="shrink-0 text-saldo-muted">{row.label}</span>
+            <span className="inline-flex items-center gap-1.5 text-right font-semibold text-saldo-ink">
+              {row.methodKind && (
+                <MethodIcon kind={row.methodKind} size={13} color={palette.muted} />
+              )}
               {row.cat && <CategoryIcon category={row.cat} size={13} color={palette.muted} />}
               <span>{row.value}</span>
             </span>

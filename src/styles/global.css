@@ -7,19 +7,26 @@
   --color-saldo-chrome: var(--saldo-chrome);
   --color-saldo-toolbar: var(--saldo-toolbar);
   --color-saldo-head: var(--saldo-head);
+  --color-saldo-sub-head: var(--saldo-sub-head);
   --color-saldo-bg: var(--saldo-bg);
+  --color-saldo-row-even: var(--saldo-row-even);
+  --color-saldo-row-odd: var(--saldo-row-odd);
   --color-saldo-border: var(--saldo-border);
   --color-saldo-grid: var(--saldo-grid);
   --color-saldo-ink: var(--saldo-ink);
   --color-saldo-muted: var(--saldo-muted);
   --color-saldo-green: var(--saldo-green);
   --color-saldo-green-bg: var(--saldo-green-bg);
+  --color-saldo-green-border: var(--saldo-green-border);
   --color-saldo-red: var(--saldo-red);
   --color-saldo-red-bg: var(--saldo-red-bg);
+  --color-saldo-red-border: var(--saldo-red-border);
   --color-saldo-blue: var(--saldo-blue);
   --color-saldo-blue-bg: var(--saldo-blue-bg);
+  --color-saldo-blue-border: var(--saldo-blue-border);
   --color-saldo-amber: var(--saldo-amber);
   --color-saldo-amber-bg: var(--saldo-amber-bg);
+  --color-saldo-amber-border: var(--saldo-amber-border);
   --color-saldo-accent-bg: var(--saldo-accent-bg);
   --color-saldo-accent-ink: var(--saldo-accent-ink);
   --color-saldo-accent-fg: var(--saldo-accent-fg);
@@ -63,19 +70,26 @@
   --saldo-chrome: #E8EDF3;
   --saldo-toolbar: #F5F7FA;
   --saldo-head: #EEF2F6;
+  --saldo-sub-head: #F1F4F8;
   --saldo-bg: #FFFFFF;
+  --saldo-row-even: #FFFFFF;
+  --saldo-row-odd: #F9FAFB;
   --saldo-border: #BFC7D2;
   --saldo-grid: #E5E7EB;
   --saldo-ink: #111827;
   --saldo-muted: #4B5563;
   --saldo-green: #047857;
   --saldo-green-bg: #ECFDF5;
+  --saldo-green-border: #047857;
   --saldo-red: #B91C1C;
   --saldo-red-bg: #FEF2F2;
+  --saldo-red-border: #B91C1C;
   --saldo-blue: #1D4ED8;
   --saldo-blue-bg: #EFF6FF;
+  --saldo-blue-border: #1D4ED8;
   --saldo-amber: #B45309;
   --saldo-amber-bg: #FFFBEB;
+  --saldo-amber-border: #B45309;
   --saldo-accent-bg: #1E3A5F;
   --saldo-accent-ink: #FFFFFF;
   --saldo-accent-fg: #1E3A5F;
@@ -125,12 +139,14 @@ textarea {
   font-variant-numeric: tabular-nums;
 }
 
-.safe-top {
-  padding-top: env(safe-area-inset-top, 0px);
-}
+@layer utilities {
+  .safe-top {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
 
-.safe-bottom {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
 }
 
 button,
